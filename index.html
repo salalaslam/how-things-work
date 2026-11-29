@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How Things Work</title>
-<meta name="description" content="Interactive animations for kids: a stick-shift gearbox, a hand riveter, how oxygen gets into a cylinder, car engines and exhaust pipes, how a microwave works, and how fast the space station flies.">
+<meta name="description" content="Interactive animations for kids: a stick-shift gearbox, a hand riveter, how oxygen gets into a cylinder, car engines and exhaust pipes, how a microwave works, how fast the space station flies, and how a dam makes electricity.">
 <style>
   :root {
     --bg: #fdf6e3; --ink: #1e293b; --muted: #475569; --card: #ffffff;
-    --gear: #f97316; --rivet: #0ea5e9; --oxy: #16a34a; --eng: #ef4444; --mw: #8b5cf6; --iss: #4f46e5;
+    --gear: #f97316; --rivet: #0ea5e9; --oxy: #16a34a; --eng: #ef4444; --mw: #8b5cf6; --iss: #4f46e5; --dam: #0d9488;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -46,10 +46,13 @@
   .engines { --c: var(--eng); }
   .microwave { --c: var(--mw); }
   .iss { --c: var(--iss); }
+  .dam { --c: var(--dam); }
   .spin { transform-origin: 75px 75px; animation: spin 6s linear infinite; }
   .puff { animation: puff 2.2s ease-in-out infinite; }
   .wave { animation: puff 1.8s ease-in-out infinite; }
   .orbit { transform-origin: 75px 80px; animation: spin 5s linear infinite reverse; }
+  .wheel { transform-origin: 112px 122px; animation: spin 2.5s linear infinite; }
+  .flow { animation: flow 0.8s linear infinite; }
   footer { margin-top: 40px; font-size: 18px; color: var(--muted); text-align: center; }
   footer a {
     display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-weight: bold;
@@ -58,9 +61,10 @@
   footer a:hover { border-color: var(--ink); }
   footer a:focus-visible { outline: 4px solid #facc15; outline-offset: 4px; }
   footer svg { width: 22px; height: 22px; }
+  @keyframes flow { to { stroke-dashoffset: -16; } }
   @keyframes spin { to { transform: rotate(360deg); } }
   @keyframes puff { 0%, 100% { opacity: 0.35; transform: scale(0.88); } 50% { opacity: 1; transform: scale(1.08); } }
-  @media (prefers-reduced-motion: reduce) { .spin, .puff, .wave, .orbit { animation: none; } a.card { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .spin, .puff, .wave, .orbit, .wheel, .flow { animation: none; } a.card { transition: none; } }
 </style>
 </head>
 <body>
@@ -197,6 +201,28 @@
       </svg>
       <h2>Space Station</h2>
       <p>Race the space station against a car, a plane and a cheetah. It flies 7.7 km every second!</p>
+      <span class="go">Play ▶</span>
+    </a>
+    <a class="card dam" href="dam/">
+      <svg viewBox="0 0 150 150" aria-hidden="true">
+        <rect x="0" y="0" width="150" height="150" rx="20" fill="#e0f2fe"/>
+        <polygon points="6,40 52,40 52,140 6,140" fill="#3b82f6"/>
+        <line x1="8" y1="40" x2="50" y2="40" stroke="#e0f2fe" stroke-width="3"/>
+        <polygon points="52,26 66,26 100,140 52,140" fill="#cbd5e1" stroke="#475569" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M50 104 L94 122 L104 122" fill="none" stroke="#334155" stroke-width="10" stroke-linejoin="round"/>
+        <path class="flow" d="M50 104 L94 122 L104 122" fill="none" stroke="#bae6fd" stroke-width="5" stroke-dasharray="6 10" stroke-linejoin="round"/>
+        <g class="wheel">
+          <circle cx="112" cy="122" r="15" fill="#e2e8f0" stroke="#475569" stroke-width="2.5"/>
+          <path d="M112 122 L112 108 M112 122 L124 129 M112 122 L100 129" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="112" cy="122" r="4" fill="#475569"/>
+        </g>
+        <path d="M112 106 V78 H128" fill="none" stroke="#b45309" stroke-width="3"/>
+        <circle cx="134" cy="66" r="14" fill="#fde047" opacity="0.5" class="puff" style="transform-origin: 134px 66px;"/>
+        <circle cx="134" cy="66" r="9" fill="#fef9c3" stroke="#a16207" stroke-width="2.5"/>
+        <rect x="129" y="74" width="10" height="7" rx="1.5" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>
+      </svg>
+      <h2>Dam power</h2>
+      <p>Open the gate and let falling water spin a turbine to light up a whole town.</p>
       <span class="go">Play ▶</span>
     </a>
   </main>
