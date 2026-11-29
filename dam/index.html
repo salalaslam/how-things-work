@@ -223,8 +223,8 @@
     <text x="32" y="8" text-anchor="middle" font-size="22" font-weight="bold" fill="#fff">S</text>
     <circle r="8" fill="#1e293b"/>
   </g>
-  <text x="1062" y="262" font-size="13" font-weight="bold" fill="#9a3412">copper</text>
-  <text x="1062" y="279" font-size="13" font-weight="bold" fill="#9a3412">coil</text>
+  <text x="1101" y="262" text-anchor="end" font-size="12" font-weight="bold" fill="#9a3412">copper</text>
+  <text x="1101" y="279" text-anchor="end" font-size="12" font-weight="bold" fill="#9a3412">coil</text>
   <text x="1343" y="262" font-size="13" font-weight="bold" fill="#9a3412">copper</text>
   <text x="1343" y="279" font-size="13" font-weight="bold" fill="#9a3412">coil</text>
   <text x="1220" y="388" text-anchor="middle" font-size="15" font-weight="bold" fill="#9a3412">🔄 magnet, turned by the turbine</text>
@@ -240,8 +240,8 @@
   <line id="zNeedle" x1="1460" y1="318" x2="1460" y2="288" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
   <circle cx="1460" cy="318" r="4" fill="#1e293b"/>
   <text x="1460" y="336" text-anchor="middle" font-size="12" font-weight="bold" fill="#64748b">electron meter</text>
-  <text x="1070" y="414" font-size="14" font-weight="bold" fill="#7c2d12">A spinning magnet pushes the tiny electrons in the copper wire.</text>
-  <text x="1070" y="432" font-size="14" font-weight="bold" fill="#7c2d12">Electrons on the move = electricity! (Slowed down so you can see.)</text>
+  <text x="1070" y="414" font-size="13" font-weight="bold" fill="#7c2d12">A spinning magnet pushes the tiny electrons in the copper wire.</text>
+  <text x="1070" y="432" font-size="13" font-weight="bold" fill="#7c2d12">Electrons on the move = electricity! (Slowed down so you can see.)</text>
 
   <!-- ================= ENERGY JOURNEY ================= -->
   <rect x="1050" y="455" width="520" height="345" rx="22" fill="#f0fdfa" stroke="#5eead4" stroke-width="3"/>
@@ -452,7 +452,7 @@ const PARTS = {
   town: ['🏘️', () => `A home with lights, fans and a fridge on uses about <b>1 kilowatt</b>. With a full lake and the gate wide open, this dam can power about <b>${fmtInt(Math.round(PMAX) * 1000 / HOME_KW)} homes</b>!`],
   river: ['🌊', 'After it spins the turbine, the water flows back into the <b>river</b>. It isn\'t used up at all! It has just lost its height.'],
   height: ['📏', 'The <b>higher</b> the water, the harder it pushes when it falls. A full lake makes much more electricity than an almost empty one.'],
-  speed: ['🏎️', () => `Water that falls <b>${Math.round(S.H)} m</b> would be going <b>${fmtInt(fallKmh(S.H))} km/h</b>, faster than a car on the motorway!`],
+  speed: ['🏎️', () => `Water that falls <b>${Math.round(S.H)} m</b> would be going <b>${fmtInt(fallKmh(S.H))} km/h</b>${fallKmh(S.H) > 120 ? ', faster than a car on the motorway' : ''}!`],
   power: ['⚡', '<b>MW</b> means <b>megawatt</b>: a million watts. A ceiling fan uses about 75 watts, so 1 MW could run more than <b>13,000 fans</b>!'],
 };
 function flash(g) {
@@ -560,10 +560,11 @@ function step(dt) {
   // the lake: river in, turbine and spillway out
   const spillQ = S.H > H_MAX ? (S.H - H_MAX) * 1500 : 0;
   S.H += (inflow - S.Q - spillQ) / AREA * dt;
-  if (S.dry) {
+  // the drought lasts until it rains again: no river, and the lake drops fast down to H_DRY
+  if (S.dry && S.H > H_DRY) {
     S.H -= 9 * dt;
     if (S.H <= H_DRY) {
-      S.H = H_DRY; S.dry = false;
+      S.H = H_DRY;
       say('🏜️', 'The lake is very low now. Low water pushes much less hard, so the dam makes much <b>less electricity</b>. Press <b>Make it rain</b> to fill it up!');
     }
   }
