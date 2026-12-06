@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How Things Work</title>
-<meta name="description" content="Interactive animations for kids: a stick-shift gearbox, a hand riveter, how oxygen gets into a cylinder, car engines and exhaust pipes, how a microwave works, how fast the space station flies, and how a dam makes electricity.">
+<meta name="description" content="Interactive animations for kids: a stick-shift gearbox, a hand riveter, how oxygen gets into a cylinder, car engines and exhaust pipes, how a microwave works, how fast the space station flies, how a dam makes electricity, and how a car keeps its engine cool.">
 <style>
   :root {
     --bg: #fdf6e3; --ink: #1e293b; --muted: #475569; --card: #ffffff;
-    --gear: #f97316; --rivet: #0ea5e9; --oxy: #16a34a; --eng: #ef4444; --mw: #8b5cf6; --iss: #4f46e5; --dam: #0d9488;
+    --gear: #f97316; --rivet: #0ea5e9; --oxy: #16a34a; --eng: #ef4444; --mw: #8b5cf6; --iss: #4f46e5; --dam: #0d9488; --cool: #db2777;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -47,6 +47,7 @@
   .microwave { --c: var(--mw); }
   .iss { --c: var(--iss); }
   .dam { --c: var(--dam); }
+  .cooling { --c: var(--cool); }
   .spin { transform-origin: 75px 75px; animation: spin 6s linear infinite; }
   .puff { animation: puff 2.2s ease-in-out infinite; }
   .wave { animation: puff 1.8s ease-in-out infinite; }
@@ -223,6 +224,36 @@
       </svg>
       <h2>Dam power</h2>
       <p>Open the gate and let falling water spin a turbine to light up a whole town.</p>
+      <span class="go">Play ▶</span>
+    </a>
+    <a class="card cooling" href="cooling/">
+      <svg viewBox="0 0 150 150" aria-hidden="true">
+        <rect x="0" y="0" width="150" height="150" rx="20" fill="#fdf2f8"/>
+        <path d="M96 46 H70 Q62 46 62 38 V34 H42" fill="none" stroke="#1e293b" stroke-width="11" stroke-linejoin="round"/>
+        <path d="M96 46 H70 Q62 46 62 38 V34 H42" fill="none" stroke="#ef4444" stroke-width="6" stroke-linejoin="round"/>
+        <path class="flow" d="M96 46 H70 Q62 46 62 38 V34 H42" fill="none" stroke="#fecaca" stroke-width="3" stroke-dasharray="5 11"/>
+        <path d="M42 116 H70 Q80 116 80 106 V100 H96" fill="none" stroke="#1e293b" stroke-width="11" stroke-linejoin="round"/>
+        <path d="M42 116 H70 Q80 116 80 106 V100 H96" fill="none" stroke="#3b82f6" stroke-width="6" stroke-linejoin="round"/>
+        <path class="flow" d="M42 116 H70 Q80 116 80 106 V100 H96" fill="none" stroke="#bfdbfe" stroke-width="3" stroke-dasharray="5 11" style="animation-direction: reverse;"/>
+        <rect x="16" y="26" width="28" height="98" rx="4" fill="#cbd5e1" stroke="#475569" stroke-width="3"/>
+        <path d="M18 36 H42 M18 46 H42 M18 56 H42 M18 66 H42 M18 76 H42 M18 86 H42 M18 96 H42 M18 106 H42 M18 116 H42" stroke="#94a3b8" stroke-width="2"/>
+        <rect x="92" y="36" width="46" height="16" rx="4" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5"/>
+        <rect x="92" y="50" width="46" height="62" rx="6" fill="#fca5a5" stroke="#334155" stroke-width="3"/>
+        <rect x="100" y="60" width="12" height="22" rx="2" fill="#f1f5f9" stroke="#475569" stroke-width="2"/>
+        <rect x="118" y="60" width="12" height="22" rx="2" fill="#f1f5f9" stroke="#475569" stroke-width="2"/>
+        <g class="spin" style="transform-origin: 62px 76px; animation-duration: 1.4s;">
+          <path d="M62 76 Q70 58 64 62 Z M62 76 Q80 84 76 78 Z M62 76 Q48 88 52 82 Z" fill="#64748b" stroke="#334155" stroke-width="2" stroke-linejoin="round"/>
+        </g>
+        <circle cx="62" cy="76" r="15" fill="none" stroke="#475569" stroke-width="2.5"/>
+        <circle cx="62" cy="76" r="3.5" fill="#334155"/>
+        <path d="M100 136 A16 16 0 0 1 132 136" fill="none" stroke="#e2e8f0" stroke-width="5"/>
+        <path d="M100 136 A16 16 0 0 1 106 124" fill="none" stroke="#3b82f6" stroke-width="5"/>
+        <path d="M126 124 A16 16 0 0 1 132 136" fill="none" stroke="#ef4444" stroke-width="5"/>
+        <line x1="116" y1="136" x2="116" y2="123" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="116" cy="136" r="3" fill="#1e293b"/>
+      </svg>
+      <h2>Engine cooling</h2>
+      <p>Coolant, a radiator and a fan stop a hot engine from melting. Break them and see!</p>
       <span class="go">Play ▶</span>
     </a>
   </main>
