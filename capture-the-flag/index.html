@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does a cybersecurity CTF work?</title>
+<meta name="description" content="Play a mini Capture the Flag cybersecurity contest in 3D. Turn a cipher machine, look behind a picture and sort a robot log to find three hidden flags.">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  /* Blue is your team, orange is what you move, green is what you read to find the flag. */
+  :root { --accent: var(--blue); }
+  .say h2:focus { outline: none; }
+  .say .intro { margin-top: 8px; font-size: 14px; color: var(--muted); max-width: 100ch; }
+  .say .o { color: #b84f05; } .say .g { color: var(--green); }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .top span { font-size: 14px; color: var(--muted); }
+  .body h3 { margin: 0; }
+  .picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .picks .flat { min-height: 58px; padding: 6px 4px; }
+  .picks small { display: block; margin-top: 3px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .picks .flat[aria-pressed="true"] small { color: #cbd7e3; }
+  .picks .solved:not([aria-pressed="true"]) { background: #e4f4eb; border-color: #8ccbaa; } .picks .solved:not([aria-pressed="true"]) small { color: #0f6a3e; font-weight: 700; }
+  .tool { background: var(--soft); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .tool .flat { background: #fff; }
+  .turn { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; text-align: center; font-weight: 600; font-size: 15px; }
+  .turn span { min-width: 66px; font-variant-numeric: tabular-nums; }
+  .turn .flat { padding-inline: 4px; white-space: nowrap; } .turn .flat, .move { border: 2px solid var(--orange); }
+  .words { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; align-items: baseline; }
+  .words dt { font-size: 14px; color: var(--muted); } .words dd { margin: 0; font-weight: 700; font-size: 20px; letter-spacing: .16em; }
+  .words dd#decoded { color: var(--green); }
+  #details { margin: 0; font-size: 15px; white-space: pre-line; min-height: 44px; overflow-wrap: anywhere; } #details b { color: var(--green); }
+  .hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .flatview .hidden-text { position: static; width: auto; height: auto; clip-path: none; margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; font-size: 14px; }
+  .flatview time { color: var(--green); font-weight: 700; margin-right: 6px; }
+  form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #files { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } #files .flat { padding-inline: 2px; }
+  form label { font-size: 15px; font-weight: 600; }
+  .entry { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 0 14px; border: 2px solid #9aabbc; border-radius: 14px; font-weight: 700; font-size: 19px; }
+  .entry:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px #cfdefa; }
+  .entry input { flex: 1; min-width: 0; height: 48px; border: 0; background: none; font: inherit; color: #1b4fb0; text-transform: uppercase; outline: none; -webkit-user-select: text; user-select: text; }
+  .entry input::placeholder { text-transform: none; font-weight: 400; font-size: 16px; color: var(--muted); opacity: 1; }
+  .send { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+  .send .cta { min-height: 50px; font-size: 17px; } .send .flat { min-height: 50px; padding-inline: 18px; }
+  .send .flat[aria-expanded="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  #hintText { margin: 0; padding: 9px 12px; border-radius: 12px; background: #fff4cf; color: #5d4204; font-size: 15px; line-height: 1.35; }
+  #feedback { margin: 0; font-size: 15px; font-weight: 600; color: #ab2c22; line-height: 1.35; } #feedback:empty { display: none; }
+  #success { display: grid; gap: 8px; }
+  #success p { margin: 0; font-weight: 700; color: var(--green); font-size: 17px; }
+  .score { margin-top: auto; }
+  #ranking { list-style: none; margin: 6px 0; padding: 0; }
+  #ranking li { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 10px; font-size: 15px; }
+  #ranking li span { margin-right: auto; } #ranking li b { font-variant-numeric: tabular-nums; }
+  #ranking li.mine { background: #e6eefc; color: #1b4a9e; font-weight: 700; }
+  #ranking svg { width: 19px; height: 21px; flex: none; }
+  .score p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.35; }
+  .pill { font-size: 16px; } .pill.solved::before { content: "✓ "; } .pill.solved { border-color: var(--green); color: var(--green); } .pill.solved.on { background: var(--green); color: #fff; }
+  @media (max-width: 520px) { .stage { height: 94vw; } .pill { min-width: 34px; font-size: 13px; padding: 0 6px; } .pill.solved::before { content: none; } .turn { gap: 6px; } .turn .flat { font-size: 14px; } }
+  @media (min-width: 901px) and (max-height: 860px) { .body { gap: 11px; padding: 13px 16px 14px; } .picks .flat { min-height: 52px; } #ranking li { padding-block: 3px; } #hintText { padding-block: 7px; } }
+  @media (min-width: 901px) and (max-height: 760px) {
+    .body { gap: 5px; padding: 8px 14px 9px; } .picks { margin-top: 5px; } .picks .flat { min-height: 46px; font-size: 14px; } .tool { padding: 9px; gap: 7px; } form, #success { gap: 7px; }
+    .entry { min-height: 46px; } .entry input { height: 42px; } #ranking li { padding: 1px 10px; line-height: 1.35; } #ranking { margin: 3px 0; } .score p { font-size: 12.5px; }
+    .send .cta, .send .flat { min-height: 44px; } #hintText, #feedback { font-size: 14px; padding-block: 6px; } #feedback { padding: 0; } #feedback, #hintText { line-height: 1.25; } .send .cta { margin-bottom: 4px; }
+    .say { padding: 10px 18px 12px; } .say h2 { font-size: 20px; } .say p { font-size: 15px; } .say .intro { font-size: 13px; margin-top: 5px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a href="../" aria-label="Back to all machines"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>How does a cybersecurity CTF work?</h1>
+  <div class="tools">
+    <button id="tNames" aria-pressed="false">Part names</button>
+    <button id="tClose" aria-pressed="false">Look closer</button>
+    <button id="reset">New round</button>
+  </div>
+</header>
+
+<div class="left">
+  <div class="stage">
+    <div class="view" id="view"><p class="hint">Drag to look around</p></div>
+    <ul class="key" id="key"></ul>
+  </div>
+  <div class="say">
+    <div aria-live="polite"><h2 id="sayH" tabindex="-1"></h2><p id="sayP"></p></div>
+    <p class="intro">In <b>Capture the Flag</b> (CTF), teams solve puzzles to find secret codes called <b>flags</b>. Submit each flag for points. When time runs out, the highest score wins!</p>
+  </div>
+</div>
+
+<aside>
+  <div class="body">
+    <section>
+      <div class="top"><h3>Pick a challenge</h3><span id="count"></span></div>
+      <nav class="picks" id="picks" aria-label="Challenges">
+        <button class="flat pick">Secret code<small></small></button>
+        <button class="flat pick">Hidden note<small></small></button>
+        <button class="flat pick">Event log<small></small></button>
+      </nav>
+    </section>
+
+    <section class="tool" id="cipher" aria-label="Caesar cipher">
+      <dl class="words"><dt>Secret letters</dt><dd id="encoded"></dd><dt>Reads now</dt><dd id="decoded" aria-live="polite"></dd></dl>
+      <div class="turn">
+        <button class="flat" id="back" aria-label="Shift letters back">← Back</button>
+        <span id="shift"></span>
+        <button class="flat" id="forward" aria-label="Shift letters forward">Forward →</button>
+      </div>
+    </section>
+    <section class="tool" id="pictures" aria-label="Picture details" hidden>
+      <div class="row three" id="files">
+        <button class="flat pick move" aria-pressed="false" title="Sun above the sea">sea.png</button>
+        <button class="flat pick move" aria-pressed="false" title="Crescent moon over mountains">peaks.png</button>
+        <button class="flat pick move" aria-pressed="false" title="Clouds and pine trees">woods.png</button>
+      </div>
+      <p id="details" role="status"></p>
+    </section>
+    <section class="tool" id="events" aria-label="Museum robot log" hidden>
+      <button class="flat move" id="sort" aria-pressed="false"></button>
+      <ol class="hidden-text" id="rows" aria-live="polite"></ol>
+    </section>
+
+    <form id="submit" novalidate>
+      <label for="answer" id="label"></label>
+      <div class="entry"><span>FLAG{</span><input id="answer" aria-describedby="feedback" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="36" placeholder="your answer"><span>}</span></div>
+      <p id="feedback" role="alert"></p>
+      <div class="send">
+        <button class="cta">Submit flag</button>
+        <button class="flat" type="button" id="hint" aria-expanded="false" aria-controls="hintText">Hint</button>
+      </div>
+      <p id="hintText" hidden></p>
+    </form>
+    <div id="success" hidden><p>Flag captured!</p><button class="cta" id="next"></button></div>
+
+    <section class="score">
+      <h3>Scoreboard</h3>
+      <ol id="ranking" aria-live="polite" aria-atomic="true"></ol>
+      <p>Practice round with two pretend teams. Take your time. Each flag scores once.</p>
+    </section>
+  </div>
+</aside>
+
+<script src="../shared/three.min.js"></script>
+<script src="../shared/kit.js"></script>
+<script>
+'use strict';
+const { $, clamp, lerp, ease, TAU, put, say, toggle, box, roundBox, cyl, ring, slab, pipe, metal, matte, glass, glow, mesh, group } = Kit;
+
+/* ================= THE CONTEST ================= */
+const puzzles = [
+  {
+    screen: 'cipher', points: 100, name: 'Secret code', title: 'Crack the code',
+    prompt: 'Someone shifted every letter forward in the alphabet. Tap <b class="o">Back</b> until the <b class="g">green row</b> of the machine spells an animal.',
+    label: 'Type the animal inside the flag',
+    lesson: 'A Caesar cipher moves every letter the same number of places. Moving them back reveals the message.',
+    key: [['--silver', 'Secret letters'], ['--orange', 'You turn it'], ['--green', 'What it says now'], ['--blue', 'Your team']],
+  },
+  {
+    screen: 'pictures', points: 150, name: 'Hidden note', title: 'Find the hidden note',
+    prompt: 'Pictures can store extra details called <b>metadata</b>. A moonlit picture has a flag in its comment. <b class="o">Turn a picture over</b> to look at its details.',
+    label: 'Type the word between the braces',
+    hint: 'Choose the picture with the crescent moon. Look for FLAG in the comment on its back.',
+    lesson: 'The note was stored alongside the picture. Investigators check metadata for clues like dates, locations and comments.',
+    key: [['--orange', 'You turn it over'], ['--green', 'The comment'], ['--blue', 'Your team']],
+  },
+  {
+    screen: 'events', points: 200, name: 'Event log', title: 'Who opened the case?',
+    prompt: 'A log records what happened and when. Which robot opened the display case most recently before the <b>alarm</b> rang? <b class="o">Sort the cards</b> to see.',
+    label: 'Type the robot’s name inside the flag',
+    hint: 'Sort the log by time. Start at the alarm and read upward until you find an entry that says “opened case”.',
+    lesson: 'Putting events in time order shows which robot opened the case last before the alarm. That alone does not prove it caused the alarm.',
+    key: [['--orange', 'You sort them'], ['--green', 'When it happened'], ['--red', 'Alarm'], ['--blue', 'Your team']],
+  },
+];
+const rounds = [
+  { animal: 'TIGER', offset: 3, note: 'ORBIT', robot: 'NOVA' },
+  { animal: 'PANDA', offset: 4, note: 'COMET', robot: 'BOLT' },
+  { animal: 'OTTER', offset: 2, note: 'LUNAR', robot: 'ECHO' },
+];
+const PICS = ['sea.png', 'peaks.png', 'woods.png'];
+const TEAMS = [{ name: 'Owls', points: 300, color: '#7a4fe0' }, { name: 'Your team', points: 0, color: '#2867d6', mine: true }, { name: 'Foxes', points: 150, color: '#d95a0b' }];
+
+const S = {
+  round: -1, cur: 0, shift: 0, spin: 0, turn: 0, pic: -1, sorted: false, close: false, t: 0, hop: 0, bits: [],
+  up: [0, 0, 0], show: [1, 0, 0], pods: [0, 0, 0], flip: [0, 0, 0], card: [0, 1, 2, 3, 4],   // the animated versions of the facts above
+};
+const P = {};
+const secret = () => moveLetters(rounds[S.round].animal, rounds[S.round].offset);
+const moveLetters = (word, n) => Array.from(word, l => String.fromCharCode(65 + (((l.charCodeAt(0) - 65 + n) % 26) + 26) % 26)).join('');
+const events = () => [
+  ['10:09', 'MILO opened case'], ['10:04', puzzles[2].answer + ' opened case'], ['10:01', 'ZIPS opened case'], ['10:07', 'Alarm rang'], ['10:06', 'RUBY turned on lights'],
+];
+const order = () => { const o = [0, 1, 2, 3, 4], e = events(); return S.sorted ? o.sort((a, b) => e[a][0].localeCompare(e[b][0])) : o; };   // which card sits on each shelf
+const comment = i => ['Sunny and warm by the sea.', 'FLAG{' + puzzles[1].answer + '}', 'Fresh air in the woods.'][i];
+const points = () => puzzles.reduce((n, p) => n + (p.solved ? p.points : 0), 0);
+
+/* ================= 3D ================= */
+const CELL = .62, R = CELL * 26 / TAU, AIM = .2, YC = .95, ZC = .8 - R;      // drums: 26 letters round, the row at angle AIM is the one you read
+const STEP = TAU / 26, PITCH = .94, POLE = [-2.1, 0, 2.1], TALL = 5.75;
+const SHELF = [2.98, 2.36, 1.74, 1.12, .5];
+const roomy = () => V.size.w > 560 || puzzles[S.cur].solved;                   // narrow screens show just the puzzle until it is solved
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const sheets = [];
+function sheet(w, h, paint) {                        // a picture painted on a canvas; repainted when the font arrives
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'), tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const s = { tex, paint() { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); paint(g, w, h); tex.needsUpdate = true; } };
+  s.paint(); sheets.push(s); return s;
+}
+const type = (g, text, x, y, px, color, align = 'center', weight = 700) => { g.font = `${weight} ${px}px Lexend, system-ui, sans-serif`; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillStyle = color; g.fillText(text, x, y + px * .36); };
+const printed = (tex, rough = .75) => new THREE.MeshStandardMaterial({ map: tex, metalness: 0, roughness: rough, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .22 });
+const face = (w, h, s, parent, x, y, z, rough) => { const m = mesh(new THREE.PlaneGeometry(w, h), printed(s.tex, rough), parent, x, y, z); m.castShadow = false; return m; };
+
+/* the three photographs, on a 120 x 86 grid */
+const fillPath = (g, d, c) => { g.fillStyle = c; g.fill(new Path2D(d)); };
+const linePath = (g, d, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.stroke(new Path2D(d)); };
+const disc = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+const PHOTO = [
+  g => { const s = g.createLinearGradient(0, 0, 0, 52); s.addColorStop(0, '#5cbdf0'); s.addColorStop(1, '#ffe3a8'); g.fillStyle = s; g.fillRect(0, 0, 120, 86); disc(g, 62, 35, 23, '#ffd23a');
+    fillPath(g, 'M0 52H120V86H0Z', '#1f78c4'); linePath(g, 'M0 61H32M83 68H120M11 79H46M56 73H71', '#7fdcf7', 3.4); linePath(g, 'M40 55H85M49 62H75M56 69H66', '#ffefac', 3.4); },
+  g => { const s = g.createLinearGradient(0, 0, 0, 86); s.addColorStop(0, '#232a68'); s.addColorStop(1, '#5a63b4'); g.fillStyle = s; g.fillRect(0, 0, 120, 86); fillPath(g, 'M80 9A21 21 0 1 0 99 38Q72 41 80 9', '#ffe597');
+    fillPath(g, 'M0 67L32 26L65 67L81 51L120 80V86H0Z', '#939df0'); fillPath(g, 'M20 41L32 26L45 42L33 38L27 43Z', '#fff'); fillPath(g, 'M0 86L30 60L50 74L65 62L91 77L120 60V86Z', '#151f51');
+    for (const [x, y] of [[17, 16], [52, 27], [108, 14], [40, 9], [112, 44]]) disc(g, x, y, 1.5, '#fff'); },
+  g => { const s = g.createLinearGradient(0, 0, 0, 60); s.addColorStop(0, '#79cdf5'); s.addColorStop(1, '#d9f3ff'); g.fillStyle = s; g.fillRect(0, 0, 120, 86); fillPath(g, 'M10 25Q9 15 21 15Q30-1 45 16Q58 15 58 25ZM75 38Q74 30 83 30Q91 18 100 29Q110 29 110 38Z', '#fff');
+    fillPath(g, 'M0 65L56 58L120 64V86H0Z', '#8ccd68'); fillPath(g, 'M14 73L35 31L56 73ZM51 68L67 34L83 68ZM76 80L91 46L106 80Z', '#187960'); },
+];
+
+function drumFace(w) {                               // the front part of a drum; the letters roll by sliding the picture round it
+  const a0 = -.24, a1 = 1.85, n = 48, pos = [], nor = [], uv = [], idx = [];
+  for (let i = 0; i <= n; i++) {
+    const a = lerp(a0, a1, i / n), c = Math.cos(a), s = Math.sin(a), v = (a - AIM) / TAU;
+    for (const x of [0, 1]) { pos.push((x - .5) * w, R * s, R * c); nor.push(0, s, c); uv.push(x, v); }
+    if (i < n) { const q = i * 2; idx.push(q, q + 1, q + 3, q, q + 3, q + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  return g;
+}
+
+function buildCipher(V, scene, m) {
+  const G = P.sta[0], at = a => [YC + R * Math.sin(a), ZC + R * Math.cos(a)];
+  const drum = sheet(234, 4004, (g, w, h) => {
+    const c = h / 26; g.fillStyle = '#f6eedb'; g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 26; k++) { g.fillStyle = '#cbbf9f'; g.fillRect(0, k * c - 1.5, w, 3); type(g, String.fromCharCode(65 + k), w / 2, (k + .5) * c, 142, '#1b2b3d'); }
+  });
+  const shape = drumFace(PITCH - .1), arc = new THREE.TorusGeometry(R - .015, .055, 10, 64, 2.09).rotateZ(-.24).rotateY(-Math.PI / 2);
+  P.drums = [-2, -1, 0, 1, 2].map(i => {
+    const tex = drum.tex.clone(); tex.wrapT = THREE.RepeatWrapping; tex.needsUpdate = true; drum.copies = (drum.copies || []).concat(tex);
+    const d = mesh(shape, printed(tex, .42), G, i * PITCH, YC, ZC); V.part(d, 'drums'); return tex;
+  });
+  const repaint = drum.paint; drum.paint = () => { repaint(); drum.copies.forEach(t => { t.needsUpdate = true; }); };
+  for (let i = -2; i <= 3; i++) mesh(arc, m.brass, G, (i - .5) * PITCH, YC, ZC);
+  // side plates, back and front plate
+  const rim = r => { const p = [[.98, 0], [.98, .72]]; for (let a = -.04; a <= 1.86; a += .05) p.push([ZC + r * Math.cos(a), YC + r * Math.sin(a)]); p.push([p[p.length - 1][0], 0]); return p; };
+  for (const s of [-1, 1]) { mesh(slab(rim(R + .16), .16).rotateY(-Math.PI / 2), m.steel, G, s * 2.5, 0, 0); mesh(slab(rim(R + .03), .05).rotateY(-Math.PI / 2), m.brass, G, s * 2.6, 0, 0); }
+  mesh(box(4.9, YC + R * Math.sin(1.85), .1), m.steel, G, 0, (YC + R * Math.sin(1.85)) / 2, ZC + R * Math.cos(1.85) - .02);
+  mesh(roundBox(5.3, .76, .2, .06), m.steel, G, 0, .38, .98);
+  P.tiles = sheet(1200, 160, (g, w, h) => { if (S.round < 0) return; const e = secret(), c = w / 5; g.fillStyle = '#dfe6ec'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5; i++) type(g, e[i], (i + .5) * c, h / 2, 138, '#1b2b3d'); });
+  for (let i = -2; i <= 2; i++) {
+    mesh(roundBox(PITCH - .1, .62, .1, .04), m.silver, G, i * PITCH, .39, 1.09);
+    const q = new THREE.PlaneGeometry(PITCH - .18, .54), u = q.attributes.uv; for (let k = 0; k < 4; k++) u.setX(k, (i + 2 + .08 + u.getX(k) * .84) / 5);
+    mesh(q, printed(P.tiles.tex, .5), G, i * PITCH, .39, 1.143).castShadow = false;
+  }
+  for (const x of [-2.52, 2.52]) mesh(cyl(.05, .06, 'z', 20), m.brass, G, x, .39, 1.1);
+  // the reading row
+  const [y, z] = at(AIM), row = group(G, 0, y, z); row.rotation.x = -AIM;
+  for (const s of [-1, 1]) { mesh(roundBox(4.86, .07, .12, .03), m.green, row, 0, s * (CELL / 2 + .02), .05); mesh(roundBox(.07, CELL + .1, .12, .03), m.green, row, s * 2.4, 0, .05); }
+  const lens = mesh(new THREE.PlaneGeometry(4.76, CELL), new THREE.MeshBasicMaterial({ color: 0x35c987, transparent: true, opacity: .3, depthWrite: false }), row, 0, 0, .045); lens.receiveShadow = false;
+  for (const s of [-1, 1]) { const c = mesh(new THREE.ConeGeometry(.17, .3, 28).rotateZ(s * Math.PI / 2), m.green, row, s * 2.68, 0, .22); c.castShadow = false; }
+  // hand wheel
+  P.wheel = group(G, 2.86, YC + .75, ZC + 1.2);
+  mesh(cyl(.09, .5, 'x', 20), m.steel, P.wheel, -.15); mesh(new THREE.TorusGeometry(.62, .075, 14, 48).rotateY(Math.PI / 2), m.orange, P.wheel); mesh(cyl(.17, .16, 'x'), m.orange, P.wheel);
+  for (let i = 0; i < 3; i++) { const a = i * TAU / 3, b = mesh(box(.08, .56, .11), m.orange, P.wheel, 0, .31 * Math.cos(a), .31 * Math.sin(a)); b.rotation.x = a; }
+  mesh(cyl(.075, .34, 'x', 20), m.steel, P.wheel, .2, .6, 0); V.part(P.wheel, 'wheel');
+}
+
+function buildPhotos(V, scene, m) {
+  const G = P.sta[1];
+  mesh(roundBox(6, .14, .8, .05), m.wood, G, 0, .72, .15); mesh(roundBox(6, .14, .1, .04), m.wood, G, 0, .85, .55);
+  for (const x of [-2.6, 2.6]) { mesh(roundBox(.18, .7, .5, .05), m.wood, G, x, .35, .15); }
+  P.photo = PICS.map((name, i) => {
+    const f = group(G), W = 1.72, H = 1.34;
+    for (const s of [-1, 1]) { mesh(roundBox(W, .11, .14, .035), m.orange, f, 0, s * (H / 2 - .055)); mesh(roundBox(.11, H, .14, .035), m.orange, f, s * (W / 2 - .055), 0); }
+    mesh(box(W - .12, H - .12, .05), m.white, f);
+    const front = sheet(720, 540, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 720, 540); g.save(); g.translate(30, 28); g.scale(660 / 120, 420 / 86); g.beginPath(); g.rect(0, 0, 120, 86); g.clip(); PHOTO[i](g); g.restore(); type(g, name, 360, 493, 58, '#16283b'); });
+    face(W - .2, H - .2, front, f, 0, 0, .03);
+    const back = sheet(1024, 768, g => {
+      g.fillStyle = '#efe2c6'; g.fillRect(0, 0, 1024, 768); g.strokeStyle = '#d3c19a'; g.lineWidth = 6; g.strokeRect(26, 26, 972, 716);
+      type(g, 'File', 70, 110, 52, '#7a6540', 'left', 500); type(g, name, 70, 192, 84, '#16283b', 'left');
+      g.fillStyle = '#d3c19a'; g.fillRect(70, 268, 884, 5);
+      type(g, 'Comment', 70, 346, 52, '#7a6540', 'left', 500);
+      if (S.round < 0) return;
+      if (i === 1) { g.fillStyle = '#d5efdf'; g.beginPath(); g.roundRect(56, 420, 912, 190, 26); g.fill(); type(g, comment(1), 512, 515, 122, '#0c6a3c'); }
+      else { const w = comment(i).split(' '), a = w.slice(0, 3).join(' '), b = w.slice(3).join(' '); type(g, a, 70, 466, 92, '#16283b', 'left'); type(g, b, 70, 590, 92, '#16283b', 'left'); }
+    });
+    if (i === 1) P.note = back;
+    face(W - .2, H - .2, back, f, 0, 0, -.03).rotation.y = Math.PI;
+    for (const s of [-1, 1]) mesh(roundBox(.1, .16, .03, .012), m.steel, f, s * .5, H / 2 - .1, -.075);
+    V.part(f, 'pic' + i); return f;
+  });
+}
+
+function buildLog(V, scene, m) {
+  const G = P.sta[2];
+  for (const x of [-2.75, 2.75]) { mesh(roundBox(.16, 3.45, .3, .05), m.steel, G, x, 1.72, -.1); mesh(roundBox(.7, .12, 1, .05), m.steel, G, x, .06, 0); }
+  mesh(roundBox(5.5, .14, .16, .05), m.steel, G, 0, 3.4, -.1);
+  for (const y of SHELF) mesh(cyl(.035, 5.4, 'x', 14), m.brass, G, 0, y - .24, -.02);
+  P.cards = [0, 1, 2, 3, 4].map(i => {
+    const c = group(G), s = sheet(1500, 156, (g, w, h) => {
+      if (S.round < 0) return; const [t, msg] = events()[i], bell = i === 3;
+      g.fillStyle = bell ? '#fbe3df' : '#fbf6ea'; g.fillRect(0, 0, w, h); type(g, t, 36, h / 2, 98, '#0f7443', 'left'); type(g, msg, 356, h / 2, 90, bell ? '#a5261b' : '#16283b', 'left', 600);
+    });
+    mesh(roundBox(5.2, .54, .1, .04), i === 3 ? m.red : m.orange, c); face(5.08, .5, s, c, 0, 0, .056);
+    if (i === 3) { mesh(new THREE.SphereGeometry(.17, 24, 14, 0, TAU, 0, Math.PI / 2), m.red, c, 2.2, -.08, .12); mesh(cyl(.2, .04), m.brass, c, 2.2, -.1, .12); }
+    V.part(c, 'cards'); return { g: c, s };
+  });
+}
+
+function buildRobot(V, scene, m) {                      // your team's helper
+  const r = P.robot = group(scene, -4.75, 0, -.5); r.rotation.y = .22;
+  for (const s of [-1, 1]) { mesh(roundBox(.42, .3, .62, .1), m.blue, r, s * .36, .15, .06); mesh(cyl(.13, .3), m.steel, r, s * .36, .42); }
+  mesh(roundBox(1.25, .95, .8, .2), m.pale, r, 0, 1.0); mesh(roundBox(.66, .34, .1, .05), m.blue, r, 0, 1.02, .39);
+  for (let i = -1; i <= 1; i++) mesh(cyl(.05, .05, 'z', 16), m.lit, r, i * .18, 1.02, .45);
+  mesh(cyl(.2, .16), m.steel, r, 0, 1.54);
+  const h = P.head = group(r, 0, 2.15);
+  mesh(roundBox(1.6, 1.12, 1.05, .26), m.pale, h); mesh(roundBox(1.24, .72, .12, .06), m.dark, h, 0, -.02, .5);
+  P.eyes = [-1, 1].map(s => { const e = mesh(roundBox(.13, .26, .05, .025), m.lit, h, s * .28, .06, .57); e.castShadow = false; return e; });
+  const smile = mesh(new THREE.TorusGeometry(.13, .03, 8, 20, Math.PI).rotateZ(Math.PI), m.lit, h, 0, -.12, .57); smile.castShadow = false;
+  for (const s of [-1, 1]) mesh(cyl(.22, .16, 'x'), m.blue, h, s * .86, 0);
+  mesh(cyl(.04, .3, 'y', 12), m.steel, h, 0, .68); mesh(new THREE.SphereGeometry(.13, 20, 14), m.yellow, h, 0, .88);
+  P.arm = group(r, .68, 1.3, .05); mesh(roundBox(.24, .72, .28, .1), m.blue, P.arm, .1, -.26, .08); mesh(new THREE.SphereGeometry(.17, 20, 14), m.pale, P.arm, .12, -.62, .22);
+  mesh(cyl(.035, 1.9, 'y', 12), m.steel, P.arm, .12, .1, .24); const fl = mesh(box(.72, .42, .03), m.yellow, P.arm, .5, .82, .24); mesh(box(.72, .13, .036), m.orange, P.arm, .5, .82, .24); fl.castShadow = true;
+  const left = mesh(roundBox(.24, .78, .28, .1), m.blue, r, -.76, 1.02, .05); left.rotation.z = -.22;
+  V.part(r, 'robot');
+}
+
+const V = Kit.stage({
+  az: .13, el: .13, elLim: [-.02, 1.1], azLim: [-1.1, 1.1], shadow: 9,
+  sorry: 'This browser can’t show the 3D stage. Every puzzle still works with the buttons and text.',
+  frame() {
+    if (S.close) return [{ x: [-2.75, 2.75], y: S.cur === 1 ? [.4, 3.1] : [0, 3.45], z: [.2, 1.2] }];
+    if (!roomy()) return [{ x: [-2.8, 2.9], y: [-.15, 3.5], z: [.5, 1.1] }, { x: [-2.6, 2.6], y: [0, 4.6], z: [-3.2, -1] }];
+    return [{ x: [-2.95, 2.95], y: [-.1, 3.2], z: [.8, 1.1] }, { x: [-5.75, -5], y: [0, 3], z: [-1, .1] }, { x: [-5, 7.25], y: [-.2, 6.35], z: [-3.2, -1] }];
+  },
+  build(V) {
+    const { scene } = V;
+    const m = P.m = {
+      steel: metal(0x66727f, .7, .38), silver: metal(0xc5ced7, .7, .34), brass: metal(0xe0a326, .8, .28), green: metal(0x0f9355, .35, .4), orange: metal(0xf56a08, .3, .4), blue: metal(0x2f74ee, .35, .4), red: metal(0xc5372c, .2, .45),
+      wood: matte(0x8a5a36, .6), white: matte(0xffffff), pale: metal(0xdbe9f6, .15, .35), dark: matte(0x142338, .3), lit: glow(0x5ff5c4), yellow: metal(0xffc21f, .2, .4), deck: metal(0xc3ccd5, .25, .62),
+    };
+    // the stage
+    mesh(roundBox(14.6, .4, 7, .12), m.deck, scene, .5, -.2, -1.2); mesh(roundBox(14.7, .12, 7.1, .05), m.blue, scene, .5, -.3, -1.2); V.floor(-.41);
+    P.sta = [0, 1, 2].map(() => group(scene));
+    buildCipher(V, scene, m); buildPhotos(V, scene, m); buildLog(V, scene, m); buildRobot(V, scene, m);
+
+    // flagpoles
+    P.flag = POLE.map((x, i) => {
+      const z = -3.2; mesh(cyl(.3, .16, 'y', 40, .22), m.brass, scene, x, .08, z); mesh(cyl(.055, TALL, 'y', 20), m.silver, scene, x, TALL / 2, z); mesh(new THREE.SphereGeometry(.12, 24, 16), m.brass, scene, x, TALL + .06, z);
+      const s = sheet(512, 320, (g, w, h) => { g.fillStyle = '#2867d6'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffc928'; g.fillRect(0, h - 46, w, 46); type(g, '+' + puzzles[i].points, w / 2 + 6, 138, 170, '#fff'); });
+      const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1, 16, 4).translate(.8, 0, 0), new THREE.MeshStandardMaterial({ map: s.tex, roughness: .8, side: THREE.DoubleSide })); cloth.castShadow = true; cloth.position.set(x + .06, 1, z); scene.add(cloth);
+      const pole = mesh(cyl(.4, TALL, 'y', 10), new THREE.MeshBasicMaterial({ visible: false }), scene, x, TALL / 2, z); pole.castShadow = false; V.part(pole, 'pole' + i);
+      return cloth;
+    });
+
+    // podiums: as tall as the score
+    P.pod = TEAMS.map((t, i) => {
+      const x = 4.25 + i * 1.3, z = -1.7, g = group(scene, x, 0, z), mat = metal(new THREE.Color(t.color), .2, .5), s = sheet(320, 320, (c, w, h) => {
+        c.fillStyle = '#fff'; c.beginPath(); c.roundRect(0, 0, w, h, 34); c.fill(); type(c, t.mine ? 'You' : t.name, w / 2, 92, 92, t.color); type(c, String(t.mine ? points() : t.points), w / 2, 220, 122, '#16283b');
+      });
+      const block = mesh(new THREE.BoxGeometry(1.2, 1, 1.2).translate(0, .5, 0), mat, g), sign = mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: s.tex, transparent: true, roughness: .7, emissive: 0xffffff, emissiveMap: s.tex, emissiveIntensity: .22 }), g, 0, .6, .61); sign.renderOrder = 1;
+      const top = group(g), pawn = metal(new THREE.Color(t.color), .3, .35); mesh(cyl(.3, .1), m.brass, top, 0, .05); mesh(cyl(.25, .62, 'y', 32, .1), pawn, top, 0, .4); mesh(new THREE.SphereGeometry(.22, 28, 18), pawn, top, 0, .82);
+      return { block, sign, top, s };
+    });
+    P.bits = Kit.dots(scene, 90, box(.13, .09, .02), matte(0xffffff));
+
+    // labels
+    P.pills = puzzles.map((p, i) => { const t = V.tag('pill', '', () => V3(POLE[i], TALL + .42, -3.2), null, () => display(i, true)); return t; });
+    const name = (text, at, color, on) => { V.tag('part', text, at, color).on = on; };
+    name('Letter drums', () => V3(0, 3.62, -1.6), 'var(--line)', 0); name('Reading row', () => V3(roomy() ? -2.75 : -1.85, 1.0, 1.1), 'var(--green)', 0); name('Secret letters', () => V3(0, -.02, 1.1), 'var(--silver)', 0); name('Hand wheel', () => V3(roomy() ? 2.75 : 2.1, 2.65, -.4), 'var(--orange)', 0);
+    name('Picture frame', () => V3(P.photo[0].position.x, P.photo[0].position.y - .2, P.photo[0].position.z + .2), 'var(--orange)', 1); name('Metadata', () => V3(P.photo[Math.max(0, S.pic)].position.x, .5, 1.6), 'var(--green)', 2);
+    name('Time', () => V3(-2.2, 3.35, .2), 'var(--green)', 3); name('What happened', () => V3(.4, 3.35, .2), 'var(--line)', 3);
+    name('Flagpole', () => V3(POLE[1], 4.25, -3.2), 'var(--blue)', 9); name('Team scores', () => V3(5.6, 3.9, -1.5), 'var(--blue)', 8); name('Your helper', () => V3(-4.75, 3.6, -.5), 'var(--blue)', 8);
+
+    V.onTap = (n, at) => {
+      if (n === 'drums') rotate(at.y > YC + R * Math.sin(AIM) + CELL / 2 ? -1 : at.y < YC + R * Math.sin(AIM) - CELL / 2 ? 1 : -1);
+      else if (n === 'wheel') rotate(-1); else if (n === 'cards') sort(); else if (n === 'robot') { if (S.hop <= 0) S.hop = .7; }
+      else if (n.startsWith('pic')) inspect(+n[3]); else if (n.startsWith('pole')) display(+n[4], true);
+    };
+  },
+});
+if (!V.ok) document.body.classList.add('flatview');
+const repaint = () => { if (V.ok) for (const s of sheets) s.paint(); };
+if (document.fonts) Promise.all([500, 600, 700].map(w => document.fonts.load(w + ' 40px Lexend'))).then(repaint, () => {});
+
+/* ================= MOVEMENT ================= */
+function step(dt) {
+  S.t += dt; S.hop = Math.max(0, S.hop - dt);
+  const near = (a, b, v) => Math.abs(b - a) < .0005 ? b : a + (b - a) * Math.min(1, v * dt), walk = (a, b, v) => a + clamp(b - a, -v * dt, v * dt);
+  S.turn = near(S.turn, S.spin, 9);
+  const here = order();
+  puzzles.forEach((p, i) => { S.up[i] = walk(S.up[i], p.solved ? 1 : 0, p.solved ? .55 : 2); S.show[i] = walk(S.show[i], S.cur === i && S.show.every((v, j) => j === i || v === 0) ? 1 : 0, 4.5); S.flip[i] = walk(S.flip[i], S.pic === i && (S.flip.every((v, j) => j === i || v < .15)) ? 1 : 0, 1.7); });
+  for (let i = 0; i < 5; i++) S.card[i] = walk(S.card[i], here.indexOf(i), 3.2);
+  TEAMS.forEach((t, i) => { S.pods[i] = near(S.pods[i], t.mine ? points() : t.points, 3); });
+  for (const b of S.bits) { b.v[1] -= 5 * dt; for (let k = 0; k < 3; k++) { b.v[k] *= 1 - .9 * dt; b.p[k] += b.v[k] * dt; } b.a += b.w * dt; }
+  S.bits = S.bits.filter(b => b.p[1] > -.1);
+}
+function cheer(i) {
+  S.hop = 1.4; if (Kit.calm.matches) return;
+  const c = [0x2f74ee, 0xffc928, 0xf56a08, 0x17a663, 0xffffff];
+  for (let k = 0; k < 80; k++) S.bits.push({ p: [POLE[i] + (Math.random() - .5) * .6, 3.6, -2.4], v: [(Math.random() - .5) * 7, 3 + Math.random() * 4, Math.random() * 3], a: Math.random() * 6, w: 4 + Math.random() * 8, c: c[k % 5] });
+}
+const tmp = V.ok ? { m: new THREE.Matrix4(), e: new THREE.Euler(), q: new THREE.Quaternion(), p: V3(0, 0, 0), s: V3(1, 1, 1) } : null;
+function draw(dt) {
+  if (!V.ok) return;
+  P.sta.forEach((g, i) => { const k = ease(S.show[i]); g.visible = k > .001; g.scale.setScalar(Math.max(.001, k)); });
+  const code = secret();
+  P.drums.forEach((t, i) => { t.offset.y = 1 - (code.charCodeAt(i) - 65 + S.turn + .5) / 26; });
+  P.wheel.rotation.x = -S.turn * STEP * 2;
+  P.photo.forEach((f, i) => {
+    const k = ease(S.flip[i]), away = S.flip.reduce((a, v, j) => j === i ? a : Math.max(a, ease(v)), 0);
+    f.position.set(lerp((i - 1) * 1.98, 0, k) + (i - 1) * .25 * away, lerp(1.47, 1.78, k), lerp(.18, 1.35, k) + Math.sin(k * Math.PI) * .7 - away * .1); f.scale.setScalar(lerp(1, 2.3, k)); f.rotation.set(-.05 * (1 - k), k * Math.PI, 0);
+  });
+  P.cards.forEach((c, i) => {
+    const s = S.card[i], a = clamp(Math.floor(s), 0, 3), moving = Math.abs(s - order().indexOf(i)); c.g.position.set(0, lerp(SHELF[a], SHELF[a + 1], s - a), .08 + clamp(moving * 2, 0, 1) * (.2 + i * .13));
+  });
+  P.flag.forEach((f, i) => {
+    const k = ease(S.up[i]); f.visible = k > .01; if (!f.visible) return; f.position.y = lerp(1, TALL - .62, k);
+    const p = f.geometry.attributes.position; for (let j = 0; j < p.count; j++) { const x = p.getX(j); p.setZ(j, Math.sin(x * 4 - (Kit.calm.matches ? 0 : S.t * 4) + i) * .1 * x); } p.needsUpdate = true; f.geometry.computeVertexNormals();
+  });
+  P.pod.forEach((p, i) => { const h = 1.15 + S.pods[i] / 450 * 1.75; p.block.scale.y = h; p.sign.position.y = h - .57; p.top.position.y = h; });
+  const j = S.hop > 0 ? Math.abs(Math.sin(S.hop * Math.PI / .7)) : 0; P.robot.position.y = j * .45; P.arm.rotation.z = -.1 + j * .5; P.head.rotation.z = Math.sin(S.t * 1.3) * .03;
+  P.eyes.forEach(e => { e.scale.y = S.t % 4 > 3.85 ? .15 : 1; });
+  P.bits.begin(); for (const b of S.bits) { tmp.e.set(b.a, b.a * .7, b.a * .4); tmp.m.compose(tmp.p.set(...b.p), tmp.q.setFromEuler(tmp.e), tmp.s); P.bits.addMatrix(tmp.m, b.c); } P.bits.end();
+  const wide = roomy();
+  for (const t of V.tags) if (t.cls === 'part') t.show = t.on === 9 ? wide && !S.close && S.cur !== 1 : t.on === 8 ? wide && !S.close : S.cur === 0 ? t.on === 0 : S.cur === 1 ? t.on === (S.pic < 0 ? 1 : 2) : t.on === 3; else t.show = !S.close && wide;
+  V.render(dt);
+}
+
+/* ================= THE PAGE ================= */
+const tabs = [...$('picks').children], files = [...$('files').children];
+
+function rotate(n) {
+  S.shift = (S.shift + n) % 26; S.spin += n;
+  put('encoded', 'textContent', secret()); put('decoded', 'textContent', moveLetters(secret(), S.shift));
+  put('shift', 'textContent', 'Shift ' + (S.shift > 0 ? '+' : '') + S.shift);
+}
+function inspect(i) {                                // the same picture again turns it back round
+  S.pic = S.pic === i ? -1 : i;
+  files.forEach((f, k) => f.setAttribute('aria-pressed', k === S.pic));
+  $('details').innerHTML = S.pic < 0 ? 'Choose a picture to inspect its details.' : `File: ${PICS[S.pic]}\nComment: <b>${comment(S.pic)}</b>`;
+}
+function drawLog() {
+  const e = events();
+  $('sort').textContent = S.sorted ? 'Show original order' : 'Sort by time ↑'; $('sort').setAttribute('aria-pressed', S.sorted);
+  $('rows').innerHTML = order().map(i => `<li><time>${e[i][0]}</time> ${e[i][1]}</li>`).join('');
+}
+function sort() { S.sorted = !S.sorted; drawLog(); }
+
+function score() {
+  const got = puzzles.filter(p => p.solved).length, sum = points();
+  put('count', 'textContent', got + ' of 3 flags');
+  const teams = TEAMS.map(t => ({ ...t, points: t.mine ? sum : t.points })).sort((a, b) => b.points - a.points || (b.mine ? 1 : 0) - (a.mine ? 1 : 0));
+  let rank = 1;
+  put('ranking', 'innerHTML', teams.map((t, i) => {
+    if (i && t.points !== teams[i - 1].points) rank = i + 1;
+    return `<li${t.mine ? ' class="mine"' : ''}>${rank}. <svg viewBox="0 0 25 26" aria-hidden="true"><path d="M3 24V2" stroke="#16283b" stroke-width="3" stroke-linecap="round"/><path d="M4 2H13V5H23V18H13V15H4Z" fill="${t.color}"/></svg><span>${t.name}</span><b>${t.points} pts</b></li>`;
+  }).join(''));
+  if (V.ok) P.pod[1].s.paint();
+  return sum;
+}
+
+function display(i, focus = false) {
+  S.cur = i;
+  const p = puzzles[i], sum = score();
+  puzzles.forEach((q, k) => {
+    $(q.screen).hidden = k !== i;
+    tabs[k].setAttribute('aria-pressed', k === i); tabs[k].classList.toggle('solved', !!q.solved); tabs[k].querySelector('small').textContent = (q.solved ? '✓ ' : '') + q.points + ' pts';
+    if (V.ok) { const t = P.pills[k].el; t.textContent = q.points; t.classList.toggle('on', k === i); t.classList.toggle('solved', !!q.solved); t.setAttribute('aria-label', `${q.name}, ${q.points} points${q.solved ? ', solved' : ''}`); }
+  });
+  $('key').innerHTML = p.key.map(([c, t]) => `<li style="--c:var(${c})"><i></i>${t}</li>`).join('');
+  $('label').textContent = p.label;
+  $('hintText').textContent = p.hint; $('hintText').hidden = !p.hintOpen; $('hint').setAttribute('aria-expanded', p.hintOpen);
+  $('submit').hidden = p.solved; $('success').hidden = !p.solved;
+  $('answer').value = p.draft; $('feedback').textContent = '';
+  if (p.solved) {
+    const done = puzzles.every(q => q.solved);
+    say(`FLAG{${p.answer}}  +${p.points} points`, p.lesson + (done ? ` <b>You found all three flags and won with ${sum} points!</b>` : ` Your team now has <b>${sum} points</b>.`));
+    $('next').textContent = done ? 'Play another round' : 'Next challenge →';
+  } else say(p.title, p.prompt);
+  if (focus) { $('sayH').focus({ preventScroll: true }); if (innerWidth <= 900 && $('view').getBoundingClientRect().top < 0) document.querySelector('.left').scrollIntoView(); }
+}
+
+function start(focus) {
+  S.round = (S.round + 1) % rounds.length;
+  const { animal, offset, note, robot } = rounds[S.round], answers = [animal, note, robot];
+  puzzles.forEach((p, i) => Object.assign(p, { answer: answers[i], solved: false, draft: '', hintOpen: false }));
+  puzzles[0].hint = 'From 0, tap Back ' + offset + ' times. Each tap turns B into A, C into B, and so on. A wraps back to Z.';
+  S.shift = S.spin = S.turn = 0; S.bits = []; rotate(0);
+  S.pic = 0; inspect(0);
+  S.sorted = false; drawLog();
+  if (V.ok) { P.tiles.paint(); P.note.paint(); P.cards.forEach(c => c.s.paint()); }
+  display(0, focus);
+}
+
+tabs.forEach((t, i) => t.addEventListener('click', () => display(i, true)));
+files.forEach((f, i) => f.addEventListener('click', () => inspect(i)));
+$('back').addEventListener('click', () => rotate(-1)); $('forward').addEventListener('click', () => rotate(1)); $('sort').addEventListener('click', sort);
+$('hint').addEventListener('click', () => { const p = puzzles[S.cur]; p.hintOpen = !p.hintOpen; $('hintText').hidden = !p.hintOpen; $('hint').setAttribute('aria-expanded', p.hintOpen); });
+$('answer').addEventListener('input', () => { puzzles[S.cur].draft = $('answer').value; $('feedback').textContent = ''; });
+$('submit').addEventListener('submit', e => {
+  e.preventDefault();
+  const p = puzzles[S.cur]; if (p.solved) return;
+  const a = $('answer').value.trim().toUpperCase().replace(/^FLAG\{(.*)\}$/, '$1').trim();
+  if (a !== p.answer) { $('feedback').textContent = a ? 'That flag did not match. Try again or open the hint. You keep your points.' : 'Enter the word you found first.'; $('answer').select(); return; }
+  p.solved = true; cheer(S.cur); display(S.cur); $('next').focus({ preventScroll: true });
+  if (innerWidth <= 900) document.querySelector('.left').scrollIntoView({ behavior: Kit.calm.matches ? 'auto' : 'smooth' });
+});
+$('next').addEventListener('click', () => { const i = puzzles.findIndex(p => !p.solved); if (i < 0) start(true); else display(i, true); });
+$('reset').addEventListener('click', () => start(true));
+toggle('tNames', v => { V.names = v; }); toggle('tClose', v => { S.close = v; V.cam.zoom = 1; });
+addEventListener('keydown', e => {                   // 1 to 3 pick a challenge, left and right turn the drums
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input')) return;
+  if ('123'.includes(e.key)) display(+e.key - 1, true);
+  else if (S.cur === 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { rotate(e.key === 'ArrowLeft' ? -1 : 1); e.preventDefault(); }
+});
+
+start(false);
+Kit.loop(step, draw);
+</script>
+</body>
+</html>
