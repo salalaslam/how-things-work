@@ -4,926 +4,649 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How Oxygen Gets Into a Cylinder</title>
+<meta name="description" content="A 3D cutaway oxygen factory for kids. Clean the air, turn it into a liquid, boil off the nitrogen and squeeze the oxygen into a hospital cylinder.">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-  html, body { margin: 0; height: 100%; background: #fdf6e3; overflow: hidden; }
-  body { font-family: "Chalkboard SE", "Comic Sans MS", "Comic Neue", system-ui, sans-serif; }
-  svg { display: block; width: 100vw; height: 100vh; touch-action: manipulation; }
-  #mainBtn { touch-action: none; }
-  text { user-select: none; -webkit-user-select: none; }
-  .btn { cursor: pointer; }
-  .btn:hover > rect, .btn:hover > circle { filter: brightness(1.12); }
-  .ptitle { font-size: 22px; font-weight: bold; }
-  .msg { box-sizing: border-box; height: 100%; display: flex; align-items: center; gap: 20px;
-         padding: 0 26px; background: #fff; border: 5px solid #94a3b8; border-radius: 20px;
-         font-size: 23px; line-height: 1.22; color: #1e293b; transition: border-color .3s; }
-  .msg .emo { font-size: 44px; }
+  /* Colour is the lesson: blue is nitrogen, red is oxygen, brown is dust, turquoise is water.
+     Cut edges are yellow here, because red is taken. */
+  :root { --n: #2f7df0; --o: #e0342b; --dust: #7a4a1c; --water: #18b5c9; --accent: #2867d6; }
+  .n { color: #1f5fc4; } .o { color: #b8261e; }
+  .status { position: absolute; left: 14px; top: 12px; margin: 0; padding: 4px 11px; border-radius: 9px; background: rgba(255,255,255,.88); font-size: 15px; font-weight: 600; pointer-events: none; z-index: 1; }
+  .hint { padding: 4px 11px; border-radius: 9px; background: rgba(255,255,255,.75); }
+  .place { font-size: 14px; font-weight: 600; pointer-events: none; }
+  .note { pointer-events: none; font-size: 15px; font-weight: 700; padding: 4px 12px; border-radius: 9px; color: #fff; background: var(--c, var(--ink)); }
+  .inset { flex: 1 1 200px; min-height: 120px; max-height: 380px; }
+  .inset .view { position: absolute; inset: 0; }
+  .inset .cap { position: absolute; left: 14px; right: 14px; top: 9px; margin: 0; font-size: 14px; font-weight: 600; pointer-events: none; z-index: 1; }
+  .body { flex: 0 0 auto; gap: 12px; padding: 12px 18px 16px; }
+
+  .info { min-height: 92px; display: grid; align-content: center; }
+  .counts { display: flex; gap: 14px; font-size: 14px; margin: 0; padding: 0; list-style: none; }
+  .counts b { font-size: 21px; line-height: 1.1; display: block; font-variant-numeric: tabular-nums; }
+  .mix { height: 14px; border-radius: 7px; overflow: hidden; background: var(--n); margin: 7px 0 3px; } .mix i { display: block; height: 100%; background: var(--o); }
+  .small { margin: 0; font-size: 14px; line-height: 1.3; }
+  .checks { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; color: var(--muted); }
+  .checks li::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 4px; border: 1.5px solid var(--silver); margin-right: 6px; }
+  .checks li.ok { color: var(--ink); font-weight: 600; } .checks li.ok::before { background: #1fb36b; border-color: #1fb36b; }
+  .flow { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; gap: 8px; margin-bottom: 5px; }
+  .flow button { height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); font-size: 24px; font-weight: 600; line-height: 1; padding: 0; } .flow button:hover { border-color: var(--ink); }
+  .flow b { font-size: 19px; }
+
+  .meter { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0 10px; font-size: 14px; color: var(--muted); }
+  .meter b { color: var(--ink); font-size: 21px; line-height: 1.15; font-variant-numeric: tabular-nums; } .meter .why { text-align: right; line-height: 1.2; }
+  .track { grid-column: 1 / -1; position: relative; height: 12px; border-radius: 6px; background: #e3eaf0; margin-top: 4px; overflow: hidden; }
+  .track i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--c); }
+  .track u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); }
+  .marks { grid-column: 1 / -1; position: relative; height: 18px; font-size: 12.5px; } .marks span { position: absolute; top: 1px; white-space: nowrap; }
+  .steps { gap: 0; } .steps li { padding: 3px 8px; }
+  .cta { touch-action: none; min-height: 56px; }
+  .cta.wait, .cta.wait:active { background: #dbe3ea; color: var(--muted); box-shadow: 0 6px 0 #c2ced8; opacity: 1; transform: none; cursor: default; }
+
+  /* short screens: the step list folds into one row of numbers */
+  @media (min-width: 901px) and (max-height: 860px) {
+    .steps { display: flex; gap: 5px; align-items: center; min-height: 40px; } .steps li { padding: 0; gap: 7px; background: none !important; } .steps li:not(.now) span { display: none; } .steps li.now { flex: 1; font-size: 14px; line-height: 1.15; }
+  }
+  @media (min-width: 901px) and (max-height: 760px) { .body { gap: 8px; padding: 10px 16px 12px; } .info { min-height: 92px; } .cta { min-height: 50px; } }
+  /* phones and upright tablets: the main button stays on screen, so you can watch the picture while you press it */
+  @media (max-width: 900px) {
+    body { padding-bottom: 92px; } .status { font-size: 14px; } .hint { top: auto; bottom: 8px; } .inset { height: 210px; }
+    .cta { position: fixed; left: 16px; right: 16px; bottom: 10px; z-index: 5; } .part, .note { font-size: 12.5px; padding: 2px 8px; }
+  }
+  @media (max-width: 520px) { .tools { display: grid; grid-template-columns: 1fr 1fr; } .place { font-size: 11px; } }
 </style>
 </head>
 <body>
-<svg id="svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet">
-  <defs>
-    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-      <feMorphology in="SourceAlpha" operator="dilate" radius="3" result="d"/>
-      <feGaussianBlur in="d" stdDeviation="5" result="b"/>
-      <feFlood flood-color="#facc15"/>
-      <feComposite in2="b" operator="in" result="g"/>
-      <feMerge><feMergeNode in="g"/><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#f8fafc"/>
-    </linearGradient>
-    <linearGradient id="loxG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#bfdbfe"/><stop offset="1" stop-color="#93c5fd"/>
-    </linearGradient>
-    <clipPath id="plantClip"><rect x="30" y="70" width="1000" height="350" rx="22"/></clipPath>
-    <clipPath id="zoomClip"><rect x="32" y="484" width="1536" height="314" rx="18"/></clipPath>
-    <clipPath id="tankClip"><rect x="463" y="208" width="74" height="184" rx="31"/></clipPath>
-    <clipPath id="cylClip"><rect x="420" y="590" width="580" height="140" rx="50"/></clipPath>
-  </defs>
+<header>
+  <a href="../" aria-label="Back to all machines"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>How does oxygen get into a cylinder?</h1>
+  <div class="tools">
+    <button id="tNames" aria-pressed="false">Part names</button>
+    <button id="tWide" aria-pressed="true">Whole factory</button>
+    <button id="tSlow" aria-pressed="false">Slow motion</button>
+    <button id="reset">Start again</button>
+  </div>
+</header>
 
-  <text x="800" y="48" text-anchor="middle" font-size="36" font-weight="bold" fill="#1e293b">How does OXYGEN get into a cylinder?</text>
+<div class="left">
+  <div class="stage">
+    <div class="view" id="view"><p class="status" id="status"></p><p class="hint">Drag to look around</p></div>
+    <ul class="key">
+      <li style="--c:var(--n)"><i></i>Nitrogen</li>
+      <li style="--c:var(--o)"><i></i>Oxygen</li>
+      <li style="--c:var(--dust)"><i></i>Dust</li>
+      <li style="--c:var(--water)"><i></i>Water</li>
+      <li style="--c:#a5d0f5"><i></i>Very cold liquid</li>
+    </ul>
+  </div>
+  <div class="say" aria-live="polite"><h2 id="sayH"></h2><p id="sayP"></p></div>
+</div>
 
-  <!-- ================= THE FACTORY ================= -->
-  <rect x="30" y="70" width="1000" height="350" rx="22" fill="url(#sky)"/>
-  <g id="plant" clip-path="url(#plantClip)"></g>
-  <rect x="30" y="70" width="1000" height="350" rx="22" fill="none" stroke="#64748b" stroke-width="3"/>
-  <text x="52" y="104" class="ptitle" fill="#334155">THE OXYGEN FACTORY</text>
-  <text id="status" x="52" y="134" font-size="18" fill="#334155"></text>
+<aside>
+  <div class="inset"><p class="cap" id="cap"></p><div class="view" id="zoom"></div></div>
+  <div class="body">
+    <div class="info">
+      <div id="iAir">
+        <ul class="counts"><li><b class="n" id="cN">32</b>nitrogen</li><li><b class="o" id="cO">8</b>oxygen</li><li><b style="color:var(--dust)" id="cD">6</b>dust and water</li></ul>
+        <div class="mix"><i id="mix"></i></div>
+        <p class="small" id="pct"></p>
+      </div>
+      <div id="iCyl" hidden>
+        <ul class="checks" id="checks"><li>Test date OK</li><li>No oil or grease</li><li>Old gas let out</li></ul>
+        <p class="small" id="fact"></p>
+      </div>
+      <div id="iBed" hidden>
+        <div class="flow"><button id="less" aria-label="Less oxygen">−</button><b id="flow"></b><button id="more" aria-label="More oxygen">+</button></div>
+        <p class="small" id="lasts"></p>
+      </div>
+    </div>
+    <div class="meter" style="--c:var(--orange)">
+      <span>Temperature</span><span class="why"><b id="temp"></b></span>
+      <div class="track"><i id="tBar"></i><u style="left:12%"></u><u style="left:51%"></u></div>
+      <div class="marks"><span style="left:0">−196° nitrogen</span><span style="left:39%">−183° oxygen</span><span style="right:0">25° warm day</span></div>
+    </div>
+    <div class="meter" style="--c:var(--green)">
+      <span>Pressure <b id="pres"></b></span><span class="why" id="presWhy"></span>
+      <div class="track"><i id="pBar"></i><u style="left:75%"></u></div>
+    </div>
+    <ol class="steps" id="steps"></ol>
+    <button class="cta" id="main"></button>
+  </div>
+</aside>
 
-  <!-- ================= WHAT HAPPENS ================= -->
-  <rect x="1050" y="70" width="520" height="350" rx="22" fill="#fff" stroke="#0ea5e9" stroke-width="3"/>
-  <text x="1072" y="102" class="ptitle" fill="#0369a1">WHAT HAPPENS</text>
-  <g id="steps"></g>
-  <g class="btn" id="mainBtn"><rect id="mainRect" x="1072" y="350" width="476" height="54" rx="14" fill="#0ea5e9"/>
-    <text id="mainText" x="1310" y="386" text-anchor="middle" font-size="25" font-weight="bold" fill="#fff"></text></g>
-
-  <!-- ================= ZOOM ================= -->
-  <rect x="30" y="435" width="1540" height="365" rx="22" fill="#fff" stroke="#6366f1" stroke-width="3"/>
-  <text id="zoomTitle" x="52" y="466" class="ptitle" fill="#4f46e5"></text>
-  <g id="legend"></g>
-  <g class="btn" id="slowBtn"><rect id="slowRect" x="1258" y="446" width="140" height="34" rx="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/><text id="slowText" x="1328" y="469" text-anchor="middle" font-size="16" font-weight="bold" fill="#334155">🐢 slow-mo</text></g>
-  <g class="btn" id="resetBtn"><rect x="1406" y="446" width="150" height="34" rx="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/><text x="1481" y="469" text-anchor="middle" font-size="16" font-weight="bold" fill="#334155">↺ start again</text></g>
-  <g id="zoom" clip-path="url(#zoomClip)"></g>
-
-  <!-- explanation -->
-  <foreignObject x="30" y="812" width="1540" height="80">
-    <div class="msg" id="msg"><span class="emo" id="msgEmo"></span><span id="msgText"></span></div>
-  </foreignObject>
-</svg>
-
+<script src="../shared/three.min.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
-const NS = 'http://www.w3.org/2000/svg';
-const $ = id => document.getElementById(id);
-function el(tag, attrs, parent) {
-  const e = document.createElementNS(NS, tag);
-  for (const k in attrs) e.setAttribute(k, attrs[k]);
-  if (parent) parent.appendChild(e);
-  return e;
-}
-function txt(attrs, text, parent) {
-  const t = el('text', { 'font-size': 15, 'font-weight': 'bold', fill: '#334155', ...attrs }, parent);
-  t.textContent = text; return t;
-}
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const ease = t => t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
-const lerp = (a, b, t) => a + (b - a) * t;
-const f1 = v => v.toFixed(1);
-const setT = (e, t) => e.setAttribute('transform', t);
-const show = (e, on) => e.setAttribute('display', on ? 'inline' : 'none');
-const op = (e, v) => e.setAttribute('opacity', clamp(v, 0, 1).toFixed(2));
+'use strict';
+const { $, clamp, lerp, ease, wrap, TAU, put, say, toggle, box, roundBox, cyl, ring, lathe, pipe, curve, metal, matte, glass, glow, mesh, group, dots } = Kit;
 
-const COL = {
-  N: ['#60a5fa', '#1e40af'], O: ['#f87171', '#991b1b'],
-  dust: ['#a16207', '#422006'], water: ['#67e8f9', '#0e7490'],
-};
-
-// a tiny bit of air: nitrogen and oxygen come in pairs of atoms
-function molecule(kind, parent, s = 1) {
-  const g = el('g', {}, parent);
-  const [fill, stroke] = COL[kind];
-  if (kind === 'N' || kind === 'O') {
-    el('circle', { cx: -6 * s, cy: 0, r: 9 * s, fill, stroke, 'stroke-width': 1.5 }, g);
-    el('circle', { cx: 6 * s, cy: 0, r: 9 * s, fill, stroke, 'stroke-width': 1.5 }, g);
-  } else if (kind === 'dust') {
-    el('path', { d: 'M-8 -2 L-3 -8 L5 -7 L9 0 L4 8 L-5 7 Z', fill, stroke, 'stroke-width': 1.5 }, g);
-  } else {
-    el('path', { d: 'M0 -11 C5 -4 9 0 9 4 A9 9 0 0 1 -9 4 C-9 0 -5 -4 0 -11 Z', fill, stroke, 'stroke-width': 1.5 }, g);
-  }
-  return g;
-}
-
-// points along a polyline, by fraction of its length
-function polyline(pts) {
-  const seg = []; let L = 0;
-  for (let i = 1; i < pts.length; i++) {
-    const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    seg.push([L, d]); L += d;
-  }
-  return {
-    pts, L,
-    at(f) {
-      const s = clamp(f, 0, 1) * L;
-      for (let i = 0; i < seg.length; i++) {
-        if (s <= seg[i][0] + seg[i][1] || i === seg.length - 1) {
-          const t = seg[i][1] ? (s - seg[i][0]) / seg[i][1] : 0;
-          return [lerp(pts[i][0], pts[i + 1][0], t), lerp(pts[i][1], pts[i + 1][1], t)];
-        }
-      }
-    },
-  };
-}
-
-// ---------- the story, in order ----------
-const ORDER = ['air', 'clean', 'cleaned', 'cool', 'liquid', 'separate', 'separated', 'store', 'stored',
-               'prep', 'prepped', 'full', 'leak', 'sealed', 'deliver', 'hospital'];
-const ANIM = { clean: 2.5, cool: 4.5, separate: 5.5, store: 2.5, prep: 3.6, leak: 3.6, deliver: 2.6 };
-const NEXT = { clean: 'cleaned', cool: 'liquid', separate: 'separated', store: 'stored', prep: 'prepped', leak: 'sealed', deliver: 'hospital' };
+/* ================= THE STORY ================= */
+const ORDER = ['air', 'clean', 'cleaned', 'cool', 'liquid', 'separate', 'separated', 'store', 'stored', 'prep', 'prepped', 'full', 'leak', 'sealed', 'deliver', 'hospital'];
 const idx = p => ORDER.indexOf(p);
-const FILL_TIME = 6;          // seconds of holding to fill a cylinder
-const CYL_LITRES = 6800;      // a big hospital cylinder at 150 bar
+const ANIM = { clean: 3.6, cool: 5.5, separate: 6.5, store: 3.4, prep: 3.6, leak: 4.2, deliver: 3.4 };   // seconds; these run by themselves
+const NEXT = { clean: 'cleaned', cool: 'liquid', separate: 'separated', store: 'stored', prep: 'prepped', leak: 'sealed', deliver: 'hospital' };
+const PRESS = { air: 'clean', cleaned: 'cool', liquid: 'separate', separated: 'store', stored: 'prep', full: 'leak', sealed: 'deliver' };
+const STEPS = ['Suck in air and clean it', 'Make it super cold: liquid air!', 'Boil off the nitrogen', 'Keep it in a giant flask', 'Check an empty cylinder', 'Fill it up!', 'Leak test and seal', 'Off to the hospital'];
+const FILL_TIME = 6;       // seconds of holding to fill a cylinder
+const LITRES = 6800;       // a big hospital cylinder at 150 bar
+$('steps').innerHTML = STEPS.map(t => `<li><span>${t}</span></li>`).join('');
 
-// =====================================================================
-// THE FACTORY (top picture)
-// =====================================================================
-const plant = $('plant');
-const GROUND = 395;
-el('rect', { x: 30, y: GROUND, width: 1000, height: 30, fill: '#bbf7d0' }, plant);
-el('line', { x1: 30, y1: GROUND, x2: 1030, y2: GROUND, stroke: '#4ade80', 'stroke-width': 3 }, plant);
-
-// the station for the current step glows
-const HL = [[44, 236, 186, 124], [232, 192, 128, 206], [368, 146, 76, 252], [450, 196, 100, 202],
-            [666, 200, 146, 198], [554, 200, 258, 198], [666, 200, 146, 198], [812, 196, 208, 202]];
-const hl = el('rect', { rx: 16, fill: '#fef9c3', stroke: '#facc15', 'stroke-width': 4, 'stroke-dasharray': '10 6' }, plant);
-
-const pipe = (d, w = 12) => {
-  el('path', { d, fill: 'none', stroke: '#475569', 'stroke-width': w, 'stroke-linejoin': 'round' }, plant);
-  el('path', { d, fill: 'none', stroke: '#cbd5e1', 'stroke-width': w - 6, 'stroke-linejoin': 'round' }, plant);
-};
-pipe('M36 300 H240');
-pipe('M350 300 H380');
-pipe('M430 385 H463');
-pipe('M537 385 H568 V255 H660 V215 H780 M700 215 V240 M740 215 V240 M780 215 V240');
-pipe('M405 160 V146 H446', 10);
-
-// 1. air in + filter
-el('circle', { cx: 85, cy: 300, r: 32, fill: '#e2e8f0', stroke: '#475569', 'stroke-width': 3 }, plant);
-const blades = el('g', {}, plant);
-for (let k = 0; k < 3; k++) el('ellipse', { cx: 0, cy: -14, rx: 7, ry: 15, fill: '#64748b', transform: `rotate(${k * 120})` }, blades);
-el('circle', { cx: 0, cy: 0, r: 5, fill: '#1e293b' }, blades);
-txt({ x: 85, y: 252, 'text-anchor': 'middle', 'font-size': 26 }, '💨', plant);
-el('rect', { x: 140, y: 262, width: 70, height: 76, rx: 8, fill: '#fef3c7', stroke: '#92400e', 'stroke-width': 3 }, plant);
-for (let x = 150; x < 205; x += 9) el('line', { x1: x, y1: 268, x2: x, y2: 332, stroke: '#d97706', 'stroke-width': 2 }, plant);
-const filterDirt = el('g', {}, plant);
-[[152, 282], [168, 312], [190, 290], [182, 322], [160, 300]].forEach(([x, y]) => el('circle', { cx: x, cy: y, r: 4, fill: '#78350f' }, filterDirt));
-txt({ x: 85, y: 414, 'text-anchor': 'middle', 'font-size': 14 }, 'air in', plant);
-txt({ x: 175, y: 414, 'text-anchor': 'middle', 'font-size': 14 }, 'clean + dry', plant);
-
-// 2. cold box
-el('rect', { x: 240, y: 200, width: 110, height: 190, rx: 10, fill: '#dbeafe', stroke: '#1e3a8a', 'stroke-width': 3 }, plant);
-const coldFrost = el('rect', { x: 240, y: 200, width: 110, height: 190, rx: 10, fill: '#fff', opacity: 0 }, plant);
-txt({ x: 295, y: 285, 'text-anchor': 'middle', 'font-size': 44 }, '❄️', plant);
-txt({ x: 295, y: 332, 'text-anchor': 'middle', 'font-size': 14, fill: '#1e3a8a' }, 'squeeze', plant);
-txt({ x: 295, y: 350, 'text-anchor': 'middle', 'font-size': 14, fill: '#1e3a8a' }, '+ cool', plant);
-txt({ x: 295, y: 414, 'text-anchor': 'middle', 'font-size': 14 }, 'cold box', plant);
-
-// 3. the tower
-el('rect', { x: 380, y: 160, width: 50, height: 235, rx: 22, fill: '#f1f5f9', stroke: '#475569', 'stroke-width': 3 }, plant);
-for (let y = 190; y < 340; y += 22) el('line', { x1: 386, y1: y, x2: 424, y2: y, stroke: '#94a3b8', 'stroke-width': 2 }, plant);
-const towerLiq = el('rect', { x: 383, y: 345, width: 44, height: 47, rx: 4, fill: '#c7d2fe', opacity: 0 }, plant);
-txt({ x: 405, y: 414, 'text-anchor': 'middle', 'font-size': 14 }, 'tower', plant);
-const n2Label = txt({ x: 452, y: 168, 'font-size': 13, fill: '#1e40af', opacity: 0 }, 'nitrogen out ➚', plant);
-
-// 4. liquid oxygen tank
-el('rect', { x: 460, y: 205, width: 80, height: 190, rx: 34, fill: '#fff', stroke: '#475569', 'stroke-width': 3 }, plant);
-const tankLiq = el('rect', { x: 463, width: 74, fill: 'url(#loxG)', 'clip-path': 'url(#tankClip)' }, plant);
-txt({ x: 500, y: 276, 'text-anchor': 'middle', 'font-size': 13, fill: '#1e3a8a' }, 'LIQUID', plant);
-txt({ x: 500, y: 293, 'text-anchor': 'middle', 'font-size': 13, fill: '#1e3a8a' }, 'OXYGEN', plant);
-txt({ x: 500, y: 312, 'text-anchor': 'middle', 'font-size': 12, fill: '#1e3a8a' }, '−183°C', plant);
-txt({ x: 500, y: 414, 'text-anchor': 'middle', 'font-size': 14 }, 'tank', plant);
-el('circle', { cx: 551, cy: 385, r: 9, fill: '#64748b', stroke: '#1e293b', 'stroke-width': 2 }, plant);
-
-// 5. vaporizer
-const vapFins = el('g', {}, plant), vapFrost = el('g', { opacity: 0 }, plant);
-[[vapFins, '#94a3b8', 1], [vapFrost, '#fff', 1.6]].forEach(([g, c, w]) => {
-  for (let x = 582; x <= 642; x += 15) {
-    el('line', { x1: x, y1: 268, x2: x, y2: 388, stroke: c, 'stroke-width': 5 * w }, g);
-    for (let y = 276; y < 388; y += 12) el('line', { x1: x - 6, y1: y, x2: x + 6, y2: y, stroke: c, 'stroke-width': 2 * w }, g);
-  }
-});
-txt({ x: 612, y: 414, 'text-anchor': 'middle', 'font-size': 14 }, 'vaporizer', plant);
-
-// 6. cylinders
-const topCyl = [700, 740, 780].map(cx => {
-  const g = el('g', {}, plant);
-  el('rect', { x: cx - 15, y: 245, width: 30, height: 150, rx: 12, fill: '#1f2937', stroke: '#0f172a', 'stroke-width': 2 }, g);
-  el('path', { d: `M${cx - 15} 270 V257 Q${cx - 15} 245 ${cx - 3} 245 H${cx + 3} Q${cx + 15} 245 ${cx + 15} 257 V270 Z`, fill: '#f8fafc', stroke: '#0f172a', 'stroke-width': 2 }, g);
-  el('rect', { x: cx - 5, y: 236, width: 10, height: 10, fill: '#94a3b8', stroke: '#334155', 'stroke-width': 1.5 }, g);
-  const lvl = el('rect', { x: cx - 6, width: 12, rx: 3, fill: '#ef4444' }, g);
-  const cap = el('rect', { x: cx - 8, y: 230, width: 16, height: 18, rx: 4, fill: '#22c55e', stroke: '#166534', 'stroke-width': 1.5 }, g);
-  return { lvl, cap };
-});
-txt({ x: 740, y: 414, 'text-anchor': 'middle', 'font-size': 14 }, 'cylinders', plant);
-
-// 7. hospital + truck
-el('rect', { x: 905, y: 215, width: 108, height: 180, fill: '#fff', stroke: '#475569', 'stroke-width': 3 }, plant);
-el('rect', { x: 905, y: 215, width: 108, height: 30, fill: '#e0f2fe', stroke: '#475569', 'stroke-width': 3 }, plant);
-txt({ x: 959, y: 236, 'text-anchor': 'middle', 'font-size': 14, fill: '#0369a1' }, 'HOSPITAL', plant);
-el('rect', { x: 948, y: 256, width: 22, height: 50, fill: '#ef4444' }, plant);
-el('rect', { x: 934, y: 270, width: 50, height: 22, fill: '#ef4444' }, plant);
-[[918, 320], [946, 320], [974, 320], [918, 350], [974, 350]].forEach(([x, y]) => el('rect', { x, y, width: 20, height: 20, fill: '#bae6fd', stroke: '#475569', 'stroke-width': 1.5 }, plant));
-el('rect', { x: 946, y: 350, width: 22, height: 45, fill: '#94a3b8', stroke: '#475569', 'stroke-width': 1.5 }, plant);
-const truck = el('g', { opacity: 0 }, plant);
-el('rect', { x: 0, y: -46, width: 70, height: 38, rx: 4, fill: '#fff', stroke: '#334155', 'stroke-width': 2.5 }, truck);
-el('path', { d: 'M70 -8 V-34 H86 L96 -20 V-8 Z', fill: '#3b82f6', stroke: '#334155', 'stroke-width': 2.5 }, truck);
-txt({ x: 35, y: -21, 'text-anchor': 'middle', 'font-size': 16, fill: '#dc2626' }, 'O₂', truck);
-[18, 80].forEach(x => el('circle', { cx: x, cy: -6, r: 9, fill: '#1e293b', stroke: '#94a3b8', 'stroke-width': 3 }, truck));
-
-// gas flowing through the pipes
-const FLOWS = {
-  clean: { line: polyline([[36, 300], [240, 300]]), n: 9, kind: 'air', speed: 0.5 },
-  cool: { line: polyline([[240, 300], [380, 300]]), n: 7, kind: 'air', speed: 0.45 },
-  separate: { line: polyline([[405, 360], [405, 146], [446, 146]]), n: 8, kind: 'N', speed: 0.35 },
-  store: { line: polyline([[405, 385], [463, 385]]), n: 4, kind: 'lox', speed: 0.8 },
-  fill: { line: polyline([[537, 385], [568, 385], [568, 255], [660, 255], [660, 215], [740, 215], [740, 240]]), n: 14, kind: 'fill', speed: 0.3 },
-};
-for (const k in FLOWS) FLOWS[k].dots = Array.from({ length: FLOWS[k].n }, () => el('circle', { r: 5, stroke: '#1e293b', 'stroke-width': 1 }, plant));
-const n2Puffs = Array.from({ length: 6 }, () => molecule('N', plant, 0.55));
-
-// =====================================================================
-// ZOOM: the tiny bits
-// =====================================================================
-const zm = $('zoom');
-
-// ---- scene 1: a tiny bit of air, inside the factory ----
-const sAir = el('g', {}, zm);
-const BOX = { x0: 300, y0: 522, x1: 860, y1: 772 };
-const flask = el('g', { opacity: 0 }, sAir);
-el('rect', { x: BOX.x0 - 14, y: BOX.y0 - 32, width: BOX.x1 - BOX.x0 + 28, height: BOX.y1 - BOX.y0 + 36, rx: 26, fill: '#f1f5f9', stroke: '#475569', 'stroke-width': 4 }, flask);
-txt({ x: 580, y: 511, 'text-anchor': 'middle', 'font-size': 14, fill: '#4f46e5' }, 'a giant thermos flask: empty space in its walls keeps heat out', flask);
-el('rect', { x: BOX.x0, y: BOX.y0, width: BOX.x1 - BOX.x0, height: BOX.y1 - BOX.y0, rx: 16, fill: '#f8fafc', stroke: '#6366f1', 'stroke-width': 3 }, sAir);
-const coldTint = el('rect', { x: BOX.x0, y: BOX.y0, width: BOX.x1 - BOX.x0, height: BOX.y1 - BOX.y0, rx: 16, fill: '#bfdbfe', opacity: 0 }, sAir);
-const boxLabel = txt({ x: 580, y: 512, 'text-anchor': 'middle', 'font-size': 15, fill: '#4f46e5' }, 'a tiny bit of air, made REALLY big', sAir);
-const liquid = el('rect', { x: BOX.x0 + 3, width: BOX.x1 - BOX.x0 - 6, rx: 10, fill: '#c7d2fe', opacity: 0 }, sAir);
-const liqLabel = txt({ x: 580, y: 794, 'text-anchor': 'middle', 'font-size': 15, fill: '#1e3a8a', opacity: 0 }, '', sAir);
-const boilLabel = txt({ x: 580, y: BOX.y0 + 26, 'text-anchor': 'middle', 'font-size': 17, fill: '#1e40af', opacity: 0 }, '⬆ nitrogen boils away first ⬆', sAir);
-
-// the filter and dryer catch dust and water
-const BIN = { x0: 70, y0: 572, x1: 270, y1: 772 };
-el('rect', { x: BIN.x0, y: BIN.y0, width: BIN.x1 - BIN.x0, height: BIN.y1 - BIN.y0, rx: 14, fill: '#fef3c7', stroke: '#92400e', 'stroke-width': 3 }, sAir);
-for (let x = BIN.x0 + 14; x < BIN.x1; x += 14) el('line', { x1: x, y1: BIN.y0 + 6, x2: x, y2: BIN.y1 - 6, stroke: '#fcd34d', 'stroke-width': 2 }, sAir);
-txt({ x: 170, y: 540, 'text-anchor': 'middle', fill: '#92400e' }, 'the filter and dryer', sAir);
-txt({ x: 170, y: 560, 'text-anchor': 'middle', fill: '#92400e' }, 'catch these:', sAir);
-const binEmpty = txt({ x: 170, y: 678, 'text-anchor': 'middle', 'font-size': 14, fill: '#b45309' }, '(nothing yet)', sAir);
-
-// counts on the right
-const countG = el('g', {}, sAir);
-molecule('N', countG).setAttribute('transform', 'translate(906 560)');
-molecule('O', countG).setAttribute('transform', 'translate(906 600)');
-molecule('dust', countG).setAttribute('transform', 'translate(896 640)');
-molecule('water', countG).setAttribute('transform', 'translate(916 640)');
-const cntN = txt({ x: 936, y: 567, 'font-size': 20 }, '', countG);
-const cntO = txt({ x: 936, y: 607, 'font-size': 20 }, '', countG);
-const cntD = txt({ x: 936, y: 647, 'font-size': 20 }, '', countG);
-txt({ x: 890, y: 692, 'font-size': 14, fill: '#475569' }, 'how much is oxygen?', countG);
-el('rect', { x: 890, y: 702, width: 210, height: 26, rx: 8, fill: '#60a5fa', stroke: '#334155', 'stroke-width': 2 }, countG);
-const barO = el('rect', { x: 890, y: 702, height: 26, rx: 8, fill: '#f87171', stroke: '#334155', 'stroke-width': 2 }, countG);
-const pctO = txt({ x: 890, y: 754, 'font-size': 18, fill: '#b91c1c' }, '', countG);
-
-// ---- scene 2: filling a cylinder ----
-const sCyl = el('g', {}, zm);
-txt({ x: 60, y: 540, 'font-size': 14, fill: '#1e3a8a' }, 'liquid oxygen from the tank', sCyl);
-txt({ x: 60, y: 557, 'font-size': 14, fill: '#1e3a8a' }, '❄️ −183°C ➜', sCyl);
-const VAP = 'M60 570 H100 V760 H150 V570 H200 V760 H250 V570 H300';
-const HOSE = 'M300 570 C350 570 345 660 380 660';
-const vapG = el('g', {}, sCyl), vapFrostZ = el('g', { opacity: 0 }, sCyl);
-[[vapG, '#94a3b8', 1], [vapFrostZ, '#fff', 1.7]].forEach(([g, c, w]) => {
-  el('path', { d: VAP, fill: 'none', stroke: c, 'stroke-width': 10 * w, 'stroke-linejoin': 'round' }, g);
-  [100, 150, 200, 250].forEach(x => { for (let y = 588; y < 750; y += 14) el('line', { x1: x - 14, y1: y, x2: x + 14, y2: y, stroke: c, 'stroke-width': 3 * w }, g); });
-});
-txt({ x: 175, y: 788, 'text-anchor': 'middle', 'font-size': 15, fill: '#334155' }, 'VAPORIZER', sCyl);
-const hose = el('path', { d: HOSE, fill: 'none', stroke: '#1e293b', 'stroke-width': 9, opacity: 0 }, sCyl);
-const VAP_LINE = polyline([[60, 570], [100, 570], [100, 760], [150, 760], [150, 570], [200, 570], [200, 760], [250, 760], [250, 570], [300, 570], [335, 580], [352, 630], [380, 660], [440, 660]]);
-const vapDots = Array.from({ length: 22 }, () => el('circle', { r: 6, stroke: '#1e293b', 'stroke-width': 1.2 }, sCyl));
-
-// the cylinder, cut in half
-const CAV = { x0: 452, y0: 612, x1: 968, y1: 708 };
-el('rect', { x: 420, y: 590, width: 580, height: 140, rx: 50, fill: '#1f2937' }, sCyl);
-el('rect', { x: 420, y: 590, width: 120, height: 140, fill: '#f8fafc', 'clip-path': 'url(#cylClip)' }, sCyl);
-el('rect', { x: 420, y: 590, width: 580, height: 140, rx: 50, fill: 'none', stroke: '#0f172a', 'stroke-width': 3 }, sCyl);
-el('rect', { x: 434, y: 604, width: 552, height: 112, rx: 40, fill: '#fffbeb', stroke: '#64748b', 'stroke-width': 2 }, sCyl);
-const warmTint = el('rect', { x: 434, y: 604, width: 552, height: 112, rx: 40, fill: '#fca5a5', opacity: 0 }, sCyl);
-el('rect', { x: 404, y: 650, width: 20, height: 20, fill: '#94a3b8', stroke: '#334155', 'stroke-width': 2 }, sCyl);
-el('rect', { x: 378, y: 642, width: 28, height: 36, rx: 5, fill: '#cbd5e1', stroke: '#334155', 'stroke-width': 2 }, sCyl);
-el('ellipse', { cx: 392, cy: 636, rx: 16, ry: 5, fill: '#475569' }, sCyl);
-txt({ x: 710, y: 584, 'text-anchor': 'middle', 'font-size': 14, fill: '#475569' }, 'the cylinder, cut in half 🔍', sCyl);
-const warmTxt = txt({ x: 990, y: 584, 'text-anchor': 'end', 'font-size': 16, fill: '#dc2626', opacity: 0 }, '🔥 getting warm', sCyl);
-const CHECKS = ['📅 test date OK', '🚫 no oil or grease', '🌀 old gas let out'];
-const checkTx = CHECKS.map((t, k) => txt({ x: [420, 628, 878][k], y: 548, 'font-size': 17 }, '', sCyl));
-const cylMols = [];
-(() => {
-  const homes = [];
-  for (let r = 0; r < 6; r++) for (let c = 0; c < 22; c++) homes.push([CAV.x0 + 12 + c * 23.4 + (r % 2) * 6, CAV.y0 + 9 + r * 16]);
-  for (let i = homes.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [homes[i], homes[j]] = [homes[j], homes[i]]; }
-  for (let i = 0; i < 120; i++) cylMols.push({ g: molecule('O', sCyl, 0.6), home: homes[i], born: -1, ph: Math.random() * 6.28 });
-})();
-const stamp = txt({ x: 710, y: 672, 'text-anchor': 'middle', 'font-size': 30, fill: '#166534', stroke: '#fff', 'stroke-width': 6, 'paint-order': 'stroke', opacity: 0 }, '✅ MEDICAL OXYGEN', sCyl);
-const bubbles = [[384, 652, 5], [398, 640, 4], [376, 668, 6], [404, 676, 4], [390, 684, 5]].map(([x, y, r]) =>
-  ({ x, y, r, e: el('circle', { cx: x, cy: y, r, fill: '#e0f2fe', stroke: '#0284c7', 'stroke-width': 1.5, opacity: 0 }, sCyl) }));
-const cap = el('g', { opacity: 0 }, sCyl);
-el('rect', { x: 370, y: 626, width: 44, height: 60, rx: 9, fill: '#22c55e', stroke: '#166534', 'stroke-width': 2.5 }, cap);
-txt({ x: 392, y: 661, 'text-anchor': 'middle', 'font-size': 12, fill: '#fff' }, 'SEAL', cap);
-const cylFact = txt({ x: 430, y: 768, 'font-size': 18, fill: '#334155' }, '', sCyl);
-
-// ---- scene 3: at the hospital ----
-const sHosp = el('g', {}, zm);
-// cylinder standing up, with a regulator on top
-el('rect', { x: 100, y: 580, width: 70, height: 205, rx: 22, fill: '#1f2937', stroke: '#0f172a', 'stroke-width': 2.5 }, sHosp);
-el('path', { d: 'M100 625 V602 Q100 580 122 580 H148 Q170 580 170 602 V625 Z', fill: '#f8fafc', stroke: '#0f172a', 'stroke-width': 2.5 }, sHosp);
-txt({ x: 135, y: 700, 'text-anchor': 'middle', 'font-size': 26, fill: '#fff' }, 'O₂', sHosp);
-el('rect', { x: 127, y: 562, width: 16, height: 20, fill: '#94a3b8', stroke: '#334155', 'stroke-width': 2 }, sHosp);
-el('rect', { x: 113, y: 522, width: 44, height: 42, rx: 8, fill: '#cbd5e1', stroke: '#334155', 'stroke-width': 2.5 }, sHosp);
-el('circle', { cx: 135, cy: 506, r: 16, fill: '#fff', stroke: '#334155', 'stroke-width': 2.5 }, sHosp);
-el('line', { x1: 135, y1: 506, x2: 146, y2: 500, stroke: '#dc2626', 'stroke-width': 2.5 }, sHosp);
-txt({ x: 176, y: 572, 'font-size': 14 }, '⬅ regulator', sHosp);
-txt({ x: 176, y: 589, 'font-size': 12, 'font-weight': 'normal' }, 'lets the gas out gently', sHosp);
-el('path', { d: 'M157 532 C250 532 300 484 375 484 V500', fill: 'none', stroke: '#1e293b', 'stroke-width': 6 }, sHosp);
-// flowmeter kit
-const kit = el('g', { transform: 'translate(60 0)' }, sHosp);
-el('rect', { x: 300, y: 500, width: 30, height: 140, rx: 12, fill: '#f0f9ff', stroke: '#0369a1', 'stroke-width': 2.5 }, kit);
-for (let v = 0; v <= 10; v += 2) {
-  const y = 630 - v * 11;
-  el('line', { x1: 300, y1: y, x2: 309, y2: y, stroke: '#0369a1', 'stroke-width': 1.5 }, kit);
-  txt({ x: 295, y: y + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#0369a1' }, v, kit);
-}
-const ball = el('circle', { cx: 315, r: 9, fill: '#22c55e', stroke: '#166534', 'stroke-width': 2 }, kit);
-el('line', { x1: 315, y1: 640, x2: 315, y2: 658, stroke: '#64748b', 'stroke-width': 6 }, kit);
-// bubble bottle
-el('rect', { x: 280, y: 668, width: 70, height: 114, rx: 12, fill: '#f0f9ff', stroke: '#0369a1', 'stroke-width': 2.5 }, kit);
-el('rect', { x: 283, y: 702, width: 64, height: 77, rx: 9, fill: '#bae6fd' }, kit);
-el('rect', { x: 290, y: 656, width: 50, height: 14, rx: 4, fill: '#e2e8f0', stroke: '#334155', 'stroke-width': 2 }, kit);
-el('line', { x1: 315, y1: 664, x2: 315, y2: 768, stroke: '#64748b', 'stroke-width': 4 }, kit);
-const hBubbles = Array.from({ length: 14 }, () => ({ y: -1, x: 0, e: el('circle', { r: 4, fill: '#fff', stroke: '#0284c7', 'stroke-width': 1.5 }, kit) }));
-txt({ x: 360, y: 716, 'font-size': 14 }, 'bubble bottle', kit);
-txt({ x: 360, y: 734, 'font-size': 12, 'font-weight': 'normal' }, 'adds a little water so', kit);
-txt({ x: 360, y: 750, 'font-size': 12, 'font-weight': 'normal' }, 'the nose doesn\'t dry out', kit);
-// flow controls
-txt({ x: 360, y: 518, 'font-size': 14 }, 'FLOWMETER', kit);
-const flowTx = txt({ x: 360, y: 545, 'font-size': 19, fill: '#166534' }, '', kit);
-const btnMinus = el('g', { class: 'btn' }, kit);
-el('rect', { x: 360, y: 558, width: 54, height: 40, rx: 10, fill: '#e2e8f0', stroke: '#94a3b8', 'stroke-width': 2 }, btnMinus);
-txt({ x: 387, y: 587, 'text-anchor': 'middle', 'font-size': 28 }, '−', btnMinus);
-const btnPlus = el('g', { class: 'btn' }, kit);
-el('rect', { x: 422, y: 558, width: 54, height: 40, rx: 10, fill: '#e2e8f0', stroke: '#94a3b8', 'stroke-width': 2 }, btnPlus);
-txt({ x: 449, y: 587, 'text-anchor': 'middle', 'font-size': 28 }, '+', btnPlus);
-// tube to the mask
-const TUBE = 'M410 690 C520 690 560 650 740 660';
-el('path', { d: TUBE, fill: 'none', stroke: '#a7f3d0', 'stroke-width': 10 }, sHosp);
-el('path', { d: TUBE, fill: 'none', stroke: '#10b981', 'stroke-width': 2, 'stroke-dasharray': '2 8' }, sHosp);
-const TUBE_LINE = polyline([[410, 690], [470, 688], [520, 681], [570, 670], [640, 660], [740, 660]]);
-const tubeDots = Array.from({ length: 9 }, () => el('circle', { r: 4.5, fill: '#f87171', stroke: '#991b1b', 'stroke-width': 1 }, sHosp));
-// a happy face with a mask
-el('circle', { cx: 800, cy: 630, r: 82, fill: '#fde68a', stroke: '#92400e', 'stroke-width': 3 }, sHosp);
-el('path', { d: 'M722 610 Q730 540 800 546 Q870 540 878 610 Q860 570 800 568 Q740 570 722 610 Z', fill: '#57534e' }, sHosp);
-el('path', { d: 'M768 612 Q778 602 788 612 M812 612 Q822 602 832 612', fill: 'none', stroke: '#1e293b', 'stroke-width': 3.5, 'stroke-linecap': 'round' }, sHosp);
-el('line', { x1: 766, y1: 652, x2: 722, y2: 640, stroke: '#059669', 'stroke-width': 2.5 }, sHosp);
-el('line', { x1: 834, y1: 652, x2: 878, y2: 640, stroke: '#059669', 'stroke-width': 2.5 }, sHosp);
-const mask = el('ellipse', { cx: 800, cy: 662, rx: 36, ry: 30, fill: '#a7f3d0', stroke: '#059669', 'stroke-width': 3 }, sHosp);
-txt({ x: 800, y: 740, 'text-anchor': 'middle', 'font-size': 15, fill: '#166534' }, 'breathing easy 🙂', sHosp);
-// how long it lasts
-const lastsTx = [0, 1, 2, 3, 4, 5].map(k => txt({ x: 905, y: 545 + k * 30, 'font-size': 19, 'font-weight': k >= 4 ? 'bold' : 'normal' }, '', sHosp));
-
-// ---- gauges (always there) ----
-const gauges = el('g', {}, zm);
-txt({ x: 1150, y: 498, 'text-anchor': 'middle', 'font-size': 13, fill: '#475569' }, 'TEMPERATURE', gauges);
-el('rect', { x: 1139, y: 505, width: 22, height: 222, rx: 11, fill: '#fff', stroke: '#334155', 'stroke-width': 2.5 }, gauges);
-el('circle', { cx: 1150, cy: 735, r: 17, fill: '#ef4444', stroke: '#334155', 'stroke-width': 2.5 }, gauges);
-const merc = el('rect', { x: 1144, width: 12, fill: '#ef4444' }, gauges);
-el('rect', { x: 1136, y: 571, width: 28, height: 13, fill: '#fff' }, gauges);
-el('path', { d: 'M1134 573 l7 -4 l7 4 l7 -4 l7 4 l4 -2 M1134 584 l7 -4 l7 4 l7 -4 l7 4 l4 -2', fill: 'none', stroke: '#334155', 'stroke-width': 2 }, gauges);
-function thermoY(T) {
-  if (T >= -20) return 510 + (50 - T) / 70 * 60;
-  if (T >= -150) return 570 + (-20 - T) / 130 * 15;
-  return 585 + (-150 - T) / 60 * 130;
-}
-[[25, '25° a warm day', '#475569', 0], [-183, '−183° oxygen turns liquid', '#b91c1c', -4], [-196, '−196° nitrogen turns liquid', '#1d4ed8', 6]].forEach(([T, t, c, dy]) => {
-  const y = thermoY(T);
-  el('line', { x1: 1161, y1: y, x2: 1172, y2: y, stroke: c, 'stroke-width': 2.5 }, gauges);
-  txt({ x: 1176, y: y + 5 + dy, 'font-size': 13, fill: c }, t, gauges);
-});
-const tempTx = txt({ x: 1150, y: 782, 'text-anchor': 'middle', 'font-size': 19, fill: '#1e293b' }, '', gauges);
-
-const DC = { x: 1490, y: 596, r: 58 };
-const dialAng = P => (135 + clamp(P, 0, 200) / 200 * 270) * Math.PI / 180;
-const dialPt = (P, r) => [DC.x + r * Math.cos(dialAng(P)), DC.y + r * Math.sin(dialAng(P))];
-txt({ x: DC.x, y: 498, 'text-anchor': 'middle', 'font-size': 13, fill: '#475569' }, 'PRESSURE', gauges);
-el('circle', { cx: DC.x, cy: DC.y, r: DC.r + 6, fill: '#fff', stroke: '#334155', 'stroke-width': 3 }, gauges);
-(() => {
-  const [ax, ay] = dialPt(140, DC.r - 6), [bx, by] = dialPt(160, DC.r - 6);
-  el('path', { d: `M${f1(ax)} ${f1(ay)} A${DC.r - 6} ${DC.r - 6} 0 0 1 ${f1(bx)} ${f1(by)}`, fill: 'none', stroke: '#22c55e', 'stroke-width': 10 }, gauges);
-})();
-for (let P = 0; P <= 200; P += 50) {
-  const [x1, y1] = dialPt(P, DC.r - 2), [x2, y2] = dialPt(P, DC.r - 12), [tx, ty] = dialPt(P, DC.r - 26);
-  el('line', { x1: f1(x1), y1: f1(y1), x2: f1(x2), y2: f1(y2), stroke: '#334155', 'stroke-width': 2.5 }, gauges);
-  txt({ x: f1(tx), y: f1(ty + 4), 'text-anchor': 'middle', 'font-size': 11 }, P, gauges);
-}
-txt({ x: DC.x, y: DC.y + 48, 'text-anchor': 'middle', 'font-size': 12, fill: '#475569' }, 'bar', gauges);
-const needle = el('line', { x1: DC.x, y1: DC.y, stroke: '#dc2626', 'stroke-width': 4, 'stroke-linecap': 'round' }, gauges);
-el('circle', { cx: DC.x, cy: DC.y, r: 6, fill: '#1e293b' }, gauges);
-const presTx = txt({ x: DC.x, y: 702, 'text-anchor': 'middle', 'font-size': 20, fill: '#1e293b' }, '', gauges);
-const presSub1 = txt({ x: DC.x, y: 726, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 'normal', fill: '#475569' }, '', gauges);
-const presSub2 = txt({ x: DC.x, y: 744, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 'normal', fill: '#475569' }, '', gauges);
-const fullPop = txt({ x: 710, y: 0, 'text-anchor': 'middle', 'font-size': 40, fill: '#16a34a', stroke: '#fff', 'stroke-width': 6, 'paint-order': 'stroke', opacity: 0 }, 'FULL!', zm);
-
-// legend
-(() => {
-  const lg = $('legend'); let x = 560;
-  [['N', 'nitrogen'], ['O', 'oxygen'], ['dust', 'dust'], ['water', 'water']].forEach(([k, t]) => {
-    molecule(k, lg, k === 'N' || k === 'O' ? 0.75 : 0.9).setAttribute('transform', `translate(${x} 460)`);
-    txt({ x: x + 17, y: 466, 'font-size': 17, 'font-weight': 'normal' }, t, lg);
-    x += 44 + t.length * 9.5;
-  });
-})();
-
-// steps list
-const STEPS = ['Suck in air and clean it', 'Make it super cold: liquid air!', 'Boil off the nitrogen', 'Keep it in a giant flask',
-               'Check an empty cylinder', 'Fill it up!', 'Leak test and seal', 'Off to the hospital'];
-const stepRows = STEPS.map((t, k) => {
-  const y = 128 + k * 28.5, g = el('g', {}, $('steps'));
-  const bg = el('rect', { x: 1064, y: y - 14, width: 492, height: 28, rx: 10, fill: '#fef3c7', opacity: 0 }, g);
-  const c = el('circle', { cx: 1090, cy: y, r: 12.5, fill: '#e2e8f0' }, g);
-  const n = txt({ x: 1090, y: y + 5.5, 'text-anchor': 'middle', 'font-size': 15, fill: '#475569' }, k + 1, g);
-  const tx = txt({ x: 1112, y: y + 6, 'font-size': 17, 'font-weight': 'normal' }, t, g);
-  return { bg, c, n, tx, k };
-});
-
-// =====================================================================
-// state
-// =====================================================================
-function makeAir() {
-  const ps = [];
-  const add = (kind, n) => { for (let i = 0; i < n; i++) {
-    const a = Math.random() * 6.28, sp = 90 + Math.random() * 70;
-    ps.push({ kind, x: lerp(BOX.x0 + 20, BOX.x1 - 20, Math.random()), y: lerp(BOX.y0 + 20, BOX.y1 - 20, Math.random()),
-              vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: Math.random() * 180, spin: (Math.random() - 0.5) * 200,
-              leaveAt: 2, leaving: false, gone: false, op: 1, caughtAt: -1, fx: 0, fy: 0, g: null });
-  } };
-  add('N', 32); add('O', 8); add('dust', 3); add('water', 3);
-  for (let i = ps.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ps[i], ps[j]] = [ps[j], ps[i]]; }
-  const Ns = ps.filter(p => p.kind === 'N').map(p => [Math.random(), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-  Ns.forEach((p, k) => p.leaveAt = 0.22 + 0.68 * k / (Ns.length - 1));
-  let c = 0; ps.filter(p => p.kind === 'dust' || p.kind === 'water').forEach(p => { p.binSlot = c++; p.catchAt = 0.1 + c * 0.1; });
-  return ps;
-}
-const airLayer = el('g', {}, sAir);
-let air = [];
-function buildAir() {
-  airLayer.textContent = '';
-  air = makeAir();
-  air.forEach(p => p.g = molecule(p.kind, airLayer));
-}
-
-const fresh = () => ({
-  phase: 'air', t: 0, clock: 0, fill: 0, holding: false, heat: 0, frost: 0, flow: 2,
-  liqH: 0, fullT: 0, fanA: 0, bubT: 0,
-});
+const fresh = () => ({ phase: 'air', t: 0, clock: 0, fill: 0, holding: false, heat: 0, frost: 0, flow: 2, fanA: 0, crank: 0, liqH: 0, drip: 0, wide: true });
 const S = { ...fresh(), slow: false };
-const prog = name => idx(S.phase) > idx(name) ? 1 : S.phase === name ? S.t : 0;
-
-function step(dt) {
-  S.clock += dt;
-  if (ANIM[S.phase]) {
-    S.t += dt / ANIM[S.phase];
-    if (S.t >= 1) { S.phase = NEXT[S.phase]; S.t = 0; }
-  }
-  // filling: only while the button is held down
-  const filling = S.phase === 'prepped' && S.holding;
-  if (filling) {
-    S.fill = Math.min(1, S.fill + dt / FILL_TIME);
-    if (S.fill >= 1) { S.phase = 'full'; S.fullT = 1; S.holding = false; }
-  }
-  S.heat = clamp(S.heat + (filling ? 0.2 : -0.06) * dt, 0, 1);
-  S.frost = clamp(S.frost + (filling ? 0.35 : -0.04) * dt, 0, 1);
-  S.fullT = Math.max(0, S.fullT - dt * 0.7);
-  S.fanA += dt * (S.phase === 'clean' ? 720 : 40);
-
-  // the tiny bits of air
-  const cool = prog('cool'), sep = prog('separate'), clean = prog('clean');
-  const T = airTemp();
-  const liq = ease(clamp((cool - 0.55) / 0.45, 0, 1));
-  const sp = 0.25 + 0.75 * clamp((T + 200) / 225, 0, 1);
-  const present = air.filter(p => !p.gone && !p.leaving && (p.kind === 'N' || p.kind === 'O'));
-  const perRow = 20, w = Math.min(present.length, perRow) * 27, xs = (BOX.x0 + BOX.x1) / 2 - w / 2 + 13;
-  present.forEach((p, i) => { const r = Math.floor(i / perRow); p.sx = xs + (i % perRow) * 27 + (r % 2) * 13; p.sy = BOX.y1 - 16 - r * 21; });
-  const rows = Math.ceil(present.length / perRow);
-  S.liqH += ((rows * 21 + 14) - S.liqH) * Math.min(1, dt * 3);
-
-  air.forEach(p => {
-    if (p.gone) return;
-    if (p.kind === 'dust' || p.kind === 'water') {
-      if (clean >= p.catchAt) {
-        if (p.caughtAt < 0) { p.caughtAt = S.clock; p.fx = p.x; p.fy = p.y; }
-        const k = ease(clamp((S.clock - p.caughtAt) / 0.9, 0, 1));
-        const bx = BIN.x0 + 50 + (p.binSlot % 3) * 50, by = BIN.y0 + 70 + Math.floor(p.binSlot / 3) * 60;
-        p.x = lerp(p.fx, bx, k); p.y = lerp(p.fy, by, k) - Math.sin(k * Math.PI) * 60;
-        if (S.phase !== 'clean' && idx(S.phase) > idx('clean')) { p.x = bx; p.y = by; }
-        return;
-      }
-    }
-    if (p.kind === 'N' && sep >= p.leaveAt) p.leaving = true;
-    if (p.leaving) {
-      p.y -= 85 * dt; p.x += Math.sin(S.clock * 3 + p.leaveAt * 40) * 30 * dt; p.rot += p.spin * dt;
-      if (p.y < BOX.y0 + 10) p.op -= dt * 1.6;
-      if (p.op <= 0) p.gone = true;
-      return;
-    }
-    p.x += p.vx * sp * (1 - liq) * dt; p.y += p.vy * sp * (1 - liq) * dt;
-    p.rot += p.spin * sp * (1 - liq * 0.9) * dt;
-    const m = 14;
-    if (p.x < BOX.x0 + m) { p.x = BOX.x0 + m; p.vx = Math.abs(p.vx); }
-    if (p.x > BOX.x1 - m) { p.x = BOX.x1 - m; p.vx = -Math.abs(p.vx); }
-    if (p.y < BOX.y0 + m) { p.y = BOX.y0 + m; p.vy = Math.abs(p.vy); }
-    if (p.y > BOX.y1 - m) { p.y = BOX.y1 - m; p.vy = -Math.abs(p.vy); }
-    if (liq > 0 && p.sx !== undefined) {
-      const k = Math.min(1, dt * 5 * liq);
-      p.x += (p.sx + Math.sin(S.clock * 4 + p.leaveAt * 30) * 2 - p.x) * k;
-      p.y += (p.sy + Math.cos(S.clock * 5 + p.leaveAt * 20) * 1.5 - p.y) * k;
-    }
-  });
-
-  // oxygen bits packing into the cylinder
-  const n = Math.floor(S.fill * cylMols.length);
-  cylMols.forEach((m, i) => { if (i < n && m.born < 0) m.born = S.clock; });
-
-  // bubbles in the hospital bottle
-  if (S.phase === 'hospital') {
-    S.bubT += dt * S.flow * 2.2;
-    while (S.bubT >= 1) {
-      S.bubT -= 1;
-      const b = hBubbles.find(b => b.y < 0);
-      if (b) { b.y = 766; b.x = 315; }
-    }
-    hBubbles.forEach(b => { if (b.y >= 0) { b.y -= dt * 80; b.x = 315 + Math.sin(b.y / 7) * 4; if (b.y < 704) b.y = -1; } });
-  }
-}
+const prog = n => idx(S.phase) > idx(n) ? 1 : S.phase === n ? S.t : 0;
+const at = (a, b = a) => idx(S.phase) >= idx(a) && idx(S.phase) <= idx(b);
+const filling = () => S.phase === 'prepped' && S.holding;
+const part = (v, a, b) => ease((v - a) / (b - a));        // eased progress of v from a to b
 
 function airTemp() {
-  const p = S.phase, i = idx(p);
-  if (i >= idx('prep')) return p === 'hospital' ? 25 : 25 + S.heat * 20;
-  if (i < idx('cool')) return 25;
-  if (p === 'cool') return 25 - 225 * ease(S.t);
-  if (p === 'liquid') return -200;
-  if (p === 'separate') return -200 + 10 * ease(clamp(S.t * 2.5, 0, 1));
-  if (p === 'separated') return -190;
+  if (at('prep', 'deliver')) return 25 + S.heat * 20;
+  if (at('air', 'cleaned') || S.phase === 'hospital') return 25;
+  if (S.phase === 'cool') return 25 - 225 * ease(S.t);
+  if (S.phase === 'liquid') return -200;
+  if (S.phase === 'separate') return -200 + 10 * ease(S.t * 2.5);
   return -190 + 7 * prog('store');
 }
 function pressure() {
-  const p = S.phase, i = idx(p);
-  if (i < idx('cool')) return 1;
-  if (p === 'cool') return 1 + 5 * ease(S.t);
-  if (p === 'liquid') return 6;
-  if (p === 'separate') return 6 - 4.5 * S.t;
-  if (i < idx('prep')) return 1.5;
-  if (p === 'prep') return 5 * (1 - clamp(S.t * 1.6, 0, 1));
-  if (p === 'prepped') return S.fill * 150;
+  switch (S.phase) {
+    case 'air': case 'clean': case 'cleaned': return 1;
+    case 'cool': return 1 + 5 * ease(S.t);
+    case 'liquid': return 6;
+    case 'separate': return 6 - 4.5 * S.t;
+    case 'separated': case 'store': case 'stored': return 1.5;
+    case 'prep': return 5 * (1 - clamp(S.t * 1.6, 0, 1));
+    case 'prepped': return S.fill * 150;
+  }
   return 150;
 }
 
-// =====================================================================
-// drawing
-// =====================================================================
-let lastMsg = '';
-const MAIN = {
-  air: ['🌬️ suck in the air', '#0ea5e9'], clean: ['cleaning…', null],
-  cleaned: ['❄️ make it super cold', '#3b82f6'], cool: ['cooling… colder… colder…', null],
-  liquid: ['🌡️ warm it a tiny bit', '#f97316'], separate: ['boiling off the nitrogen…', null],
-  separated: ['🛢️ pour it into the tank', '#6366f1'], store: ['pouring…', null],
-  stored: ['🔍 check an empty cylinder', '#ca8a04'], prep: ['checking…', null],
-  prepped: ['⛽ press and HOLD to fill', '#dc2626'],
-  full: ['🫧 leak test and seal', '#0ea5e9'], leak: ['testing…', null],
-  sealed: ['🚚 off to the hospital', '#16a34a'], deliver: ['driving…', null],
-  hospital: ['↺ do it again', '#6366f1'],
+/* ================= TINY BITS (the box at the top of the panel) ================= */
+const B = { x: 1.9, y: .95, z: .75 };
+const rnd = (a, b) => a + Math.random() * (b - a);
+function bit(kind) {
+  const v = [rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)], l = Math.hypot(...v) || 1, sp = rnd(.75, 1.25);
+  return { kind, p: [rnd(-B.x + .2, B.x - .2), rnd(-B.y + .2, B.y - .2), rnd(-B.z + .2, B.z - .2)], v: v.map(q => q / l * sp), a: rnd(0, TAU), b: rnd(0, TAU), spin: rnd(-2.5, 2.5), leaveAt: 9, leaving: false, gone: false, size: 1, off: rnd(0, TAU), home: null };
+}
+let air = [], gas = [];
+function buildBits() {
+  air = [];
+  for (const [k, n] of [['N', 32], ['O', 8], ['dust', 3], ['water', 3]]) for (let i = 0; i < n; i++) air.push(bit(k));
+  air.forEach((p, i) => { p.order = (i * 17) % 40; });
+  air.filter(p => p.kind === 'N').forEach((p, i) => { p.leaveAt = .22 + .62 * i / 31; });
+  air.filter(p => p.kind === 'dust' || p.kind === 'water').forEach((p, i) => { p.leaveAt = .15 + i * .1; });
+  air.sort((a, b) => a.order - b.order);
+  gas = Array.from({ length: 64 }, () => bit('O'));
+}
+function bounce(p, speed, dt) {
+  const L = [B.x, B.y, B.z];
+  for (let k = 0; k < 3; k++) {
+    p.p[k] += p.v[k] * speed * dt; const m = L[k] - .17;
+    if (Math.abs(p.p[k]) > m) { p.p[k] = clamp(p.p[k], -m, m); p.v[k] = -Math.sign(p.p[k]) * Math.abs(p.v[k]); }
+  }
+  p.a += p.spin * speed * dt;
+}
+const liquidness = () => part(prog('cool'), .55, 1);
+const gasCount = () => S.phase === 'prep' ? Math.round(5 * (1 - clamp(S.t * 1.6, 0, 1))) : S.phase === 'prepped' ? Math.round(S.fill * 64) : S.phase === 'hospital' ? 8 : 64;
+function moveBits(dt) {
+  if (!at('air', 'stored')) { gas.forEach(p => bounce(p, 1.1 + S.heat * .7, dt)); return; }
+  const liq = liquidness(), speed = .22 + .78 * clamp((airTemp() + 200) / 225, 0, 1), clean = prog('clean'), sep = prog('separate');
+  // the liquid is a huddle of touching bits on the floor of the box
+  const left = air.filter(p => !p.gone && !p.leaving && (p.kind === 'N' || p.kind === 'O'));
+  const nx = left.length > 21 ? 7 : left.length > 8 ? 6 : 4, nz = left.length > 8 ? 3 : 2;
+  left.forEach((p, i) => { const l = Math.floor(i / (nx * nz)), c = i % nx, r = Math.floor(i / nx) % nz; p.home = [(c - (nx - 1) / 2) * .4 + (r % 2) * .12 + (l % 2) * .14 - .1, -B.y + .17 + l * .31, (r - (nz - 1) / 2) * .4 + (l % 2) * .12]; });
+  const layers = Math.ceil(left.length / (nx * nz));
+  S.liqH += (layers * .31 + .08 - S.liqH) * Math.min(1, dt * 3); S.liqW = lerp(S.liqW || nx * .4, nx * .4 + .3, Math.min(1, dt * 3)); S.liqD = lerp(S.liqD || nz * .4, nz * .4 + .15, Math.min(1, dt * 3));
+  for (const p of air) {
+    if (p.gone) continue;
+    if (p.kind === 'dust' || p.kind === 'water') { if (clean >= p.leaveAt) p.leaving = true; if (p.leaving) { p.p[0] += 2.2 * dt; p.size -= dt * .8; if (p.size <= 0 || S.phase !== 'clean') p.gone = true; continue; } }
+    else if (p.kind === 'N' && sep >= p.leaveAt) p.leaving = true;
+    if (p.leaving) {                                     // back to gas: up and away
+      p.p[1] += 1.3 * dt; p.p[0] += Math.sin(S.clock * 3 + p.off) * .35 * dt; p.a += p.spin * dt;
+      if (p.p[1] > B.y - .1) p.size -= dt * 2.5; if (p.size <= 0) p.gone = true; continue;
+    }
+    bounce(p, speed * (1 - liq), dt);
+    if (liq > 0 && p.home) { const k = Math.min(1, dt * 5 * liq); p.home.forEach((h, j) => { p.p[j] += (h + Math.sin(S.clock * (4 + j) + p.off * (j + 1)) * .025 - p.p[j]) * k; }); }
+  }
+}
+
+function step(dt) {
+  S.clock += dt;
+  if (ANIM[S.phase]) { S.t += dt / ANIM[S.phase]; if (S.t >= 1) { S.phase = NEXT[S.phase]; S.t = 0; } }
+  const f = filling();                                   // only while the button is held down
+  if (f) { S.fill = Math.min(1, S.fill + dt / FILL_TIME); if (S.fill >= 1) { S.phase = 'full'; S.t = 0; S.holding = false; } }
+  S.heat = clamp(S.heat + (f ? .2 : -.06) * dt, 0, 1);
+  S.frost = clamp(S.frost + (f ? .35 : -.04) * dt, 0, 1);
+  S.fanA += dt * (S.phase === 'clean' ? 11 : .7);
+  S.crank += dt * (S.phase === 'cool' ? 7 : 0);
+  S.drip += dt * S.flow;
+  moveBits(dt);
+}
+
+/* ================= 3D: THE FACTORY ================= */
+const P = {}, MAX = 150;
+const C = { N: 0x3d8bff, O: 0xf0362c, dust: 0x7a4a1c, water: 0x18c2d8, liq: 0x86bdf2, lox: 0x62abf0 };
+const SC = Array.from({ length: 64 }, () => { const a = Math.random() * TAU, r = Math.sqrt(Math.random()); return { x: r * Math.cos(a), z: r * Math.sin(a), u: Math.random(), w: rnd(.7, 1.3) }; });   // random places inside a round vessel
+const airKind = j => j % 5 === 2 ? C.O : C.N;            // one in five is oxygen
+const v3 = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+
+/* a round shell with a window cut in its front; pts = closed [radius, height] outline of the wall */
+function shell(parent, pts, mat, cutMat, open = 130, x = 0, y = 0, z = 0) {
+  const g = group(parent, x, y, z), a = open / 2 * Math.PI / 180;
+  mesh(lathe([...pts, pts[0]], 56, a, TAU - 2 * a), mat, g);
+  const face = new THREE.ShapeGeometry(new THREE.Shape(pts.map(q => new THREE.Vector2(...q))));
+  for (const s of [a, -a]) { const m = mesh(face, cutMat, g); m.rotation.y = s - Math.PI / 2; }
+  return g;
+}
+const domed = (r, y0, y1, d, n = 9) => {                 // vessel outline from bottom centre to top centre
+  const o = []; for (let i = 0; i <= n; i++) { const t = i / n * Math.PI / 2; o.push([r * Math.sin(t), y0 + d - d * Math.cos(t)]); }
+  for (let i = 0; i <= n; i++) { const t = i / n * Math.PI / 2; o.push([r * Math.cos(t), y1 - d + d * Math.sin(t)]); } return o;
 };
-
-function render() {
-  const ph = S.phase, i = idx(ph), cur = stepIndex();
-  const T = airTemp(), P = pressure();
-
-  // ---------- factory ----------
-  const h = HL[Math.min(cur, 7)];
-  hl.setAttribute('x', h[0]); hl.setAttribute('y', h[1]); hl.setAttribute('width', h[2]); hl.setAttribute('height', h[3]);
-  op(hl, 0.55 + 0.45 * Math.sin(S.clock * 4));
-  setT(blades, `translate(85 300) rotate(${f1(S.fanA % 360)})`);
-  op(filterDirt, prog('clean'));
-  op(coldFrost, 0.55 * clamp((25 - Math.min(T, 25)) / 225, 0, 1) * (i < idx('prep') ? 1 : 0) + (i >= idx('cool') ? 0.15 : 0));
-  // tower: liquid air, then liquid oxygen
-  op(towerLiq, i >= idx('liquid') || (ph === 'cool' && S.t > 0.6) ? 1 : 0);
-  towerLiq.setAttribute('fill', prog('separate') > 0.9 ? '#93c5fd' : '#c7d2fe');
-  op(n2Label, prog('separate') > 0.05 ? 1 : 0);
-  // tank level
-  const lvl = 0.75 * ease(prog('store')) - 0.12 * S.fill;
-  tankLiq.setAttribute('y', f1(392 - 184 * lvl)); tankLiq.setAttribute('height', f1(184 * lvl));
-  op(vapFrost, S.frost);
-  topCyl.forEach(c => {
-    const hh = 104 * S.fill;
-    c.lvl.setAttribute('y', f1(388 - hh)); c.lvl.setAttribute('height', f1(hh));
-    op(c.cap, clamp((prog('leak') - 0.6) * 4, 0, 1));
-  });
-  const dk = prog('deliver');
-  setT(truck, `translate(${f1(800 + ease(dk) * 110)} ${GROUND})`);
-  op(truck, ph === 'deliver' ? Math.min(1, dk * 8, (1 - dk) * 6) : 0);
-
-  // flowing dots
-  const active = { clean: ph === 'clean', cool: ph === 'cool', separate: ph === 'separate', store: ph === 'store', fill: S.phase === 'prepped' && S.holding };
-  for (const k in FLOWS) {
-    const F = FLOWS[k];
-    F.dots.forEach((d, j) => {
-      if (!active[k]) { show(d, false); return; }
-      const f = (S.clock * F.speed + j / F.n) % 1, [x, y] = F.line.at(f);
-      show(d, true); d.setAttribute('cx', f1(x)); d.setAttribute('cy', f1(y));
-      let c = F.kind === 'air' ? (j % 5 === 0 ? '#f87171' : '#60a5fa') : F.kind === 'N' ? '#60a5fa' : F.kind === 'lox' ? '#93c5fd' : f < 0.38 ? '#93c5fd' : '#f87171';
-      if (k === 'cool' && f > 0.75) c = '#c7d2fe';
-      d.setAttribute('fill', c);
-    });
+const vessel = (r, y0, y1, d, w) => [...domed(r, y0, y1, d), ...domed(r - w, y0 + w, y1 - w, d - w * .6).reverse()];
+function bent(pts, r = .22) {                            // pipe route with rounded corners
+  const q = pts.map(a => v3(...a)), c = new THREE.CurvePath();
+  let from = q[0];
+  for (let i = 1; i < q.length - 1; i++) {
+    const a = q[i].clone().sub(q[i - 1]), b = q[i + 1].clone().sub(q[i]), k = Math.min(r, a.length() / 2, b.length() / 2);
+    const s = q[i].clone().addScaledVector(a.normalize(), -k), e = q[i].clone().addScaledVector(b.normalize(), k);
+    if (from.distanceTo(s) > 1e-3) c.add(new THREE.LineCurve3(from, s)); c.add(new THREE.QuadraticBezierCurve3(s, q[i], e)); from = e;
   }
-  n2Puffs.forEach((g, j) => {
-    const on = ph === 'separate' || ph === 'separated';
-    if (!on) { show(g, false); return; }
-    const f = (S.clock * 0.25 + j / 6) % 1;
-    show(g, true); op(g, 1 - f);
-    setT(g, `translate(${f1(456 + f * 60 + Math.sin(f * 9 + j) * 6)} ${f1(140 - f * 60)}) rotate(${f1(f * 200 + j * 40)})`);
-  });
+  c.add(new THREE.LineCurve3(from, q[q.length - 1])); return c;
+}
+/* smooth tube along a CurvePath: resample evenly first so corners stay round */
+const tube = (c, r, seg = 0) => { const L = c.getLength(), n = Math.max(6, Math.round(L / .07)), p = c.getSpacedPoints(n); return pipe(new THREE.CatmullRomCurve3(p, false, 'centripetal'), r, seg || n, 14); };
+function pairGeo(r, w = 10, h = 8) {                                    // two joined balls: how nitrogen and oxygen really travel
+  const a = new THREE.SphereGeometry(r, w, h), b = a.clone(); a.translate(-r * .62, 0, 0); b.translate(r * .62, 0, 0);
+  const g = new THREE.BufferGeometry(), n = a.attributes.position.count;
+  for (const k of ['position', 'normal']) { const o = new Float32Array(n * 6); o.set(a.attributes[k].array); o.set(b.attributes[k].array, n * 3); g.setAttribute(k, new THREE.BufferAttribute(o, 3)); }
+  g.setIndex([...a.index.array, ...Array.from(b.index.array, i => i + n)]); return g;
+}
+function sign(parent, text, w, h, x, y, z, bg, fg = '#fff', size = .62) {
+  const c = document.createElement('canvas'); c.height = 128; c.width = Math.round(128 * w / h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const paint = () => { const q = c.getContext('2d'); q.fillStyle = bg; q.fillRect(0, 0, c.width, 128); q.fillStyle = fg; q.font = `700 ${128 * size}px Lexend, sans-serif`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(text, c.width / 2, 70); t.needsUpdate = true; };
+  paint(); if (document.fonts) document.fonts.load('700 40px Lexend').then(paint, () => {});
+  const m = mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: .6 }), parent, x, y, z); m.castShadow = false; return m;
+}
 
-  // ---------- zoom ----------
-  const sceneAir = i < idx('prep'), sceneHosp = ph === 'hospital', sceneCyl = !sceneAir && !sceneHosp;
-  show(sAir, sceneAir); show(sCyl, sceneCyl); show(sHosp, sceneHosp);
-  $('zoomTitle').innerHTML = sceneAir ? 'ZOOM IN <tspan font-size="16" font-weight="normal">(tiny bits of air, made HUGE)</tspan>'
-    : sceneCyl ? 'ZOOM IN <tspan font-size="16" font-weight="normal">(at the filling station)</tspan>'
-    : 'ZOOM IN <tspan font-size="16" font-weight="normal">(at the hospital)</tspan>';
+const TW = -1.9, TK = 1.1, CX = 7.1;                     // where the tower, tank and cut cylinder stand
+const TRAYS = [1.75, 2.45, 3.15, 3.85, 4.55, 5.25];
+const VIEWS = {
+  wide: [{ x: [-13, 13.4], y: [0, 7.4], z: [-1, 1] }],
+  intake: [{ x: [-12.9, -7.4], y: [.1, 3.5], z: [-1, 1] }],
+  cold: [{ x: [-7.8, -3.4], y: [.1, 4.4], z: [-.7, .7] }],
+  tower: [{ x: [-3.3, -.2], y: [.2, 7.5], z: [-.7, .7] }],
+  tank: [{ x: [-2.5, 2.5], y: [.1, 5.9], z: [-.9, .9] }],
+  check: [{ x: [6, 8.2], y: [.1, 5.35], z: [-.4, .4] }],
+  fill: [{ x: [2.6, 8.5], y: [.1, 5.35], z: [-.4, .4] }],
+  valve: [{ x: [6.2, 8], y: [2.1, 3.9], z: [-.3, .3] }],
+  road: [{ x: [5.4, 13.2], y: [0, 3.6], z: [-.8, 2.8] }],
+  bed: [{ x: [9.5, 13.2], y: [.1, 3.3], z: [-1, .8] }],
+};
+const WHERE = { air: 'intake', clean: 'intake', cleaned: 'intake', cool: 'cold', liquid: 'cold', separate: 'tower', separated: 'tower', store: 'tank', stored: 'tank', prep: 'check', prepped: 'fill', full: 'check', leak: 'valve', sealed: 'valve', deliver: 'road', hospital: 'bed' };
+const here = () => S.wide ? 'wide' : WHERE[S.phase];
 
-  if (sceneAir) renderAir(T);
-  if (sceneCyl) renderCyl();
-  if (sceneHosp) renderHosp();
+function build(V) {
+  const sc = V.scene;
+  V.sun.target.position.set(0, 1, 0); sc.add(V.sun.target);
+  const m = {
+    alu: metal(0xb9c4ce, .45, .6), steel: metal(0x8a96a3, .8, .34), dark: metal(0x4a5866, .5, .5), cut: new THREE.MeshStandardMaterial({ color: 0xf0ad1c, roughness: .55, side: THREE.DoubleSide }),
+    white: metal(0xf3f6f8, .05, .42), cream: matte(0xf4e3b5), black: metal(0x232b34, .3, .42), box: metal(0x9fb6cc, .2, .55), brass: metal(0xe0a326, .8, .28),
+    glass: glass(0xbfdcef, .3), clear: glass(0xd8ecf8, .2), green: metal(0x16834f, .1, .5), rubber: matte(0x23282e, .85), base: matte(0xcdd6de, .8),
+  };
+  P.m = m;
+  const liquid = (color, op = .72) => new THREE.MeshStandardMaterial({ color, transparent: true, opacity: op, roughness: .12, metalness: .05, depthWrite: false });
+  const join = (c, u, r = .2) => { const p = c.getPointAt(u), t = c.getTangentAt(u), f = mesh(cyl(r, .1), m.steel, sc, p.x, p.y, p.z); f.quaternion.setFromUnitVectors(v3(0, 1, 0), t); };
+  const line = (pts, r = .12, mat = m.glass, flanges = true) => { const c = bent(pts); mesh(tube(c, r), mat, sc); if (flanges) for (const u of [.004, .996]) join(c, u, r + .07); return c; };
+  const legs = (x, w, h, z = .45) => { for (const a of [-w, w]) for (const b of [-z, z]) mesh(cyl(.07, h, 'y', 14), m.dark, sc, x + a, h / 2, b); };
+  V.floor(0, .15);
 
-  // gauges
-  const ty = thermoY(T);
-  merc.setAttribute('y', f1(ty)); merc.setAttribute('height', f1(735 - ty));
-  tempTx.textContent = `${Math.round(T)} °C`.replace('-', '−');
-  const [nx, ny] = dialPt(P, DC.r - 14);
-  needle.setAttribute('x2', f1(nx)); needle.setAttribute('y2', f1(ny));
-  presTx.textContent = `${P < 10 ? P.toFixed(1) : Math.round(P)} bar`;
-  if (P < 0.5) { presSub1.textContent = 'empty: nothing'; presSub2.textContent = 'pushing out'; }
-  else if (P < 1.6) { presSub1.textContent = 'about the same'; presSub2.textContent = 'as the air around us'; }
-  else { presSub1.textContent = `squeezed about ${Math.round(P)}×`; presSub2.textContent = 'tighter than air'; }
+  /* 1. fan, filter and dryer */
+  const duct = group(sc, -10.9, 1.75, 0); duct.rotation.z = -Math.PI / 2;            // the shell's own "up" now points along the line
+  shell(duct, [[1.28, -1.75], [1.34, -1.72], [1.1, -1.3], [1.08, 1.2], [.16, 1.75], [.1, 1.7], [1, 1.15], [1.02, -1.3]], m.alu, m.cut, 150);
+  P.fan = group(sc, -11.7, 1.75);
+  mesh(cyl(.2, .5, 'x', 32), m.dark, P.fan); mesh(new THREE.SphereGeometry(.2, 24, 16), m.dark, P.fan, -.25);
+  for (let i = 0; i < 5; i++) { const b = group(P.fan); b.rotation.x = i * TAU / 5; const q = mesh(roundBox(.06, .74, .46, .028), m.brass, b, 0, .55); q.rotation.y = .6; }
+  for (const a of [0, 1, 2]) { const s = mesh(cyl(.035, .95, 'y', 10), m.steel, sc, -11.36, 1.75 + Math.cos(a * TAU / 3 + Math.PI) * .52, Math.sin(a * TAU / 3 + Math.PI) * .52); s.rotation.x = a * TAU / 3; }
+  P.filterMat = m.cream.clone();
+  const F = []; for (let i = 0; i <= 14; i++) F.push([(i % 2 ? .13 : -.13), -.68 + i * 1.36 / 14]);
+  const pleats = Kit.slab([...F.map(q => [q[0] + .02, q[1]]), ...F.map(q => [q[0] - .02, q[1]]).reverse()], 1.3); mesh(pleats, P.filterMat, sc, -10.45, 1.75);
+  for (const s of [-1, 1]) { mesh(box(.36, .07, 1.44), m.dark, sc, -10.45, 1.75 + s * .72); mesh(box(.36, 1.5, .07), m.dark, sc, -10.45, 1.75, s * .69).visible = s < 0; }
+  for (const x of [-12.1, -10]) mesh(roundBox(.22, .7, 1.1, .04), m.dark, sc, x, .35);
+  shell(sc, vessel(.62, .75, 3.05, .3, .07), m.alu, m.cut, 140, -8.1); legs(-8.1, .36, 1.05, .32);
+  P.beads = dots(sc, 330, new THREE.SphereGeometry(.075, 7, 5), matte(0xffffff, .5)); P.beadAt = [];
+  for (let l = 0; l < 15; l++) for (let i = 0; i < 22; i++) { const r = Math.sqrt((i + .5) / 22) * .47, a = i * 2.4 + l; P.beadAt.push([-8.1 + r * Math.cos(a), 1.05 + l * .105, r * Math.sin(a), Math.random()]); }
+  P.inPipe = bent([[-9.15, 1.75], [-8.95, 1.75], [-8.95, .35], [-8.1, .35], [-8.1, .8]]); mesh(tube(P.inPipe, .11), m.glass, sc); join(P.inPipe, .02); join(P.inPipe, .97);
 
-  // panel: steps + button
-  stepRows.forEach(r => {
-    const done = r.k < cur, now = r.k === cur;
-    op(r.bg, now ? 1 : 0);
-    r.c.setAttribute('fill', done ? '#22c55e' : now ? '#f59e0b' : '#e2e8f0');
-    r.n.setAttribute('fill', done || now ? '#fff' : '#475569');
-    r.n.textContent = done ? '✓' : r.k + 1;
-    r.tx.setAttribute('font-weight', now ? 'bold' : 'normal');
-  });
-  let [mt, mc] = MAIN[ph];
-  if (ph === 'prepped' && S.holding) [mt, mc] = ['filling… keep holding!', '#b91c1c'];
-  $('mainText').textContent = mt;
-  $('mainRect').setAttribute('fill', mc || '#cbd5e1');
-  $('mainText').setAttribute('fill', mc ? '#fff' : '#64748b');
-  $('mainBtn').style.cursor = mc ? 'pointer' : 'default';
-  if (ph === 'prepped' && S.holding) $('mainRect').setAttribute('filter', 'url(#glow)'); else $('mainRect').removeAttribute('filter');
-  $('status').textContent = status(P);
+  /* 2. squeezer (compressor) and cold box */
+  const K = -7;
+  mesh(roundBox(.95, .22, .9, .05), m.dark, sc, K, .11); mesh(roundBox(.8, .75, .6, .08), m.dark, sc, K, .55, -.12);
+  P.fly = group(sc, K, .72, .32); mesh(ring(.5, .4, .12, 'z'), m.steel, P.fly); for (let i = 0; i < 3; i++) { const q = mesh(box(.07, .84, .06), m.steel, P.fly); q.rotation.z = i * Math.PI / 3; } mesh(cyl(.09, .2, 'z', 20), m.brass, P.fly);
+  P.crankPin = mesh(cyl(.06, .16, 'z', 16), m.brass, sc); P.rod = mesh(box(.09, 1, .07), m.steel, sc);
+  P.piston = group(sc, K, 1.9, 0); mesh(cyl(.35, .26), m.alu, P.piston); mesh(cyl(.357, .03), m.dark, P.piston, 0, .06);
+  mesh(new THREE.CylinderGeometry(.4, .4, 1.3, 40, 1, true), m.glass, sc, K, 2.12); mesh(cyl(.47, .1), m.steel, sc, K, 1.46); mesh(cyl(.47, .16), m.steel, sc, K, 2.82);
+  const X0 = -6.1, X1 = -3.8, BH = 4.25, BZ = -.95, FZ = .6;
+  const wall = (w, h, d, x, y, z) => mesh(box(w, h, d), m.box, sc, x, y, z), edge = (w, h, x, y) => mesh(box(w, h, .02), m.cut, sc, x, y, FZ + .01), xm = (X0 + X1) / 2, zm = (BZ + FZ) / 2, dz = FZ - BZ;
+  wall(X1 - X0, BH, .14, xm, BH / 2 + .1, BZ); for (const x of [X0, X1]) { wall(.16, BH, dz, x, BH / 2 + .1, zm); edge(.16, BH, x, BH / 2 + .1); }
+  for (const y of [.18, BH + .02]) { wall(X1 - X0, .16, dz, xm, y, zm); edge(X1 - X0 + .16, .16, xm, y); }
+  const hx = xm - .02, coil = []; for (let i = 0; i <= 130; i++) { const a = Math.PI + i / 130 * TAU * 6; coil.push([hx + .62 * Math.cos(a), 3.65 - i / 130 * 1.75, .62 * Math.sin(a) * .85 - .1]); }
+  P.coil = curve(coil.map(q => v3(...q))); P.coilMat = metal(0xc98a4b, .5, .34); mesh(pipe(P.coil, .075, 260, 12), P.coilMat, sc);
+  P.toBox = line([[-8.1, 3.0], [-8.1, 3.55], [K, 3.55], [K, 2.9]]);
+  P.toCoil = bent([[K + .4, 2.6], [-6.42, 2.6], [-6.42, 3.65], [hx - .62, 3.65, -.1]]); mesh(tube(P.toCoil, .1), m.glass, sc); join(P.toCoil, .01, .17);
+  const end = coil[130]; P.jet = bent([end, [hx, end[1] - .02, .1], [hx, 1.62, 0]]); mesh(tube(P.jet, .06), P.coilMat, sc);
+  mesh(new THREE.CylinderGeometry(.06, .2, .24, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0xe0a326, metalness: .8, roughness: .28, side: THREE.DoubleSide }), sc, hx, 1.52); mesh(cyl(.13, .1, 'y', 6), m.brass, sc, hx, 1.68);
+  shell(sc, [[.02, .42], [.66, .42], [.72, .5], [.72, 1.2], [.65, 1.2], [.65, .5], [.02, .49]], m.alu, m.cut, 120, hx);
+  P.pot = mesh(cyl(.64, 1, 'y', 48), liquid(C.liq), sc, hx, .5); P.pot.renderOrder = 2;
 
-  const [emo, text, color] = message();
-  if (emo + text !== lastMsg) {
-    $('msgEmo').textContent = emo; $('msgText').innerHTML = text;
-    $('msg').style.borderColor = color; lastMsg = emo + text;
+  /* 3. tower */
+  P.toTower = line([[hx + .6, .62], [-3.25, .62], [-3.25, 3.4], [TW - .8, 3.4]], .1);
+  shell(sc, vessel(.88, .3, 6.7, .4, .09), m.alu, m.cut, 130, TW); mesh(ring(.8, .7, .45), m.dark, sc, TW, .22);
+  const holes = []; for (let i = 0; i < 26; i++) { const r = Math.sqrt((i + .6) / 26) * .7, a = i * 2.4, o = []; for (let k = 0; k < 8; k++) o.push([r * Math.cos(a) + .042 * Math.cos(k * TAU / 8), r * Math.sin(a) + .042 * Math.sin(k * TAU / 8)]); holes.push(o); }
+  const disc = Array.from({ length: 40 }, (_, i) => [.79 * Math.cos(i * TAU / 40), .79 * Math.sin(i * TAU / 40)]), tray = Kit.slab(disc, .045, holes).rotateX(Math.PI / 2);
+  P.trayLiq = TRAYS.map(y => { mesh(tray, m.steel, sc, TW, y); const l = mesh(cyl(.78, .09, 'y', 40), liquid(C.liq, .55), sc, TW, y + .07); l.renderOrder = 2; return l; });
+  P.sump = mesh(cyl(.78, 1, 'y', 48), liquid(C.lox), sc, TW, .8); P.sump.renderOrder = 2;
+  P.heatMat = metal(0x9a6a45, .5, .4); const hc = []; for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU * 2; hc.push([TW + (.25 + .3 * i / 60) * Math.cos(a), .74, (.25 + .3 * i / 60) * Math.sin(a)]); } mesh(pipe(hc, .045, 120, 10), P.heatMat, sc);
+  P.vent = line([[TW, 6.65], [TW, 7.2], [-.95, 7.2]], .12);
+
+  /* 4. tank: a giant thermos flask */
+  P.toTank = line([[TW + .8, .75], [-.55, .75], [-.55, 5.6], [TK, 5.6], [TK, 4.75]], .1);
+  shell(sc, vessel(1.35, .75, 5.2, .5, .1), m.white, m.cut, 130, TK); shell(sc, vessel(1.02, 1.05, 4.9, .42, .08), m.steel, m.cut, 130, TK); legs(TK, .75, 1.05, .6);
+  const lp = domed(.93, 1.14, 4.8, .38).slice(0, 10); P.tankG = group(sc, TK, 1.14); const lm = liquid(C.lox);
+  P.tankBowl = mesh(lathe([...lp.map(q => [q[0], q[1] - 1.14]), [0, .38]], 48), lm, P.tankG); P.tankLiq = mesh(cyl(.93, 1, 'y', 48), lm, P.tankG); P.tankBowl.renderOrder = P.tankLiq.renderOrder = 2;
+
+  /* 5. pump and vaporizer */
+  P.finMat = metal(0x9fb0bf, .55, .4); const VX = [3.7, 4.35, 5];
+  P.feed = bent([[TK + .3, 1.0], [TK + .3, .35], [VX[0], .35], [VX[0], 3.75], [VX[1], 3.75], [VX[1], .55], [VX[2], .55], [VX[2], 4.2], [CX, 4.2]]);
+  mesh(tube(bent([[TK + .3, 1.0], [TK + .3, .35], [VX[0], .35], [VX[0], .6]]), .1), m.glass, sc);
+  mesh(tube(bent([[VX[0], .6], [VX[0], 3.75], [VX[1], 3.75], [VX[1], .55], [VX[2], .55], [VX[2], 3.7]]), .07), P.finMat, sc);
+  mesh(tube(bent([[VX[2], 3.7], [VX[2], 4.2], [8.25, 4.2]]), .1), m.glass, sc);
+  for (const x of VX) for (let i = 0; i < 8; i++) { const f = mesh(box(.24, 2.7, .02), P.finMat, sc, x + .17 * Math.cos(i * TAU / 8), 2.15, .17 * Math.sin(i * TAU / 8)); f.rotation.y = -i * TAU / 8; }
+  mesh(roundBox(2, .12, .8, .04), m.dark, sc, VX[1], .1); for (const x of [VX[0] - .32, VX[2] + .32]) mesh(box(.07, 3.6, .07), m.dark, sc, x, 1.85, -.28); mesh(box(2, .07, .07), m.dark, sc, VX[1], 3.62, -.28);
+  mesh(roundBox(.5, .26, .6, .05), m.dark, sc, 2.75, .13); mesh(cyl(.26, .36, 'z', 32), m.green, sc, 2.75, .42); P.imp = group(sc, 2.75, .42, .2); for (let i = 0; i < 3; i++) { const q = mesh(box(.07, .38, .04), m.white, P.imp); q.rotation.z = i * Math.PI / 3; }
+
+  /* 6. filling rack */
+  const bodyOut = [[.02, .16], [.3, .16], [.4, .22], [.42, .32], [.42, 2.5]], neck = [[.42, 2.5], [.4, 2.62], [.33, 2.76], [.22, 2.87], [.13, 2.93], [.13, 3.0]];
+  const inB = [[.36, 2.5], [.36, .36], [.3, .26], [.02, .24]], inN = [[.06, 3.0], [.06, 2.9], [.2, 2.8], [.29, 2.7], [.345, 2.58], [.36, 2.5]];
+  P.cyls = [];
+  const valve = (g, s = 1, y = 3) => { const v = group(g, 0, y); v.scale.setScalar(s); mesh(cyl(.085, .3, 'y', 24), m.brass, v, 0, .13); mesh(cyl(.055, .26, 'x', 20), m.brass, v, -.16, .16); mesh(cyl(.045, .1, 'y', 12), m.steel, v, 0, .32); const h = mesh(cyl(.13, .06, 'y', 8), m.dark, v, 0, .39); return v; };
+  for (const x of [CX - .95, CX, CX + .95]) {
+    const g = group(sc, x), cut = x === CX;
+    if (cut) { P.bodyMat = m.black.clone(); shell(g, [...bodyOut, ...inB], P.bodyMat, m.cut, 150); shell(g, [...neck, ...inN], m.white, m.cut, 150); P.cut = g; }
+    else { mesh(lathe([[0, .16], ...bodyOut.slice(1)], 40), m.black, g); mesh(lathe([...neck, [0, 3]], 40), m.white, g); }
+    valve(g); const c = bent([[x - .28, 3.16], [x - .42, 3.16], [x - .42, 4.2]], .2), h = mesh(tube(c, .05), m.brass, sc);
+    const cap = group(g, 0, 3.2); mesh(lathe([[.0, .28], [.12, .27], [.2, .2], [.22, -.18], [.19, -.18], [.18, .18], [0, .24]].reverse(), 32), new THREE.MeshStandardMaterial({ color: 0x1fb36b, roughness: .35, side: THREE.DoubleSide }), cap); cap.visible = false;
+    P.cyls.push({ g, hose: h, cap, cut });
+  }
+  P.fillPath = bent([[CX, 4.2], [CX - .42, 4.2], [CX - .42, 3.16], [CX, 3.16], [CX, 2.7]], .15);
+  for (const x of [CX - 1.55, CX + 1.55]) mesh(box(.09, 4.3, .09), m.dark, sc, x, 2.15, -.55);
+  for (const y of [.9, 2.2]) mesh(box(3.2, .1, .06), m.dark, sc, CX, y, -.52); mesh(roundBox(3.2, .14, 1.1, .04), m.dark, sc, CX, .08); mesh(box(3.2, .07, .07), m.dark, sc, CX, 4.05, -.55);
+  const G = group(sc, CX + .55, 4.72, .12); mesh(cyl(.05, .4), m.brass, G, 0, -.42, -.05); mesh(cyl(.44, .16, 'z', 48), m.dark, G); mesh(cyl(.39, .02, 'z', 48), m.white, G, 0, 0, .085);
+  for (let i = 0; i <= 20; i++) { const a = 2.36 - i / 20 * 4.71, big = i % 5 === 0, q = mesh(box(.014, big ? .09 : .05, .01), i >= 14 && i <= 16 ? m.green : m.black, G, Math.sin(-a) * .33, Math.cos(a) * .33, .1); q.rotation.z = a; }
+  P.needle = group(G, 0, 0, .115); mesh(box(.028, .32, .012), matte(0xc5372c), P.needle, 0, .12); mesh(cyl(.045, .03, 'z', 20), m.black, G, 0, 0, .12);
+
+  /* soap foam for the leak test, brushed round the valve */
+  P.foam = dots(sc, 40, new THREE.SphereGeometry(.045, 14, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: .8, roughness: .05 }));
+  P.foamAt = Array.from({ length: 34 }, (_, i) => { const a = i * 2.4, y = 3.02 + (i % 9) * .026; return [CX + .125 * Math.cos(a), y, .125 * Math.sin(a), .6 + (i * 7 % 5) * .16]; });
+  P.brush = group(sc, 0, 0, 0); { const h = mesh(cyl(.035, .7, 'y', 14), m.brass, P.brush, 0, .5); mesh(roundBox(.16, .16, .08, .03), m.dark, P.brush, 0, .14); mesh(box(.14, .16, .06), m.cream, P.brush, 0, .0); P.brush.rotation.z = -.9; }
+
+  /* 7. truck */
+  const T = P.truck = group(sc, 0, 0, 2); T.visible = false;
+  mesh(box(3.3, .14, 1.15), m.dark, T, 0, .5); mesh(roundBox(.95, 1.25, 1.15, .14), m.green, T, 1.35, 1.15); mesh(box(.5, .46, 1.18), metal(0x9fc7de, .2, .15), T, 1.5, 1.42); mesh(box(.04, .5, .9), metal(0x9fc7de, .2, .15), T, 1.82, 1.4); mesh(roundBox(.12, .16, .24, .04), matte(0xffe9a8), T, 1.82, .82, .36);
+  mesh(roundBox(2.25, .14, 1.15, .04), m.alu, T, -.42, .62); for (const x of [-1.5, .68]) for (const z of [-.5, .5]) mesh(box(.06, 1.15, .06), m.alu, T, x, 1.2, z); for (const y of [1.15, 1.7]) for (const z of [-.5, .5]) mesh(box(2.2, .05, .05), m.brass, T, -.41, y, z);
+  for (let i = 0; i < 4; i++) for (const z of [-.24, .24]) { const g = group(T, -1.2 + i * .52, .66, z); g.scale.set(.5, .5, .5); mesh(lathe([[0, .0], ...bodyOut.slice(1)], 28), m.black, g); mesh(lathe([...neck, [0, 3]], 28), m.white, g); mesh(cyl(.17, .4, 'y', 20), metal(0x1fb36b, 0, .4), g, 0, 3.15); }
+  P.wheels = []; for (const x of [-1, 1.2]) for (const z of [-.5, .5]) { const w = group(T, x, .33, z); mesh(cyl(.33, .22, 'z', 32), m.rubber, w); mesh(cyl(.18, .24, 'z', 6), m.alu, w); P.wheels.push(w); }
+
+  /* 8. hospital bed */
+  const H = group(sc, 0, 0, 0), wallM = matte(0xe3eef0), floorM = matte(0xbfd3d3), skin = matte(0xc98d62, .6);
+  mesh(box(3.9, .1, 2.4), floorM, H, 11.35, .05, -.2); mesh(box(3.9, 3.3, .1), wallM, H, 11.35, 1.75, -1.4); mesh(box(.1, 3.3, 2.4), wallM, H, 13.3, 1.75, -.2); mesh(box(.1, 3.3, .02), m.cut, H, 13.3, 1.75, 1.01); mesh(box(4, .1, .12), m.cut, H, 11.35, 3.43, -1.4);
+  sign(H, 'HOSPITAL', 1.7, .34, 12.3, 3.02, -1.33, '#16834f'); mesh(box(1.1, .95, .03), m.white, H, 12.35, 2.15, -1.34); mesh(box(.98, .83, .03), matte(0xaedcf2, .3), H, 12.35, 2.15, -1.325); mesh(box(.04, .85, .04), m.white, H, 12.35, 2.15, -1.32);
+  const bz = -.35;                                            // bed: head on the left, next to the cylinder
+  for (const x of [11.05, 12.95]) for (const z of [-.4, .4]) { mesh(cyl(.035, .55, 'y', 12), m.steel, H, x, .42, bz + z); mesh(cyl(.08, .05, 'z', 16), m.rubber, H, x, .17, bz + z); }
+  mesh(roundBox(2.2, .12, .95, .04), m.alu, H, 12, .72, bz); mesh(roundBox(1.55, .2, .9, .08), m.white, H, 12.32, .88, bz); const bk = mesh(roundBox(.95, .2, .9, .08), m.white, H, 11.3, 1.13, bz); bk.rotation.z = -.62; for (const x of [10.9, 13.1]) mesh(roundBox(.06, .62, .95, .03), m.alu, H, x, 1.0 + (x < 11 ? .3 : 0), bz);
+  const pil = mesh(roundBox(.42, .16, .66, .07), matte(0xdbe9f5), H, 11.12, 1.42, bz); pil.rotation.z = -.62;
+  P.chest = mesh(new THREE.SphereGeometry(.3, 28, 20), matte(0x7fc7b4), H, 11.63, 1.2, bz); P.chest.scale.set(1.25, .72, .95); P.chest.rotation.z = -.5;
+  const bl = mesh(roundBox(1.35, .3, .86, .13), matte(0x4aa58d), H, 12.33, 1.06, bz);
+  const hd = group(H, 11.24, 1.66, bz + .02); hd.rotation.z = -.15; mesh(new THREE.SphereGeometry(.25, 32, 24), skin, hd);
+  const hair = mesh(new THREE.SphereGeometry(.263, 32, 20, 0, TAU, 0, 1.45), matte(0x2b1c14, .8), hd, -.02, .015, -.01); hair.rotation.set(-.25, 0, .5); mesh(new THREE.SphereGeometry(.05, 14, 10), skin, hd, -.03, -.02, .245);
+  hd.rotation.y = -.75; for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(.026, 12, 10), matte(0x14181d, .3), hd, .215, .045, .06 + s * .09 + .05);
+  mesh(pipe([[11.62, 1.27, bz + .27], [11.95, 1.2, bz + .38], [12.25, 1.25, bz + .3]], .068, 24, 12), matte(0x7fc7b4), H); mesh(new THREE.SphereGeometry(.075, 16, 12), skin, H, 12.29, 1.25, bz + .3);
+  P.maskMat = new THREE.MeshStandardMaterial({ color: 0x6fe0b4, transparent: true, opacity: .6, roughness: .15, depthWrite: false }); const mk = mesh(new THREE.SphereGeometry(.145, 24, 16), P.maskMat, hd, .2, -.09, .05); mk.scale.set(.85, .95, 1); mk.renderOrder = 3;
+  mesh(new THREE.TorusGeometry(.262, .01, 8, 40), m.white, hd, 0, -.05, 0).rotation.x = Math.PI / 2;
+  const cx = 9.95, cz = .15, tr = group(H, cx, 0, cz);         // trolley and small cylinder
+  mesh(roundBox(.75, .07, .6, .03), m.dark, tr, 0, .22); for (const x of [-.28, .28]) mesh(cyl(.09, .07, 'z', 18), m.rubber, tr, x, .18, .26); mesh(cyl(.025, 1.9, 'y', 10), m.steel, tr, -.32, 1.15, -.2); mesh(ring(.31, .285, .07), m.steel, tr, 0, 1.2); mesh(cyl(.02, .3, 'x', 10), m.steel, tr, -.28, 1.95, -.2);
+  const sm = group(tr, 0, .16); sm.scale.set(.66, .62, .66); mesh(lathe([[0, .16], ...bodyOut.slice(1)], 40), m.black, sm); mesh(lathe([...neck, [0, 3]], 40), m.white, sm); mesh(cyl(.09, .42, 'y', 24), m.brass, sm, 0, 3.15);
+  mesh(cyl(.1, .32, 'x', 28), m.brass, tr, .16, 2.18); mesh(cyl(.14, .1, 'z', 32), m.dark, tr, .1, 2.44); mesh(cyl(.12, .02, 'z', 32), m.white, tr, .1, 2.44, .055); const nd = mesh(box(.012, .1, .01), matte(0xc5372c), tr, .13, 2.45, .07); nd.rotation.z = -.9; mesh(cyl(.025, .18), m.brass, tr, .1, 2.28);
+  const fx = P.fx = cx + .52; mesh(cyl(.035, .3, 'x', 14), m.brass, H, cx + .4, 2.18, cz); mesh(cyl(.1, .16, 'y', 28), m.green, H, fx, 2.18, cz);
+  mesh(new THREE.CylinderGeometry(.085, .085, .72, 28, 1, true), m.clear, H, fx, 2.62, cz); mesh(cyl(.1, .05), m.green, H, fx, 3.0, cz); for (let i = 0; i <= 5; i++) mesh(box(.05, .01, .01), m.black, H, fx + .1, 2.32 + i * .11, cz + .04);
+  P.ball = mesh(new THREE.SphereGeometry(.065, 20, 16), matte(C.O, .3), H, fx, 2.4, cz); P.cz = cz;
+  mesh(cyl(.2, .1), m.white, H, fx, 2.05, cz); mesh(new THREE.CylinderGeometry(.19, .17, .56, 36, 1, true), m.clear, H, fx, 1.73, cz); mesh(cyl(.17, .02), m.clear, H, fx, 1.46, cz); const wt = mesh(cyl(.165, .33, 'y', 36, .175), liquid(0x4cc7dc, .5), H, fx, 1.63, cz); wt.renderOrder = 2; mesh(cyl(.018, .5, 'y', 10), m.white, H, fx, 1.78, cz);
+  P.hoseC = curve([[fx + .19, 1.96, cz], [fx + .4, 1.95, cz + .08], [10.98, 1.5, cz + .1], [11.25, 1.32, bz + .5], [11.46, 1.42, bz + .42], [11.4, 1.53, bz + .27]]); mesh(pipe(P.hoseC, .035, 90, 12), m.clear, H);
+
+  /* moving bits */
+  P.flow = dots(sc, MAX, pairGeo(.055), matte(0xffffff, .35)); P.flow.mesh.castShadow = false;
+  P.specks = dots(sc, 160, new THREE.IcosahedronGeometry(.05, 0), matte(0xffffff, .8)); P.drops = dots(sc, 260, new THREE.SphereGeometry(.045, 9, 7), matte(0xffffff, .15));
+  P.inCyl = Array.from({ length: 70 }, (_, i) => ({ r: Math.sqrt(Math.random()) * .27, a: rnd(0, TAU), y: rnd(.4, 2.6), w: rnd(-1.2, 1.2), u: rnd(.25, .6), q: rnd(0, TAU) }));
+  P.stuck = Array.from({ length: 46 }, () => [-10.6 + rnd(-.03, .06), 1.75 + rnd(-.62, .62), rnd(-.6, .62)]);
+
+  /* words in the picture */
+  const T1 = (t, w, x, y, z, c) => { V.tag('part', t, () => v3(x, y, z), c).in = w; };
+  T1('Fan', ['intake'], -11.7, .75, 1.0); T1('Filter', ['intake'], -10.45, 2.75, .5, 'var(--dust)'); T1('Dryer', ['intake', 'cold'], -8.1, 2.95, .6, 'var(--water)');
+  T1('Squeezer', ['cold'], K, 2.15, .4); T1('Cold box', ['cold'], xm, 4.15, .6); T1('Cooling pipe', ['cold'], hx, 2.75, .6); T1('Spreads out here', ['cold'], hx, 1.5, .5); T1('Liquid air', ['cold'], hx, .7, .8);
+  T1('Tray with holes', ['tower'], TW + .3, TRAYS[5], .8); T1('Tiny bit of heat', ['tower'], TW + .95, .45, .7, 'var(--orange)'); T1('Liquid oxygen', ['tower'], TW, 1.15, .8, 'var(--o)'); T1('Liquid air comes in', ['tower'], -3.2, 3.75, .1);
+  T1('Outer wall', ['tank'], TK + 1.2, 3.9, .7); T1('Empty space', ['tank'], TK + 1.0, 2.6, .75); T1('Liquid oxygen, −183 °C', ['tank'], TK - .1, 1.9, .9, 'var(--o)'); T1('Tower', ['tank'], TW, 4.2, .8);
+  T1('Pump', ['fill'], 2.8, .95, .3); T1('Vaporizer', ['fill'], VX[1], 2.3, .4); T1('Cylinder', ['fill', 'check'], CX, .75, .5); T1('Valve', ['fill', 'check', 'valve'], CX + .1, 3.02, .35); T1('Pressure gauge', ['fill', 'check'], CX + .55, 4.72, .3); T1('Filling hose', ['check'], CX - .45, 3.6, .1);
+  T1('Regulator', ['bed'], cx - .05, 2.62, cz + .1); T1('Flowmeter', ['bed'], fx + .1, 3.08, cz); T1('Bubble bottle', ['bed'], fx + .12, 1.32, cz + .1, 'var(--water)'); T1('Mask', ['bed'], 11.6, 1.5, bz + .35, 'var(--green)'); T1('Oxygen cylinder', ['bed'], cx, .85, cz + .3, 'var(--o)');
+  P.places = [['Air in', -11.7], ['Clean and dry', -9], ['Cold box', -5.2], ['Tower', TW], ['Tank', TK], ['Vaporizer', 4.3], ['Cylinders', CX], ['Hospital', 11.4]].map(([t, x], i) => V.tag('place', t, () => v3(x, i % 2 && V.size.w < 700 ? -.95 : -.45, 1.2)));
+  const note = (t, c, at) => V.tag('note', t, at, c);
+  P.nN2 = note('Nitrogen out', '#1f5fc4', () => v3(-.55, 6.78)); P.nWarm = note('Getting warm', '#c2570a', () => v3(CX + 1, 1.15, .3)); P.nFull = note('Full!', '#16834f', () => v3(CX, 2.05, .5)); P.nMed = note('Medical oxygen', '#16834f', () => v3(CX, 2.42, .45));
+  P.nEasy = note('Breathing easy', '#16834f', () => v3(11.75, 2.25, bz)); P.nOK = note('No bubbles growing', '#16834f', () => v3(CX + .55, 3.42, .3));
+  P.tint = new THREE.Color(); P.c1 = new THREE.Color(0xc98a4b); P.c2 = new THREE.Color(0xe6f2fb); P.c3 = new THREE.Color(0x9fb0bf); P.c4 = new THREE.Color(0x232b34); P.c5 = new THREE.Color(0x7a2a1c); P.c6 = new THREE.Color(0x9a6a45); P.c7 = new THREE.Color(0xff7a1c);
+}
+
+const V = Kit.stage({ view: 'view', az: -.62, el: .3, azLim: [-1, 1], elLim: [-.02, .9], frame: () => VIEWS[here()], shadow: 14, far: 200, build, sorry: 'This browser can’t show the 3D factory. The buttons and explanations still work.' });
+const Z = Kit.stage({ view: 'zoom', az: .35, el: .2, azLim: [-9, 9], frame: () => [{ x: [-2, 2], y: [-1, 1.5], z: [-.8, .8] }], shadow: 4, sorry: ' ', build(Z) {
+  const sc = Z.scene; mesh(box(B.x * 2, B.y * 2, B.z * 2), glass(0xdceefa, .16), sc).receiveShadow = false;
+  sc.add(new THREE.LineSegments(new THREE.EdgesGeometry(box(B.x * 2, B.y * 2, B.z * 2)), new THREE.LineBasicMaterial({ color: 0x6f8396 })));
+  P.liq = mesh(roundBox(1, 1, 1, .1), new THREE.MeshStandardMaterial({ color: C.liq, transparent: true, opacity: .45, roughness: .1, depthWrite: false }), sc);
+  P.bits = dots(sc, 80, pairGeo(.115, 20, 14), matte(0xffffff, .3)); P.bits.mesh.castShadow = true; P.zDust = dots(sc, 6, new THREE.IcosahedronGeometry(.12, 0), matte(C.dust, .9)); P.zWater = dots(sc, 6, new THREE.SphereGeometry(.12, 18, 14), matte(C.water, .1));
+  Z.floor(-B.y - .02, .12);
+} });
+
+/* ================= DRAW ================= */
+const _m = Kit.has3 && new THREE.Matrix4(), _q = Kit.has3 && new THREE.Quaternion(), _e = Kit.has3 && new THREE.Euler(), _p = Kit.has3 && new THREE.Vector3(), _s = Kit.has3 && new THREE.Vector3();
+const pair = (set, x, y, z, a, b, s, color) => set.addMatrix(_m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(a, b, a * .7)), _s.set(s, s, s)), color);
+function stream(paths, n, speed, paint) {                // bits running along joined paths; paint(place 0..1, number) gives a colour, or null for none
+  const L = paths.map(c => c.len || (c.len = c.getLength())), all = L.reduce((a, b) => a + b, 0);
+  for (let j = 0; j < n; j++) {
+    const f = wrap(S.clock * speed / all + j / n, 1); let d = f * all, i = 0; while (d > L[i] && i < L.length - 1) d -= L[i++];
+    const p = paths[i].getPointAt(clamp(d / L[i], 0, 1)), k = paint(f, j, i); if (!k) continue;
+    if (k.drop) P.drops.add(p.x, p.y, p.z, k.s || 1.3, k.drop); else pair(P.flow, p.x, p.y, p.z, j + S.clock * 2, j * 2, 1, k);
   }
 }
 
-function renderAir(T) {
-  const ph = S.phase, sep = prog('separate'), cold = clamp((25 - T) / 225, 0, 1);
-  op(coldTint, cold * 0.45);
-  const liq = ease(clamp((prog('cool') - 0.55) / 0.45, 0, 1));
-  const onlyO = sep >= 1;
-  liquid.setAttribute('y', f1(BOX.y1 - 3 - S.liqH)); liquid.setAttribute('height', f1(S.liqH));
-  liquid.setAttribute('fill', onlyO ? '#93c5fd' : '#c7d2fe'); op(liquid, liq * 0.85);
-  op(liqLabel, liq > 0.6 ? 1 : 0);
-  liqLabel.textContent = onlyO ? 'liquid oxygen: it\'s pale blue!' : sep > 0 ? 'liquid air (losing its nitrogen)' : 'liquid air';
-  op(boilLabel, ph === 'separate' ? Math.min(1, sep * 6) : 0);
-  op(flask, prog('store')); op(boxLabel, 1 - prog('store') * 2);
+function drawFactory() {
+  const ph = S.phase, clean = prog('clean'), cool = prog('cool'), sep = prog('separate'), store = prog('store'), prep = prog('prep'), leak = prog('leak'), t = S.clock;
+  P.flow.begin(); P.specks.begin(); P.drops.begin(); P.beads.begin(); P.foam.begin();
 
-  air.forEach(p => {
-    if (p.gone) { show(p.g, false); return; }
-    show(p.g, true); op(p.g, p.op);
-    setT(p.g, `translate(${f1(p.x)} ${f1(p.y)}) rotate(${f1(p.rot)})`);
-  });
-  const nN = air.filter(p => p.kind === 'N' && !p.gone && !p.leaving).length;
-  const nO = air.filter(p => p.kind === 'O').length;
-  const nD = air.filter(p => (p.kind === 'dust' || p.kind === 'water') && p.caughtAt < 0).length;
-  cntN.textContent = `nitrogen: ${nN}`;
-  cntO.textContent = `oxygen: ${nO}`;
-  cntD.textContent = nD ? `dust + water: ${nD}` : 'dust + water: 0 ✓';
-  op(binEmpty, nD === 6 ? 1 : 0);
-  const fr = nO / (nN + nO);
-  barO.setAttribute('width', f1(Math.max(16, 210 * fr)));
-  pctO.textContent = `oxygen: ${Math.round(fr * 100)} out of 100`;
+  // fan, filter, dryer
+  P.fan.rotation.x = S.fanA;
+  if (ph === 'clean') {
+    const env = clamp(S.t * 6, 0, 1) * clamp((1 - S.t) * 6, 0, 1);
+    for (let j = 0; j < 64; j++) {
+      const x = -13.2 + wrap(t * 1.7 + j * .0641 * 4, 4.1), kind = j % 9 === 4 ? 'dust' : j % 9 === 8 ? 'water' : null, a = j * 2.4, r0 = .15 + .75 * wrap(j * .37, 1);
+      if (kind === 'dust' && x > -10.62) continue; const sq = x < -9.75 ? 1 : lerp(1, .06, clamp((x + 9.75) / .6, 0, 1)), r = r0 * sq * (x < -12.4 ? 1.15 : 1);
+      const y = 1.75 + r * Math.cos(a), z = r * Math.sin(a), s = env * clamp((x + 13.2) * 4, 0, 1);
+      if (kind) (kind === 'dust' ? P.specks : P.drops).add(x, y, z, s * 1.25, C[kind]); else pair(P.flow, x, y, z, j + t * 2, j, s * 1.15, airKind(j));
+    }
+    stream([P.inPipe], 9, 1.7, (f, j) => j % 9 === 4 ? { drop: C.water } : airKind(j));
+  }
+  P.stuck.forEach((q, i) => { if (i / 46 < clean) P.specks.add(...q, 1.1, C.dust); });
+  P.beadAt.forEach(q => { const wet = clamp((clean - q[3] * .8) * 5, 0, 1) * clamp((2.1 - q[1]) * 2.5, 0, 1); P.beads.add(q[0], q[1], q[2], 1, P.tint.set(0xffffff).lerp(P.c2.set(C.water), wet)); }); P.c2.set(0xe6f2fb);
+
+  // squeezer and cold box
+  const K = -7, cy = .72, py = cy + .3 * Math.cos(S.crank), px = K + .3 * Math.sin(S.crank), L = 1.02, top = py + Math.sqrt(L * L - (px - K) ** 2);
+  P.fly.rotation.z = -S.crank; P.crankPin.position.set(px, py, .3); P.piston.position.y = top + .22; P.rod.position.set((px + K) / 2, (py + top) / 2, .3); P.rod.rotation.z = Math.atan2(px - K, top - py);
+  const cold = clamp((25 - airTemp()) / 225, 0, 1); P.coilMat.color.copy(P.c1).lerp(P.c2, at('cool', 'stored') ? cold : at('prep', 'hospital') ? .8 : 0); P.coilMat.metalness = .5 - .4 * cold;
+  if (ph === 'cool') stream([P.toBox, P.toCoil, P.coil, P.jet], 52, 3.4, (f, j) => f > .97 ? { drop: C.liq, s: 2 } : airKind(j));
+  if (ph === 'cool' && S.t > .5) for (let j = 0; j < 14; j++) { const f = wrap(t * 1.6 + j / 14, 1); P.drops.add(-4.97 + Math.cos(j * 2.4) * .3 * f, 1.42 - f * (1.42 - .55 - .5 * part(cool, .5, 1)), Math.sin(j * 2.4) * .3 * f, 1.1, C.liq); }
+  const potH = .62 * part(cool, .5, 1) * (1 - .92 * part(sep, .05, .75)); P.pot.visible = potH > .02; P.pot.scale.y = Math.max(.01, potH); P.pot.position.y = .5 + potH / 2;
+
+  if (potH > .15) for (let j = 0; j < 22; j++) { const q = SC[j + 8]; pair(P.flow, -4.97 + q.x * .56, .56 + q.u * (potH - .1), q.z * .56, j + t * .4, j, .95, airKind(j)); }
+
+  // tower: liquid runs down, nitrogen boils up and out
+  const run = ph === 'separate' ? clamp(S.t * 6, 0, 1) * clamp((1 - S.t) * 6, 0, 1) : 0;
+  if (ph === 'separate' && S.t < .75) stream([P.toTower], 26, 2.4, () => ({ drop: C.liq }));
+  P.trayLiq.forEach((l, i) => { const w = i <= 3 ? part(sep, .1, .22) * (1 - part(sep, .82, 1)) : .0; l.visible = w > .02; l.scale.y = Math.max(.01, w); });
+  const sumpH = .95 * part(sep, .15, .95) * (1 - .93 * ease(store * 1.1)); P.sump.visible = sumpH > .02; P.sump.scale.y = Math.max(.01, sumpH); P.sump.position.y = .55 + sumpH / 2;
+  P.heatMat.color.copy(P.c6).lerp(P.c7, run); P.heatMat.emissive.set(0xff5a00).multiplyScalar(run * .5);
+  if (run) {
+    for (let j = 0; j < 46; j++) { const q = SC[j], f = wrap(t * .3 * q.w + q.u, 1), r = .64 * (f > .93 ? (1 - f) / .07 : 1), sway = Math.sin(t * 3 + j) * .04; pair(P.flow, TW + q.x * r + sway, .9 + f * 5.7, q.z * r, j + t * 2, j, run * 1.35, C.N); }
+    for (let j = 0; j < 22; j++) { const q = SC[63 - j], f = wrap(t * .28 * q.w + q.u, 1); pair(P.flow, TW + q.x * .62, 3.4 - f * 2.4, q.z * .62, j, j, run * 1.2, C.O); }
+    stream([P.vent], 9, 1.5, () => C.N);
+  }
+  if (ph === 'separate' || ph === 'separated') { const k = ph === 'separate' ? run && 1 : clamp(1 - (t - (S.sepEnd || t)) / 2, 0, 1); if (ph === 'separate') S.sepEnd = t; for (let j = 0; j < 14; j++) { const f = wrap(t * .35 + j / 14, 1); pair(P.flow, -.85 + f * 1.1, 7.2 + f * .5 + Math.sin(f * 7 + j) * .12, Math.sin(j * 2.1) * .3 * f, j + t, j, k * 1.3 * (1 - f * f), C.N); } }
+  if (sumpH > .15) for (let j = 0; j < 20; j++) { const q = SC[j + 20]; pair(P.flow, TW + q.x * .66 + Math.sin(t * .5 + j) * .03, .62 + q.u * (sumpH - .12), q.z * .66, j + t * .4, j, 1.15, C.O); }
+
+  // tank
+  if (ph === 'store') { stream([P.toTank], 40, 3.6, () => ({ drop: C.lox, s: 1.5 })); const lv = 1.14 + 3.3 * .75 * ease(store); for (let j = 0; j < 12; j++) { const f = wrap(t * 1.5 + j / 12, 1); P.drops.add(TK + Math.sin(j * 5) * .05, lerp(4.75, lv, f), Math.cos(j * 3) * .05, 1.7, C.lox); } }
+  const h = 3.5 * (.75 * ease(store) - .12 * S.fill); P.tankG.visible = h > .02; P.tankBowl.scale.y = Math.min(1, h / .38); P.tankLiq.visible = h > .39; P.tankLiq.scale.y = Math.max(.01, h - .38); P.tankLiq.position.y = .38 + (h - .38) / 2;
+  if (h > .5) for (let j = 0; j < 36; j++) { const q = SC[j]; pair(P.flow, TK + q.x * .8 + Math.sin(t * .5 + j) * .04, 1.4 + q.u * (h - .4), q.z * .8, j + t * .4, j, 1.3, C.O); }
+
+  // pump, vaporizer, cylinder
+  const f = filling(); P.finMat.color.copy(P.c3).lerp(P.c2.set(0xffffff), S.frost); P.c2.set(0xe6f2fb); P.finMat.metalness = .55 * (1 - S.frost); P.finMat.roughness = .4 + .5 * S.frost;
+  if (f) { P.imp.rotation.z = -t * 9; stream([P.feed, P.fillPath], 70, 5, (u, j, i) => i === 0 && u < .42 ? { drop: C.lox, s: 1.5 } : C.O); }
+  P.bodyMat.color.copy(P.c4).lerp(P.c5, S.heat * .8); P.needle.rotation.z = 2.36 - clamp(at('prep', 'deliver') ? pressure() : 0, 0, 200) / 200 * 4.71;
+  const n = S.phase === 'prep' ? 5 * (1 - clamp(S.t * 1.6, 0, 1)) : at('prepped', 'sealed') ? S.fill * 70 : at('air', 'stored') ? 4 : 0;
+  P.inCyl.forEach((q, i) => { if (i >= n) return; q.live = Math.min(1, (q.live || 0) + .08); const a = q.a + t * q.w * (1 + S.heat), y = 1.5 + 1.1 * Math.sin(q.q + t * q.u * (1 + S.heat)), r = q.r; pair(P.flow, CX + r * Math.cos(a), y, r * Math.sin(a), q.a + t * 2, q.q, 1.1, C.O); });
+  if (ph === 'prep' && S.t < .62) for (let j = 0; j < 8; j++) { const u = wrap(t * 1.4 + j / 8, 1); pair(P.flow, CX - .3 - u * .8, 3.16 + u * .25 + Math.sin(j) * .1 * u, Math.cos(j * 2) * .2 * u, j, j, 1 - u, C.O); }   // old gas let out
+  const hung = (prep > .85 || at('air', 'stored')) && leak < .06;
+  P.cyls.forEach(c => { c.hose.visible = c.cut ? hung : true; const k = c.cut ? part(leak, .68, .92) : 0; c.cap.visible = k > .01; c.cap.position.y = 3.2 + (1 - k) * .8; });
+  P.cut.visible = !(at('deliver', 'hospital'));
+  if (leak > .12 && leak < .66) { P.foamAt.forEach((q, i) => { if (i / 34 < (leak - .12) * 5) P.foam.add(q[0], q[1], q[2], q[3]); }); }
+  P.brush.visible = leak > .06 && leak < .36; P.brush.position.set(CX + .12 + Math.sin(leak * 60) * .05, 3.1 + Math.sin(leak * 45) * .07, .17);
+
+  // truck
+  const d = prog('deliver'); P.truck.visible = ph === 'deliver'; const tx = 6.6 + ease(d) * 4.9; P.truck.position.x = tx; P.truck.scale.setScalar(Math.max(.01, ease(d * 14))); P.wheels.forEach(w => { w.rotation.z = -tx / .33; });
+
+  // bedside
+  P.ball.position.y = 2.32 + (S.flow - 1) / 9 * .55 + Math.sin(t * 10) * .006; P.chest.scale.y = .72 + .05 * Math.sin(t * 1.8); P.maskMat.opacity = .5 + .18 * Math.sin(t * 1.8);
+  if (ph === 'hospital') {
+    const len = P.hoseLen || (P.hoseLen = P.hoseC.getLength()); for (let j = 0; j < 14; j++) { const p = P.hoseC.getPointAt(wrap(S.drip * .07 + j / 14, 1)); pair(P.flow, p.x, p.y, p.z, j + t, j, .52, C.O); }
+    for (let j = 0; j < S.flow * 2 + 2; j++) { const u = wrap(t * .9 + j * .618, 1), a = j * 2.4; P.drops.add(P.fx + Math.cos(a) * .1 * Math.sqrt(u), 1.52 + u * .27, P.cz + Math.sin(a) * .1 * Math.sqrt(u), .55 + (j % 3) * .15, 0xffffff); }
+  }
+  for (const k of ['flow', 'specks', 'drops', 'beads', 'foam']) P[k].end();
+
+  const w = here(); for (const q of V.tags) if (q.in) q.show = q.in.includes(w); P.places.forEach((q, i) => { q.show = S.wide && (V.size.w > 500 || ![1, 4, 5].includes(i)); });
+  P.nN2.show = !S.wide && ph === 'separate' && sep > .12; P.nWarm.show = !S.wide && S.heat > .3 && at('prepped', 'full'); P.nFull.show = !S.wide && ph === 'full'; P.nMed.show = !S.wide && (leak > .9 && at('leak', 'sealed')); P.nEasy.show = !S.wide && ph === 'hospital'; P.nOK.show = !S.wide && leak > .38 && leak < .66;
 }
 
-function renderCyl() {
-  const ph = S.phase, pp = prog('prep'), lk = prog('leak');
-  checkTx.forEach((t, k) => {
-    const ok = pp > (k + 1) / 3.6;
-    t.textContent = (ok ? '✅ ' : '⬜ ') + CHECKS[k];
-    t.setAttribute('fill', ok ? '#166534' : '#94a3b8');
-  });
-  op(hose, pp > 0.85 && lk < 0.15 ? 1 : 0);
-  op(vapFrostZ, S.frost * 0.9);
-  op(warmTint, S.heat * 0.55); op(warmTxt, S.heat > 0.3 ? 1 : 0);
-  const filling = ph === 'prepped' && S.holding;
-  vapDots.forEach((d, j) => {
-    if (!filling) { show(d, false); return; }
-    const f = (S.clock * 0.22 + j / vapDots.length) % 1, [x, y] = VAP_LINE.at(f);
-    show(d, true); d.setAttribute('cx', f1(x)); d.setAttribute('cy', f1(y));
-    d.setAttribute('fill', f < 0.45 ? '#93c5fd' : '#f87171');
-    d.setAttribute('r', f < 0.45 ? 6 : 4.5);
-  });
-  const jig = 1 + S.heat * 2.5;
-  cylMols.forEach(m => {
-    if (m.born < 0) { show(m.g, false); return; }
-    const k = ease(clamp((S.clock - m.born) / 0.6, 0, 1));
-    const x = lerp(440, m.home[0], k) + Math.sin(S.clock * 9 + m.ph) * jig;
-    const y = lerp(660, m.home[1], k) + Math.cos(S.clock * 11 + m.ph) * jig;
-    show(m.g, true);
-    setT(m.g, `translate(${f1(x)} ${f1(y)}) rotate(${f1(m.ph * 30 + S.clock * 40 * S.heat)})`);
-  });
-  op(stamp, (lk - 0.75) * 5);
-  bubbles.forEach((b, j) => {
-    const on = lk > 0.1 && lk < 0.62;
-    op(b.e, on ? 0.9 : 0);
-    b.e.setAttribute('r', f1(b.r + Math.sin(S.clock * 6 + j) * 0.8));
-  });
-  const capK = ease(clamp((lk - 0.6) / 0.25, 0, 1));
-  op(cap, capK > 0 ? 1 : 0); setT(cap, `translate(${f1(-220 * (1 - capK))} 0)`);
-  op(fullPop, S.fullT); setT(fullPop, `translate(0 ${f1(676 - (1 - S.fullT) * 30)})`);
-  if (ph === 'prep' || ph === 'stored') cylFact.textContent = '';
-  else if (ph === 'prepped') cylFact.textContent = S.fill > 0 ? '💡 1 cup of liquid oxygen makes about 850 cups of oxygen gas!' : '';
-  else if (ph === 'full') cylFact.textContent = `💡 about ${CYL_LITRES.toLocaleString('en')} litres of oxygen, squeezed into this cylinder`;
-  else if (ph === 'leak') cylFact.textContent = lk < 0.6 ? '🫧 soapy water on the valve: no bubbles growing = no leak ✓' : '🟢 a plastic seal goes on the valve';
-  else cylFact.textContent = '✅ sealed, labelled and ready to go';
+function drawZoom() {
+  const airy = at('air', 'stored'), liq = airy ? liquidness() : 0; P.bits.begin(); P.zDust.begin(); P.zWater.begin();
+  P.liq.visible = liq > .5; if (P.liq.visible) { P.liq.material.opacity = .5 * (liq - .5) * 2; P.liq.scale.set(S.liqW || 1, Math.max(.05, S.liqH), S.liqD || 1); P.liq.position.set(0, -B.y + S.liqH / 2, .02); P.liq.material.color.set(prog('separate') > .9 ? C.lox : C.liq); }
+  if (airy) for (const p of air) { if (p.gone) continue; if (p.kind === 'dust') P.zDust.add(...p.p, p.size); else if (p.kind === 'water') P.zWater.add(...p.p, p.size); else pair(P.bits, ...p.p, p.a, p.b, Math.max(0, p.size), C[p.kind]); }
+  else { const n = gasCount(); for (let i = 0; i < n; i++) { const p = gas[i]; pair(P.bits, ...p.p, p.a, p.b, 1, C.O); } }
+  P.bits.end(); P.zDust.end(); P.zWater.end();
 }
 
-function renderHosp() {
-  ball.setAttribute('cy', f1(630 - S.flow * 11 + Math.sin(S.clock * 10) * 1.2));
-  flowTx.textContent = `${S.flow} litre${S.flow > 1 ? 's' : ''} a minute`;
-  hBubbles.forEach(b => {
-    if (b.y < 0) { show(b.e, false); return; }
-    show(b.e, true); b.e.setAttribute('cx', f1(b.x)); b.e.setAttribute('cy', f1(b.y));
-  });
-  tubeDots.forEach((d, j) => {
-    const f = (S.clock * 0.08 * S.flow + j / tubeDots.length) % 1, [x, y] = TUBE_LINE.at(f);
-    d.setAttribute('cx', f1(x)); d.setAttribute('cy', f1(y));
-  });
-  mask.setAttribute('fill-opacity', (0.55 + 0.25 * Math.sin(S.clock * 1.8)).toFixed(2));
-  const hours = Math.round(CYL_LITRES / S.flow / 60);
-  const days = Math.floor(hours / 24);
-  const L = ['This cylinder holds', `about ${CYL_LITRES.toLocaleString('en')} litres.`, `At ${S.flow} litre${S.flow > 1 ? 's' : ''} a minute`, 'it lasts about',
-             `${hours} hours!`, days >= 1 ? `(that's over ${days > 1 ? days + ' days' : 'a day'})` : ''];
-  lastsTx.forEach((t, k) => t.textContent = L[k]);
-}
-
-function stepIndex() {
+/* ---------- words and panel ---------- */
+const N = s => `<b class="n">${s}</b>`, O = s => `<b class="o">${s}</b>`;
+function words() {
   switch (S.phase) {
-    case 'air': case 'clean': return 0;
-    case 'cleaned': case 'cool': return 1;
-    case 'liquid': case 'separate': return 2;
-    case 'separated': case 'store': return 3;
-    case 'stored': case 'prep': return 4;
-    case 'prepped': return 5;
-    case 'full': case 'leak': return 6;
-    case 'sealed': case 'deliver': return 7;
+    case 'air': return ['Air is a mix', `Air is made of tiny bits, too small to see. About <b>4 out of every 5</b> are ${N('nitrogen')} and only <b>1 in 5</b> is ${O('oxygen')}, the part we breathe. Let’s get the oxygen out!`];
+    case 'clean': case 'cleaned': return [S.phase === 'clean' ? 'Cleaning the air' : 'Clean and dry', 'A big fan sucks air in. A <b>filter</b> catches dust and a <b>dryer</b> grabs the water. In the cold part, water would freeze into <b>ice</b> and block the pipes!'];
+    case 'cool': return ['Colder and colder', 'The air gets <b>squeezed</b> and <b>cooled</b>, again and again. Squeezed air that spreads out fast gets colder (a spray can feels cold too). The tiny bits <b>slow down</b>.'];
+    case 'liquid': return ['Liquid air!', 'At about <b>−200 °C</b> the bits are so slow that they huddle together. The air has turned into a <b>liquid</b>! Now for the clever trick.'];
+    case 'separate': return ['Nitrogen boils first', `Warm it a tiny bit. ${N('Nitrogen')} boils at <b>−196 °C</b>, so it turns back into gas and floats away first. ${O('Oxygen')} boils at <b>−183 °C</b>, so it stays a liquid and trickles down.`];
+    case 'separated': return ['Only oxygen is left', `Liquid ${O('oxygen')} is <b>pale blue</b>, and more than 99 out of 100 bits are oxygen. A real factory does this in a <b>tall tower</b>, all day long.`];
+    case 'store': case 'stored': return ['A giant thermos flask', 'The tank has two walls with <b>empty space</b> between them, so heat can’t get in. Big hospitals have these too: tall white tanks outside!'];
+    case 'prep': return ['Check the empty cylinder', 'Its <b>test date</b> is stamped on it. There must be <b>no oil or grease</b>, because oil and pure oxygen can catch fire! Then the old gas is let out.'];
+    case 'prepped':
+      if (S.holding) return ['Filling: keep holding!', `A pump pushes liquid oxygen through the <b>vaporizer</b>. The outside air warms it, so it turns back into ${O('gas')} (look at the frost!) and gets <b>squeezed</b> into the cylinder.`];
+      if (S.fill > 0) return [`Stopped at ${Math.round(S.fill * 100)}% full`, 'The valve is closed. Press and hold the button again to keep filling. Squeezing gas makes the cylinder <b>warm</b>.'];
+      return ['Ready to fill', 'All good! The cylinder is joined to the filling pipe. <b>Press and hold</b> the red button (or the space bar) to fill it.'];
+    case 'full': return ['Full!', 'At about <b>150 bar</b> the oxygen is squeezed about 150 times tighter than air. A cylinder about as tall as you holds <b>6,800 litres</b>: more than <b>30 bathtubs</b>!'];
+    case 'leak': return ['Is it leaking?', 'Brush <b>soapy water</b> on the valve. A leak would blow <b>bubbles that grow</b>. None grow, so there’s no leak! Then a <b>plastic seal</b> goes on top.'];
+    case 'sealed': return ['Sealed and ready', 'The seal shows that nobody has opened it. A <b>white top</b> is the colour code for <b>oxygen</b> in lots of countries, so nobody mixes it up with a different gas.'];
+    case 'deliver': return ['Off to the hospital', 'A truck takes the full cylinders to the hospital, strapped in tight so they can’t roll or fall.'];
   }
-  return 8;
+  return ['Helping someone breathe', 'The <b>regulator</b> lets the gas out gently. The <b>flowmeter</b> ball shows how much is flowing. The <b>bubble bottle</b> adds a little water so the nose doesn’t dry out. Try <b>+</b> and <b>−</b>!'];
 }
-
-function status(P) {
+function status() {
   switch (S.phase) {
-    case 'air': return 'Oxygen: mixed into the air';
-    case 'clean': return 'Cleaning the air…';
-    case 'cleaned': return 'Air: clean and dry';
-    case 'cool': return 'Cooling… colder… colder…';
-    case 'liquid': return 'Air: it\'s a LIQUID now!';
-    case 'separate': return 'Nitrogen boiling away…';
-    case 'separated': return 'Oxygen: liquid and pure';
-    case 'store': return 'Pouring into the tank…';
-    case 'stored': return 'Oxygen: in the big tank';
-    case 'prep': return 'Checking the cylinder…';
-    case 'prepped': return S.fill === 0 ? 'Cylinder: empty, hooked up' : `Cylinder: ${Math.round(S.fill * 100)}% full`;
-    case 'full': return 'Cylinder: FULL! (150 bar)';
-    case 'leak': return 'Leak test…';
-    case 'sealed': return 'Cylinder: sealed ✔';
-    case 'deliver': return 'On the way to the hospital…';
+    case 'air': return 'Oxygen: mixed into the air'; case 'clean': return 'Cleaning the air…'; case 'cleaned': return 'Air: clean and dry'; case 'cool': return 'Cooling… colder… colder…';
+    case 'liquid': return 'Air: it’s a liquid now!'; case 'separate': return 'Nitrogen boiling away…'; case 'separated': return 'Oxygen: liquid and pure'; case 'store': return 'Pouring into the tank…'; case 'stored': return 'Oxygen: in the big tank';
+    case 'prep': return 'Checking the cylinder…'; case 'prepped': return S.fill === 0 ? 'Cylinder: empty, joined up' : `Cylinder: ${Math.round(S.fill * 100)}% full`; case 'full': return 'Cylinder: full! (150 bar)';
+    case 'leak': return 'Leak test…'; case 'sealed': return 'Cylinder: sealed'; case 'deliver': return 'On the way to the hospital…';
   }
   return 'Oxygen: helping someone breathe';
 }
-
-function message() {
+function caption() {
+  if (at('air', 'cleaned')) return 'A tiny bit of air, made really big';
+  if (S.phase === 'cool') return liquidness() > .6 ? 'The bits huddle: liquid air' : 'The bits slow down';
+  if (S.phase === 'liquid') return 'Liquid air'; if (S.phase === 'separate') return 'Nitrogen boils away first'; if (at('separated', 'stored')) return 'Liquid oxygen: it’s pale blue!';
+  if (S.phase === 'hospital') return 'Oxygen gas, spread out again';
+  if (S.phase === 'prep' || (S.phase === 'prepped' && !S.fill)) return 'Inside the cylinder: empty';
+  return S.phase === 'prepped' ? 'Inside the cylinder: more and more bits' : 'Inside the cylinder: squeezed tight';
+}
+function fact() {
+  const lk = prog('leak');
   switch (S.phase) {
-    case 'air': return ['🌬️', 'Air is a <b>mix</b> of tiny bits, too small to see. About <b>4 out of every 5</b> are <b>nitrogen</b> and only <b>1 in 5</b> is <b>oxygen</b>, the part we breathe. Let\'s get the oxygen out!', '#94a3b8'];
-    case 'clean': case 'cleaned': return ['🧹', 'A big fan sucks air in. A <b>filter</b> catches dust and a <b>dryer</b> grabs the water. In the cold part, water would freeze into <b>ice</b> and block the pipes!', '#eab308'];
-    case 'cool': return ['❄️', 'The air gets <b>squeezed</b> and <b>cooled</b>, again and again. Squeezed air that spreads out fast gets colder (a spray can feels cold too). The tiny bits <b>slow down</b>…', '#3b82f6'];
-    case 'liquid': return ['💧', 'At about <b>−200°C</b> the bits are so slow they huddle together. The air has turned into a <b>liquid</b>! Now for the clever trick…', '#3b82f6'];
-    case 'separate': return ['♨️', 'Warm it a tiny bit. <b>Nitrogen</b> boils at <b>−196°C</b>, so it turns back into gas and floats away first. <b>Oxygen</b> boils at <b>−183°C</b>, so it stays a liquid.', '#f97316'];
-    case 'separated': return ['🔴', 'Only <b>oxygen</b> is left! Liquid oxygen is <b>pale blue</b>, and more than 99 out of 100 bits are oxygen. A real factory does this in a <b>tall tower</b>, all day long.', '#ef4444'];
-    case 'store': case 'stored': return ['🛢️', 'It goes into a giant <b>thermos flask</b>: a tank with two walls and <b>empty space</b> between them, so heat can\'t get in. Big hospitals have these too: tall white tanks outside!', '#6366f1'];
-    case 'prep': return ['🔍', 'First, check the empty cylinder: its <b>test date</b> is stamped on it, there\'s <b>no oil or grease</b> (oil + pure oxygen can catch fire!), and the old gas is let out.', '#eab308'];
-    case 'prepped':
-      if (S.holding) return ['💨', 'A pump pushes liquid oxygen through the <b>vaporizer</b>. Outside air warms it, so it turns back into <b>gas</b> (look at the frost!) and gets <b>squeezed</b> into the cylinder.', '#dc2626'];
-      if (S.fill > 0) return ['✋', `Valve closed. The cylinder is only <b>${Math.round(S.fill * 100)}% full</b>. Press and hold the button again to keep filling! Feel it? Squeezing gas makes the cylinder <b>warm</b>.`, '#f59e0b'];
-      return ['⛽', 'All good! The cylinder is hooked up to the filling pipe. <b>Press and hold</b> the red button (or the space bar) to fill it.', '#dc2626'];
-    case 'full': return ['🎉', '<b>FULL!</b> At about <b>150 bar</b> the oxygen is squeezed about 150 times tighter than air. A cylinder about as tall as you holds <b>6,800 litres</b>: more than <b>30 bathtubs</b>!', '#22c55e'];
-    case 'leak': return ['🫧', 'Leak test: brush <b>soapy water</b> on the valve. A leak would blow <b>bubbles that grow</b>. None grow, so no leak! Then a <b>plastic seal</b> goes on top.', '#0ea5e9'];
-    case 'sealed': return ['✅', 'Sealed! The seal shows nobody has opened it. A <b>white top</b> is the colour code for <b>oxygen</b> in lots of countries, so nobody mixes it up with a different gas.', '#22c55e'];
-    case 'deliver': return ['🚚', 'A truck takes the full cylinders to the hospital, strapped in tight so they can\'t roll or fall.', '#22c55e'];
+    case 'prep': return 'Checking each one before filling.';
+    case 'prepped': return S.fill > 0 ? '1 cup of liquid oxygen makes about 850 cups of oxygen gas!' : 'It passed every check.';
+    case 'full': return `About ${LITRES.toLocaleString('en')} litres of oxygen, squeezed into this cylinder.`;
+    case 'leak': return lk < .66 ? 'Soapy water on the valve: no bubbles growing means no leak.' : 'A plastic seal goes on the valve.';
   }
-  return ['🏥', 'The <b>regulator</b> lets the gas out gently, the <b>flowmeter</b> ball shows how much is flowing, and the <b>bubble bottle</b> adds a little water. Try <b>+</b> and <b>−</b>!', '#22c55e'];
+  return 'Sealed, labelled and ready to go.';
 }
+const BTN = { air: 'Suck in the air', clean: 'Cleaning…', cleaned: 'Make it super cold', cool: 'Cooling… colder…', liquid: 'Warm it a tiny bit', separate: 'Boiling off the nitrogen…', separated: 'Pour it into the tank', store: 'Pouring…', stored: 'Check an empty cylinder', prep: 'Checking…', prepped: 'Press and hold to fill', full: 'Leak test and seal', leak: 'Testing…', sealed: 'Off to the hospital', deliver: 'Driving…', hospital: 'Do it again' };
+const TINT = { liquid: '#c2570a', prepped: '#c5372c', sealed: '#16834f' };
+const rows = [...$('steps').children], checks = [...$('checks').children], main = $('main');
+function panel() {
+  const T = airTemp(), p = pressure(), i = idx(S.phase), cur = i < 2 ? 0 : i < 4 ? 1 : i < 6 ? 2 : i < 8 ? 3 : i < 10 ? 4 : i < 11 ? 5 : i < 13 ? 6 : i < 15 ? 7 : 8;
+  rows.forEach((r, k) => { const c = k < cur ? 'done' : k === cur ? 'now' : ''; if (r.className !== c) r.className = c; });
+  put('main', 'textContent', filling() ? 'Filling… keep holding!' : BTN[S.phase]); main.classList.toggle('wait', !!ANIM[S.phase]); main.setAttribute('aria-disabled', !!ANIM[S.phase]); main.classList.toggle('down', filling()); main.style.setProperty('--accent', TINT[S.phase] || '#2867d6');
+  put('status', 'textContent', status()); put('cap', 'textContent', caption()); say(...words());
+  put('iAir', 'hidden', !at('air', 'stored')); put('iCyl', 'hidden', !at('prep', 'deliver')); put('iBed', 'hidden', S.phase !== 'hospital');
+  const nN = air.filter(q => q.kind === 'N' && !q.gone && !q.leaving).length, nD = air.filter(q => (q.kind === 'dust' || q.kind === 'water') && !q.gone && !q.leaving).length, fr = 8 / (8 + nN);
+  put('cN', 'textContent', String(nN)); put('cD', 'textContent', String(nD)); $('mix').style.width = fr * 100 + '%'; put('pct', 'innerHTML', `Oxygen: <b>${nN ? Math.round(fr * 100) : 'more than 99'} out of 100</b>`);
+  checks.forEach((c, k) => c.classList.toggle('ok', prog('prep') > (k + 1) / 3.6)); put('fact', 'textContent', fact());
+  const hours = Math.round(LITRES / S.flow / 60), days = Math.floor(hours / 24), l = S.flow > 1 ? 'litres' : 'litre';
+  put('flow', 'textContent', `${S.flow} ${l} a minute`); put('lasts', 'innerHTML', `This cylinder holds about ${LITRES.toLocaleString('en')} litres, so it lasts about <b>${hours} hours</b>${days >= 1 ? ` (over ${days > 1 ? days + ' days' : 'a day'})` : ''}.`);
+  put('temp', 'textContent', `${Math.round(T)} °C`.replace('-', '−')); $('tBar').style.width = (T < -180 ? (T + 200) / 20 * 60 : 60 + (T + 180) / 225 * 40) + '%';
+  put('pres', 'textContent', `${p < 10 ? p.toFixed(1) : Math.round(p)} bar`); $('pBar').style.width = Math.max(1, p / 2) + '%';
+  put('presWhy', 'textContent', p < .5 ? 'empty: nothing pushes' : p < 1.6 ? 'same as the air outside' : `${Math.round(p)}× tighter than air`);
+}
+function draw(dt) { if (V.ok) { drawFactory(); V.render(dt); } if (Z.ok) { drawZoom(); Z.render(dt); } panel(); }
 
-// =====================================================================
-// input
-// =====================================================================
+/* ================= CONTROLS ================= */
+const LOOK = { far: [-.62, .3], near: [.2, .13] };      // the whole line is seen from its start, each machine from the front
+const setWide = toggle('tWide', v => { if (S.wide !== v) [V.cam.az, V.cam.el] = v ? LOOK.far : LOOK.near; S.wide = v; V.cam.zoom = 1; });
 function mainAction() {
-  const p = S.phase;
-  if (p === 'air') { S.phase = 'clean'; S.t = 0; }
-  else if (p === 'cleaned') { S.phase = 'cool'; S.t = 0; }
-  else if (p === 'liquid') { S.phase = 'separate'; S.t = 0; }
-  else if (p === 'separated') { S.phase = 'store'; S.t = 0; }
-  else if (p === 'stored') { S.phase = 'prep'; S.t = 0; }
-  else if (p === 'full') { S.phase = 'leak'; S.t = 0; }
-  else if (p === 'sealed') { S.phase = 'deliver'; S.t = 0; }
-  else if (p === 'hospital') reset();
+  if (S.phase === 'hospital') return reset();
+  if (!PRESS[S.phase]) return;
+  S.phase = PRESS[S.phase]; S.t = 0; setWide(false);
 }
-function reset() {
-  const slow = S.slow; Object.assign(S, fresh(), { slow });
-  buildAir();
-  cylMols.forEach(m => m.born = -1);
-  hBubbles.forEach(b => b.y = -1);
-}
-function toggleSlow() {
-  S.slow = !S.slow;
-  $('slowRect').setAttribute('fill', S.slow ? '#fde68a' : '#e2e8f0');
-  $('slowText').textContent = S.slow ? '🐢 slow-mo ON' : '🐢 slow-mo';
-}
+function reset() { Object.assign(S, fresh()); buildBits(); setWide(true); }
+const holdFill = () => { S.holding = true; if (S.wide) setWide(false); }, letGo = () => { S.holding = false; };
 const setFlow = d => { S.flow = clamp(S.flow + d, 1, 10); };
-
-// the main button: click for most steps, press and hold to fill
-const mb = $('mainBtn');
-let downPhase = null;
-// pinch-zoom works everywhere except on the control a finger is dragging
-document.addEventListener('touchmove', e => {
-  if (e.touches.length === 1 && e.target.closest && e.target.closest('#mainBtn')) e.preventDefault();
-}, { passive: false });
-mb.addEventListener('pointerdown', e => {
-  downPhase = S.phase;
-  if (S.phase === 'prepped') { S.holding = true; mb.setPointerCapture(e.pointerId); e.preventDefault(); }
-});
-const letGo = () => { S.holding = false; };
-mb.addEventListener('pointerup', letGo);
-mb.addEventListener('pointercancel', letGo);
-mb.addEventListener('lostpointercapture', letGo);
-mb.addEventListener('click', () => { if (downPhase !== 'prepped') mainAction(); downPhase = null; });
-mb.addEventListener('contextmenu', e => e.preventDefault());
-
-$('slowBtn').addEventListener('click', toggleSlow);
-$('resetBtn').addEventListener('click', reset);
-btnMinus.addEventListener('click', () => setFlow(-1));
-btnPlus.addEventListener('click', () => setFlow(1));
+let downPhase = null;                                    // the same button is a click for most steps and a hold for filling
+main.addEventListener('pointerdown', e => { downPhase = S.phase; if (S.phase === 'prepped') { main.setPointerCapture(e.pointerId); holdFill(); e.preventDefault(); } });
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) main.addEventListener(n, letGo);
+main.addEventListener('click', () => { if (downPhase !== 'prepped') mainAction(); downPhase = null; });
+main.addEventListener('contextmenu', e => e.preventDefault());
+toggle('tNames', v => { V.names = v; }); const setSlow = toggle('tSlow', v => { S.slow = v; });
+$('reset').addEventListener('click', reset); $('less').addEventListener('click', () => setFlow(-1)); $('more').addEventListener('click', () => setFlow(1));
+for (const b of document.querySelectorAll('button')) if (b !== main) b.addEventListener('click', e => { if (e.detail) b.blur(); });   // after a tap, the space bar goes back to the main button
 addEventListener('keydown', e => {
-  const k = e.key.toLowerCase();
-  if (k === ' ' || k === 'enter') {
-    e.preventDefault();
-    if (e.repeat) return;
-    if (S.phase === 'prepped') S.holding = true; else mainAction();
-  }
-  else if (k === 's') toggleSlow();
-  else if (k === 'r') reset();
-  else if (k === '+' || k === '=' || k === 'arrowup') setFlow(1);
-  else if (k === '-' || k === 'arrowdown') setFlow(-1);
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase(), other = e.target.closest && e.target.closest('button, a');
+  if (k === ' ' || k === 'enter') { if (other && other !== main) return; e.preventDefault(); if (e.repeat) return; if (S.phase === 'prepped') holdFill(); else mainAction(); }
+  else if (k === 's') setSlow(); else if (k === 'r') reset();
+  else if (k === '+' || k === '=' || k === 'arrowup') { setFlow(1); if (S.phase === 'hospital' && k === 'arrowup') e.preventDefault(); }
+  else if (k === '-' || k === 'arrowdown') { setFlow(-1); if (S.phase === 'hospital' && k === 'arrowdown') e.preventDefault(); }
 });
-addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') S.holding = false; });
+addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { letGo(); if (e.target === main) e.preventDefault(); } });
 addEventListener('blur', letGo);
 
-buildAir();
-window.__step = sec => { for (let t = 0; t < sec; t += 1 / 60) step(1 / 60); render(); };
-
-let last = performance.now();
-function frame(now) {
-  let dt = clamp((now - last) / 1000, 0, 0.05); last = now;
-  if (S.slow) dt *= 0.35;
-  step(dt);
-  render();
-  requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
+buildBits();
+Kit.loop(step, draw, () => S.slow ? .35 : 1);
 </script>
 </body>
 </html>

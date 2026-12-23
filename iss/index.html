@@ -4,665 +4,750 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How Fast Is the Space Station?</title>
-<meta name="description" content="Race the International Space Station against a car, a plane and a cheetah, watch it circle the Earth, and find out why it has to fly so fast.">
+<meta name="description" content="Race the International Space Station against a car, a plane and a cheetah over a 3D Earth, watch it circle the planet, and find out why it has to fly so fast.">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-  html, body { margin: 0; height: 100%; background: #fdf6e3; overflow: hidden; }
-  body { font-family: "Chalkboard SE", "Comic Sans MS", "Comic Neue", system-ui, sans-serif; }
-  svg { display: block; width: 100vw; height: 100vh; touch-action: manipulation; }
-  #knob { touch-action: none; }
-  text { user-select: none; -webkit-user-select: none; }
-  .btn { cursor: pointer; outline: none; }
-  .btn:hover > rect { filter: brightness(1.07); }
-  .btn:active > rect { filter: brightness(0.93); }
-  .btn:focus-visible > rect { stroke: #facc15; stroke-width: 4; }
-  #knob { cursor: grab; }
-  #knob:active { cursor: grabbing; }
-  .msg {
-    box-sizing: border-box; height: 100%; display: flex; align-items: center; gap: 18px;
-    padding: 0 24px; background: #fff; border: 5px solid #a5b4fc; border-radius: 20px;
-    font-size: 22px; line-height: 1.25; color: #1e293b;
-  }
-  .msg .emo { font-size: 42px; flex-shrink: 0; }
+  /* Space is dark here, so the stage flips to light text. Every racer keeps one colour on the globe and in the panel. */
+  :root { --accent: #5b3fd6; --iss: #5b3fd6; --day: #ffd45e; --night: #8ea2f5; --ball: #ef7a1a; }
+  .stage { background: radial-gradient(ellipse 85% 80% at 50% 45%, #17224a, #050918); border-color: #101a3c; }
+  .stage .key { color: #e6ebf8; } .stage .hint { color: #dbe3f7; background: rgba(8,14,36,.6); padding: 2px 10px; border-radius: 8px; right: 10px; top: 10px; }
+  .place { pointer-events: none; font-size: 14px; font-weight: 600; padding: 3px 10px; border-radius: 8px; background: rgba(8,14,36,.82); color: #fff; border: 1.5px solid var(--c, #7f8fc4); }
+  .tick { pointer-events: none; font-size: 13px; font-weight: 600; color: #dfe6fb; }
+  .sunpop { pointer-events: none; font-size: 19px; font-weight: 700; color: #ffe08a; text-shadow: 0 0 10px #050918, 0 0 4px #050918; }
+  .note { position: absolute; left: 10px; bottom: 8px; max-width: calc(100% - 20px); margin: 0; padding: 2px 10px; border-radius: 8px; background: rgba(8,14,36,.6); font-size: 13px; color: #dbe3f7; pointer-events: none; }
+
+  .seg.modes button { flex: 1 1 auto; min-height: 44px; font-size: 14px; padding: 4px 6px; }
+  .panel { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .row { gap: 8px; } .flat { padding: 4px 8px; } .flat small { display: block; font-size: 13px; font-weight: 500; opacity: .8; }
+  .lanes { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; flex: 1 1 auto; max-height: 380px; }
+  .lanes li { display: grid; grid-template-columns: 122px 1fr 94px; gap: 8px; align-items: center; min-height: 31px; font-size: 13px; line-height: 1.15; }
+  .lanes b { display: block; font-weight: 600; } .lanes .v { color: var(--muted); }
+  .track { position: relative; height: 8px; border-radius: 4px; background: #e3eaf0; }
+  .track i { position: absolute; inset: 0; border-radius: 4px; background: var(--c); transform-origin: left; transform: scaleX(0); }
+  .track u { position: absolute; top: -3px; left: 0; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--c); border: 2px solid #fff; box-shadow: 0 1px 3px rgba(22,40,59,.4); }
+  .lanes .t { font-weight: 600; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+  .clock { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 700; font-size: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; } .clock span { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .sub { font-size: 14px; color: var(--muted); line-height: 1.4; margin-top: 6px; } .sub b { color: var(--ink); font-weight: 600; }
+  .miles { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; flex: 1 1 auto; max-height: 330px; font-size: 13.5px; }
+  .miles li { position: relative; overflow: hidden; display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 3px 9px; border-radius: 7px; background: var(--soft); }
+  .miles i { position: absolute; inset: 0; background: #d9d1fb; transform-origin: left; transform: scaleX(0); }
+  .miles span { position: relative; } .miles span:last-child { font-weight: 600; white-space: nowrap; }
+  .miles li.done { font-weight: 600; } .miles li.done span:first-child::before { content: "✓ "; color: var(--green); }
+  .stats.three { grid-template-columns: 1.25fr 1fr 1fr; gap: 10px; } .stats.three dd { font-size: 20px; white-space: nowrap; }
+  .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; margin-top: 6px; font-size: 16px; line-height: 1.35; }
+  .facts li { padding-left: 14px; border-left: 4px solid var(--accent); }
+  #pThrow { --accent: var(--ball); } #pThrow .cta { background: #c95a06; }
+  #vel { --track: linear-gradient(90deg, var(--ball) var(--fill), transparent var(--fill)), linear-gradient(90deg, #dde5ec 94.4%, #46b67c 94.4%); }
+  .result { min-height: 46px; display: flex; align-items: center; font-weight: 600; font-size: 17px; line-height: 1.3; }
+  @media (min-width: 901px) and (max-height: 760px) { .body { gap: 8px; } .panel { gap: 8px; } .lanes li { min-height: 27px; } .miles { gap: 2px; } .miles li { padding: 1px 9px; } .big { font-size: 34px; } .sub { margin-top: 2px; } .row.r44 .flat { min-height: 44px; } }
+  @media (max-width: 1100px) and (min-width: 901px) { .lanes li { grid-template-columns: 118px 1fr 94px; gap: 8px; } }
+  .nogl { color: #dfe8f5; }
+  @media (max-width: 900px) { .note { font-size: 12.5px; } }
+  @media (max-width: 520px) { .place { font-size: 13px; padding: 2px 8px; } }
 </style>
 </head>
 <body>
-<svg id="svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-label="Interactive page showing how fast the International Space Station flies">
-  <defs>
-    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#f8fafc"/>
-    </linearGradient>
-    <linearGradient id="swGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ede9fe"/><stop offset="1" stop-color="#f8fafc"/>
-    </linearGradient>
-    <linearGradient id="spaceGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0b1026"/><stop offset="1" stop-color="#1e1b4b"/>
-    </linearGradient>
-    <radialGradient id="oceanGrad" cx="38%" cy="40%" r="70%">
-      <stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#1d4ed8"/>
-    </radialGradient>
-    <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#fef9c3"/><stop offset="0.35" stop-color="#fde047"/>
-      <stop offset="1" stop-color="#fde047" stop-opacity="0"/>
-    </radialGradient>
-    <clipPath id="spaceClip"><rect x="1050" y="70" width="520" height="730" rx="22"/></clipPath>
-    <clipPath id="earthClip"><circle cx="1310" cy="320" r="120"/></clipPath>
+<header>
+  <a href="../" aria-label="Back to all machines"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>How fast is the Space Station?</h1>
+  <div class="tools">
+    <button id="tNames" aria-pressed="false">Part names</button>
+    <button id="tClose" aria-pressed="false">Look closer</button>
+  </div>
+</header>
 
-    <!-- The International Space Station: a long truss with big blue solar wings -->
-    <symbol id="issSym" viewBox="-50 -32 100 64" overflow="visible">
-      <g fill="#2563eb" stroke="#1e3a8a" stroke-width="1.2">
-        <rect x="-46" y="-30" width="12" height="26"/><rect x="-46" y="4" width="12" height="26"/>
-        <rect x="-30" y="-30" width="12" height="26"/><rect x="-30" y="4" width="12" height="26"/>
-        <rect x="18" y="-30" width="12" height="26"/><rect x="18" y="4" width="12" height="26"/>
-        <rect x="34" y="-30" width="12" height="26"/><rect x="34" y="4" width="12" height="26"/>
-      </g>
-      <path d="M-46 -17H-34M-30 -17H-18M18 -17H30M34 -17H46M-46 17H-34M-30 17H-18M18 17H30M34 17H46" stroke="#93c5fd" stroke-width="1"/>
-      <rect x="-49" y="-3" width="98" height="6" rx="1.5" fill="#cbd5e1" stroke="#475569" stroke-width="1.2"/>
-      <rect x="-15" y="-6" width="30" height="12" rx="4" fill="#e2e8f0" stroke="#475569" stroke-width="1.2"/>
-      <rect x="-6" y="-16" width="12" height="32" rx="4" fill="#f8fafc" stroke="#475569" stroke-width="1.2"/>
-      <rect x="-12" y="8" width="5" height="12" fill="#fff" stroke="#94a3b8" stroke-width="1"/>
-      <rect x="7" y="-20" width="5" height="12" fill="#fff" stroke="#94a3b8" stroke-width="1"/>
-    </symbol>
-  </defs>
+<div class="left">
+  <div class="stage">
+    <div class="view" id="view"><p class="hint">Drag to look around</p><p class="note" id="note"></p></div>
+    <ul class="key" id="key"></ul>
+  </div>
+  <div class="say" aria-live="polite"><h2 id="sayH"></h2><p id="sayP"></p></div>
+</div>
 
-  <!-- ================= HEADER ================= -->
-  <a href="../" aria-label="Back to all machines">
-    <g class="btn">
-      <rect x="30" y="15" width="158" height="38" rx="19" fill="#fff" stroke="#94a3b8" stroke-width="2.5"/>
-      <text x="109" y="40" text-anchor="middle" font-size="17" font-weight="bold" fill="#334155">← All machines</text>
-    </g>
-  </a>
-  <text x="800" y="46" text-anchor="middle" font-size="34" font-weight="bold" fill="#1e293b">How FAST is the Space Station? 🚀</text>
+<aside>
+  <div class="body">
+    <div class="seg modes" id="modes">
+      <button data-mode="race">Race</button><button data-mode="watch">Stopwatch</button><button data-mode="orbit">Orbit</button><button data-mode="throw">Why so fast?</button>
+    </div>
 
-  <!-- ================= RACE PANEL ================= -->
-  <rect x="30" y="70" width="1000" height="410" rx="22" fill="url(#skyGrad)" stroke="#bae6fd" stroke-width="3"/>
-  <text x="50" y="106" font-size="24" font-weight="bold" fill="#0c4a6e">🏁 The Great Race</text>
-  <g id="routeBtns"></g>
-  <g id="lanes"></g>
-  <g id="raceBar"></g>
+    <div class="panel" id="pRace">
+      <div class="row r44" id="routes"></div>
+      <ul class="lanes" id="lanes"></ul>
+      <div class="clock"><b id="raceClock"></b><span id="raceRate"></span></div>
+      <button class="cta" id="raceGo">Start race</button>
+    </div>
 
-  <!-- ================= STOPWATCH PANEL ================= -->
-  <rect x="30" y="495" width="1000" height="305" rx="22" fill="url(#swGrad)" stroke="#c4b5fd" stroke-width="3"/>
-  <text x="50" y="533" font-size="24" font-weight="bold" fill="#4c1d95">⏱️ How far does it go in…?</text>
-  <text id="swDist" x="50" y="600" font-size="60" font-weight="bold" fill="#6d28d9">0 m</text>
-  <text id="swTime" x="54" y="634" font-size="21" font-weight="bold" fill="#334155">in 0 seconds</text>
-  <text id="swCmp" x="54" y="664" font-size="16" font-weight="bold" fill="#64748b">Press a button to start the clock</text>
-  <text id="swCar" x="54" y="688" font-size="16" font-weight="bold" fill="#64748b"></text>
-  <g id="swBtns"></g>
-  <g id="milestones"></g>
+    <div class="panel" id="pWatch" hidden>
+      <div><div class="big" id="swDist">0 m</div><div class="sub"><b id="swTime"></b><br><span id="swCmp"></span><br><span id="swCar"></span></div></div>
+      <div class="row three r44"><button class="flat" id="blink">One blink</button><button class="flat" id="second">One second</button><button class="flat" id="minute">One minute</button></div>
+      <div class="row r44"><button class="flat pick" id="swGo" aria-pressed="true">Start stopwatch</button><button class="flat" id="swReset">Reset</button></div>
+      <ul class="miles" id="miles"></ul>
+    </div>
 
-  <!-- ================= SPACE PANEL ================= -->
-  <rect x="1050" y="70" width="520" height="730" rx="22" fill="url(#spaceGrad)"/>
-  <g clip-path="url(#spaceClip)">
-    <g id="stars"></g>
+    <div class="panel" id="pOrbit" hidden>
+      <div><h3>How fast should time go?</h3><div class="seg" id="speeds"></div></div>
+      <dl class="stats three"><div><dt>Time on Earth</dt><dd id="oTime">0 min</dd></div><div><dt>Laps</dt><dd id="oLaps">0</dd></div><div><dt>Sunrises</dt><dd id="oSun">0</dd></div></dl>
+      <ul class="facts">
+        <li>27,600 km/h: about 7.7 km every second</li>
+        <li>Once around the Earth every 92 minutes</li>
+        <li>That’s one lap in about one football match</li>
+        <li>16 sunrises and 16 sunsets every day</li>
+        <li>Only 400 km up: like driving from Lahore to Islamabad, but straight up</li>
+      </ul>
+    </div>
 
-    <!-- ---------- ORBIT VIEW ---------- -->
-    <g id="orbitG">
-      <circle cx="1040" cy="320" r="120" fill="url(#sunGlow)" opacity="0.9"/>
-      <text x="1066" y="150" font-size="15" font-weight="bold" fill="#fde68a">☀️ Sunlight →</text>
-      <circle cx="1310" cy="320" r="124" fill="none" stroke="#7dd3fc" stroke-width="5" opacity="0.35"/>
-      <circle cx="1310" cy="320" r="120" fill="url(#oceanGrad)"/>
-      <g clip-path="url(#earthClip)">
-        <g id="continents"></g>
-        <path d="M1310 200 A120 120 0 0 1 1310 440 Z" fill="#020617" opacity="0.62"/>
-      </g>
-      <circle cx="1310" cy="320" r="142" fill="none" stroke="#a5b4fc" stroke-width="2" stroke-dasharray="4 7" opacity="0.6"/>
-      <path id="issTrail" fill="none" stroke="#fde68a" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
-      <g id="issOrbG">
-        <circle r="20" fill="#fde68a" opacity="0.18"/>
-        <use href="#issSym" x="-26" y="-17" width="52" height="34"/>
-      </g>
-      <text id="sunPop" x="1310" y="160" text-anchor="middle" font-size="17" font-weight="bold" fill="#fde68a" opacity="0"></text>
-      <text x="1196" y="496" text-anchor="middle" font-size="15" font-weight="bold" fill="#fde68a">☀️ day side</text>
-      <text x="1424" y="496" text-anchor="middle" font-size="15" font-weight="bold" fill="#a5b4fc">🌙 night side</text>
-      <text x="1310" y="526" text-anchor="middle" font-size="13" fill="#94a3b8">Seen from above the North Pole.</text>
-      <text x="1310" y="543" text-anchor="middle" font-size="13" fill="#94a3b8">The orbit is drawn higher so you can see it.</text>
-    </g>
-    <g id="orbitCtl"></g>
+    <div class="panel" id="pThrow" hidden>
+      <div>
+        <label class="label" for="vel">How fast do we throw?</label>
+        <div class="big"><b id="vKms"></b> <small id="vKmh"></small></div>
+        <input class="slide" id="vel" type="range" min="0" max="8" step="0.01" value="3">
+        <div class="ends"><span>just drop it</span><span>fast enough to orbit</span></div>
+      </div>
+      <div class="row three r44" id="presets"></div>
+      <button class="cta" id="throwGo">Throw!</button>
+      <div class="result" id="result" aria-live="polite">Pick a speed and throw the ball.</div>
+    </div>
+  </div>
+</aside>
 
-    <!-- ---------- WHY SO FAST? (THROW) VIEW ---------- -->
-    <g id="throwG" display="none">
-      <circle cx="1310" cy="320" r="119" fill="none" stroke="#7dd3fc" stroke-width="5" opacity="0.35"/>
-      <circle cx="1310" cy="320" r="115" fill="url(#oceanGrad)"/>
-      <g fill="#22c55e" opacity="0.9">
-        <ellipse cx="1262" cy="292" rx="36" ry="20" transform="rotate(-30 1262 292)"/>
-        <ellipse cx="1350" cy="268" rx="42" ry="18" transform="rotate(20 1350 268)"/>
-        <ellipse cx="1372" cy="350" rx="26" ry="32"/>
-        <ellipse cx="1290" cy="388" rx="28" ry="18" transform="rotate(-15 1290 388)"/>
-      </g>
-      <rect x="1306" y="155" width="8" height="52" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>
-      <rect x="1296" y="150" width="28" height="7" rx="2" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
-      <text x="1310" y="146" text-anchor="middle" font-size="18">🧒</text>
-      <text x="1322" y="226" font-size="13" font-weight="bold" fill="#e2e8f0">pretend tower,</text>
-      <text x="1322" y="241" font-size="13" font-weight="bold" fill="#e2e8f0">400 km tall!</text>
-      <g id="ghosts"></g>
-      <polyline id="ballPath" fill="none" stroke="#fb923c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      <text id="boom" font-size="26" text-anchor="middle" display="none">💥</text>
-      <circle id="ball" cx="1310" cy="155" r="7" fill="#f97316" stroke="#fff7ed" stroke-width="2"/>
-      <text x="1310" y="562" text-anchor="middle" font-size="13" fill="#94a3b8">Real gravity and real speeds. Heights are stretched so you can see them.</text>
-    </g>
-    <g id="throwCtl" display="none"></g>
-  </g>
-  <g id="tabs"></g>
-
-  <!-- ================= BOTTOM EXPLANATION BANNER ================= -->
-  <foreignObject x="30" y="812" width="1540" height="80">
-    <div class="msg" id="msg"><span class="emo" id="msgEmo"></span><span id="msgText"></span></div>
-  </foreignObject>
-</svg>
-
+<script src="../shared/three.min.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
-const NS = 'http://www.w3.org/2000/svg';
-const $ = id => document.getElementById(id);
-function el(tag, attrs, parent) {
-  const e = document.createElementNS(NS, tag);
-  for (const k in attrs) e.setAttribute(k, attrs[k]);
-  if (parent) parent.appendChild(e);
-  return e;
-}
-function txt(attrs, text, parent) {
-  const t = el('text', { 'font-size': 15, 'font-weight': 'bold', fill: '#334155', ...attrs }, parent);
-  t.textContent = text;
-  return t;
-}
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+'use strict';
+const { $, clamp, lerp, ease, wrap, TAU, put, say, toggle, slider, box, roundBox, cyl, lathe, metal, matte, glow, mesh, group } = Kit;
+const vec = (x, y, z) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180;
 const fmtInt = n => Math.round(n).toLocaleString('en-US');
-
-function say(emo, html) { $('msgEmo').textContent = emo; $('msgText').innerHTML = html; }
-
-// A rounded button made of a rect and a label. Works with mouse, touch and keyboard.
-function makeBtn(parent, o, onClick) {
-  const fs = o.fs || 16;
-  const g = el('g', { class: 'btn', role: 'button', tabindex: 0, transform: `translate(${o.x} ${o.y})` }, parent);
-  const r = el('rect', { width: o.w, height: o.h, rx: o.rx ?? o.h / 2, fill: o.fill || '#fff', stroke: o.stroke || '#94a3b8', 'stroke-width': 2.5 }, g);
-  const t = txt({ x: o.w / 2, y: o.h / 2 + fs * 0.36, 'text-anchor': 'middle', 'font-size': fs, fill: o.color || '#334155' }, o.label, g);
-  g.addEventListener('click', onClick);
-  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } });
-  g.setLabel = s => { t.textContent = s; };
-  g.setLook = (fill, stroke, color) => { r.setAttribute('fill', fill); r.setAttribute('stroke', stroke); t.setAttribute('fill', color); };
-  return g;
-}
-
-// "49 sec", "2 min 37 sec", "3 hr 8 min", "10 days"
-function fmtDur(s) {
+const fmtDur = s => {   // "49 sec", "2 min 37 sec", "3 hr 8 min", "10 days"
   if (s < 60) return `${Math.max(1, Math.round(s))} sec`;
   if (s < 3600) { const n = Math.round(s), m = Math.floor(n / 60), r = n % 60; return r ? `${m} min ${r} sec` : `${m} min`; }
   if (s < 86400) { const n = Math.round(s / 60), h = Math.floor(n / 60), m = n % 60; return m ? `${h} hr ${m} min` : `${h} hr`; }
   const n = Math.round(s / 3600), d = Math.floor(n / 24), h = n % 24;
   return `${d} day${d === 1 ? '' : 's'}` + (h ? ` ${h} hr` : '');
-}
+};
+const fmtKm = d => d < 1 ? `${fmtInt(d * 1000)} m` : d < 100 ? `${d.toFixed(1)} km` : `${fmtInt(d)} km`;
+const fmtShortT = s => s < 1 ? `${s.toFixed(2)} s` : s < 10 ? `${s.toFixed(1)} s` : s < 60 ? `${Math.round(s)} s` : fmtDur(s);
 
-// =========================================================================
-// REAL NUMBERS
-// =========================================================================
-const ISS_KMS = 7.66;            // km every second
-const ISS_KMH = 27600;           // km every hour
-const ORBIT_S = 92.4 * 60;       // one lap around the Earth, in seconds
-const DAY_S = 86164;             // one turn of the Earth (sidereal day)
+/* ================= REAL NUMBERS ================= */
+const ISS_KMS = 7.66, ISS_KMH = 27600;      // km every second, km every hour
+const ORBIT_S = 92.4 * 60, DAY_S = 86164;   // one lap of the station, one turn of the Earth, in seconds
+const GM = 398600.4, RE = 6371, R0 = RE + 400, ORBIT_V = Math.sqrt(GM / R0), V_MAX = 8;
+const TILT = 51.6 * RAD;                    // the station's orbit leans this much from the equator
 
-// =========================================================================
-// 1. THE GREAT RACE
-// =========================================================================
 const RACERS = [
-  { id: 'iss',     emo: null, name: 'Space Station',   kmh: ISS_KMH, color: '#7c3aed' },
-  { id: 'jet',     emo: '🛩️', name: 'Fighter jet',     kmh: 2200,    color: '#475569' },
-  { id: 'plane',   emo: '✈️', name: 'Airplane',        kmh: 900,     color: '#2563eb' },
-  { id: 'train',   emo: '🚄', name: 'Bullet train',    kmh: 300,     color: '#0891b2' },
-  { id: 'car',     emo: '🚗', name: 'Car on motorway', kmh: 120,     color: '#dc2626' },
-  { id: 'cheetah', emo: '🐆', name: 'Cheetah',         kmh: 110,     color: '#d97706' },
-  { id: 'bike',    emo: '🚲', name: 'Bicycle',         kmh: 20,      color: '#0d9488' },
-  { id: 'walk',    emo: '🚶', name: 'Walking',         kmh: 5,       color: '#64748b' },
+  { id: 'iss', name: 'Space Station', kmh: ISS_KMH, color: '#8f74ff', panel: '#5b3fd6' },
+  { id: 'jet', name: 'Fighter jet', kmh: 2200, color: '#c3ccd8', panel: '#5d6b7c' },
+  { id: 'plane', name: 'Airplane', kmh: 900, color: '#4f93ff', panel: '#2867d6' },
+  { id: 'train', name: 'Bullet train', kmh: 300, color: '#2fd0d6', panel: '#0f8a96' },
+  { id: 'car', name: 'Car on motorway', kmh: 120, color: '#ff5a4d', panel: '#c5372c' },
+  { id: 'cheetah', name: 'Cheetah', kmh: 110, color: '#ffb13b', panel: '#b86e00' },
+  { id: 'bike', name: 'Bicycle', kmh: 20, color: '#58d58b', panel: '#16834f' },
+  { id: 'walk', name: 'Walking', kmh: 5, color: '#ff8fd0', panel: '#b8327f' },
 ];
+const PLACES = { Lahore: [31.55, 74.35], Islamabad: [33.69, 73.05], Karachi: [24.86, 67.01], London: [51.51, -.13] };
+// half = half the height of the picture; gap = space between lanes, as a share of that height
 const ROUTES = [
-  { id: 'isb',   label: 'Lahore → Islamabad', from: 'Lahore', to: 'Islamabad', km: 375 },
-  { id: 'khi',   label: 'Lahore → Karachi',   from: 'Lahore', to: 'Karachi',   km: 1200 },
-  { id: 'lon',   label: 'Lahore → London',    from: 'Lahore', to: 'London',    km: 6300 },
-  { id: 'earth', label: 'Around the Earth',   from: 'Start',  to: 'All the way round', km: 40075 },
+  { id: 'isb', btn: 'Islamabad', from: 'Lahore', to: 'Islamabad', km: 375, half: .062, gap: .075 },
+  { id: 'khi', btn: 'Karachi', from: 'Lahore', to: 'Karachi', km: 1200, half: .22, gap: .07 },
+  { id: 'lon', btn: 'London', from: 'Lahore', to: 'London', km: 6300, half: 1.12, gap: .05 },
+  { id: 'earth', btn: 'Around the Earth', from: 'Start', to: 'All the way round', km: 40075, half: 2.3, gap: .03 },
 ];
-const TRACK_X0 = 250, TRACK_X1 = 880, LANE_Y0 = 134, LANE_H = 35;
-const ISS_SHOW_S = 4;            // the ISS always takes about 4 real seconds on screen
+const MILES = [
+  { km: .15, name: 'Across a cricket ground' }, { km: .83, name: 'Burj Khalifa, lying down' }, { km: 8.85, name: 'Mount Everest, lying down' },
+  { km: 30, name: 'Right across Lahore' }, { km: 375, name: 'Lahore to Islamabad' }, { km: 1200, name: 'Lahore to Karachi' },
+  { km: 6300, name: 'Lahore to London' }, { km: 12742, name: 'Straight through the Earth' }, { km: 40075, name: 'Around the whole Earth' },
+];
 
+/* ================= PLACES ON THE GLOBE ================= */
+const R = 2;                                 // the globe's radius in the scene. North is up, longitude 0 faces +z
+const dirOf = ([lat, lon]) => vec(Math.cos(lat * RAD) * Math.sin(lon * RAD), Math.sin(lat * RAD), Math.cos(lat * RAD) * Math.cos(lon * RAD));
+const latLon = v => [Math.asin(clamp(v.y / v.length(), -1, 1)) / RAD, Math.atan2(v.x, v.z) / RAD];
+function greatCircle(a, b, bearing) {        // the shortest path over the round Earth: at(angle) and side (points to its left)
+  const A = dirOf(a), side = b ? new THREE.Vector3().crossVectors(A, dirOf(b)).normalize() : null, T = vec(0, 0, 0);
+  if (b) T.crossVectors(side, A);
+  else { const east = vec(0, 1, 0).cross(A).normalize(), north = A.clone().cross(east); T.copy(north).multiplyScalar(Math.cos(bearing)).addScaledVector(east, Math.sin(bearing)); }
+  const N = side || A.clone().cross(T).normalize(), span = b ? A.angleTo(dirOf(b)) : TAU;
+  return { span, side: N, at: t => A.clone().multiplyScalar(Math.cos(t)).addScaledVector(T, Math.sin(t)), fwd: t => T.clone().multiplyScalar(Math.cos(t)).addScaledVector(A, -Math.sin(t)) };
+}
+for (const r of ROUTES) r.gc = r.id === 'earth' ? greatCircle(PLACES.Lahore, null, Math.asin(Math.cos(TILT) / Math.cos(31.55 * RAD))) : greatCircle(PLACES[r.from], PLACES[r.to]);
+const WATCH = ROUTES[2].gc;                  // the stopwatch flight sets off from Lahore towards London and keeps going
+
+/* ================= STATE ================= */
+const S = { mode: '', names: false, close: false };
 const RS = { route: ROUTES[0], phase: 'idle', t: 0, base: 1, rate: 0, pause: 0, ff: 0, done: new Set() };
-const lanes = {};
-const tripTime = r => RS.route.km / r.kmh * 3600;   // seconds
+const SW = { t: 0, run: false, target: 0, passed: 0, what: '', label: 'Start stopwatch' };
+const O = { speed: 600, t: 0, th: 0, dark: false, sunrises: 0, sunsets: 0, pop: 0, popText: '' };
+const TS = { v: 3, run: false, thrown: false, x: 0, y: R0, vx: 0, vy: 0, swept: 0, prev: 0, simT: 0, pts: [], ghosts: [], closed: false, hit: 0, rate: 600, far: 0 };
 
-const routeBtns = ROUTES.map((r, i) => makeBtn($('routeBtns'),
-  { x: 314 + i * 175, y: 82, w: 169, h: 34, label: r.label, fs: 14 }, () => pickRoute(r)));
-
-const routeFrom = txt({ x: TRACK_X0, y: 129, 'font-size': 13, fill: '#0369a1' }, '', $('lanes'));
-const routeTo = txt({ x: TRACK_X1, y: 129, 'font-size': 13, fill: '#0369a1', 'text-anchor': 'end' }, '', $('lanes'));
-
-RACERS.forEach((r, i) => {
-  const y = LANE_Y0 + i * LANE_H;
-  const g = el('g', {}, $('lanes'));
-  el('rect', { x: 44, y, width: 972, height: LANE_H - 3, rx: 9,
-    fill: r.id === 'iss' ? '#ede9fe' : (i % 2 ? '#ffffff' : '#f0f9ff'), opacity: r.id === 'iss' ? 1 : 0.8 }, g);
-  if (r.emo) txt({ x: 66, y: y + 24, 'font-size': 22, 'text-anchor': 'middle' }, r.emo, g);
-  else el('use', { href: '#issSym', x: 48, y: y + 4, width: 36, height: 24 }, g);
-  txt({ x: 90, y: y + 15, 'font-size': 14, fill: '#1e293b' }, r.name, g);
-  txt({ x: 90, y: y + 29, 'font-size': 12, fill: r.color }, `${fmtInt(r.kmh)} km/h`, g);
-  el('line', { x1: TRACK_X0, y1: y + 16, x2: TRACK_X1, y2: y + 16, stroke: '#cbd5e1', 'stroke-width': 3, 'stroke-dasharray': '2 8', 'stroke-linecap': 'round' }, g);
-  const trail = el('line', { x1: TRACK_X0, y1: y + 16, x2: TRACK_X0, y2: y + 16, stroke: r.color, 'stroke-width': 5, 'stroke-linecap': 'round', opacity: 0.55 }, g);
-  let token;
-  if (r.emo) token = txt({ x: TRACK_X0, y: y + 25, 'font-size': 24, 'text-anchor': 'middle' }, r.emo, g);
-  else token = el('use', { href: '#issSym', x: TRACK_X0 - 22, y: y + 2, width: 44, height: 28 }, g);
-  const res = txt({ x: 904, y: y + 22, 'font-size': 14, fill: r.color }, '', g);
-  lanes[r.id] = { r, y, trail, token, res };
-});
-// start line and finish flag
-el('line', { x1: TRACK_X0, y1: LANE_Y0 - 2, x2: TRACK_X0, y2: LANE_Y0 + LANE_H * 8 - 4, stroke: '#16a34a', 'stroke-width': 3 }, $('lanes'));
-el('line', { x1: TRACK_X1, y1: LANE_Y0 - 2, x2: TRACK_X1, y2: LANE_Y0 + LANE_H * 8 - 4, stroke: '#1e293b', 'stroke-width': 3, 'stroke-dasharray': '6 4' }, $('lanes'));
-
-const startBtn = makeBtn($('raceBar'), { x: 50, y: 428, w: 210, h: 42, label: '▶ Start race', fs: 19, fill: '#16a34a', stroke: '#14532d', color: '#fff' }, startRace);
-const clockTxt = txt({ x: 284, y: 456, 'font-size': 21, fill: '#0c4a6e' }, '', $('raceBar'));
-const ffTxt = txt({ x: 1012, y: 456, 'font-size': 15, fill: '#64748b', 'text-anchor': 'end' }, '', $('raceBar'));
-
+/* ---------- 1. the race ---------- */
+const ISS_SHOW_S = 4;                        // the station always takes about 4 real seconds on screen
+const tripTime = r => RS.route.km / r.kmh * 3600;
+const share = r => clamp(RS.t * r.kmh / 3600 / RS.route.km, 0, 1);
 function pickRoute(r) {
-  RS.route = r;
-  routeBtns.forEach((b, i) => ROUTES[i] === r ? b.setLook('#0ea5e9', '#0369a1', '#fff') : b.setLook('#fff', '#94a3b8', '#334155'));
-  routeFrom.textContent = `🟢 ${r.from}`;
-  routeTo.textContent = `${r.to} 🏁`;
-  resetRace();
-  say('🏁', `Race from <b>${r.from}</b> to <b>${r.to}</b>: ${fmtInt(r.km)} km. Who gets there first? Press <b>Start race</b>!`);
+  RS.route = r; resetRace(); if (V.ok) { layRoute(r); aimRace(); }
+  $('routes').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', ROUTES[i] === r));
+  raceIntro();
 }
-
-function resetRace() {
-  RS.phase = 'idle'; RS.t = 0; RS.done.clear();
-  startBtn.setLabel('▶ Start race');
-  clockTxt.textContent = '⏱ Race clock: 0 sec';
-  ffTxt.textContent = '';
-  RACERS.forEach(r => { lanes[r.id].res.textContent = ''; });
-  drawRace();
-}
-
+const raceIntro = () => say(RS.route.id === 'earth' ? 'Race around the Earth' : `Race from Lahore to ${RS.route.to}`,
+  `It’s <b>${fmtInt(RS.route.km)} km</b>${RS.route.id === 'isb' || RS.route.id === 'khi' ? ' by road' : ''}. Who gets there first? Press <b>Start race</b>.`);
+function resetRace() { RS.phase = 'idle'; RS.t = RS.rate = 0; RS.done.clear(); }
 function startRace() {
-  resetRace();
-  RS.phase = 'iss';
-  RS.base = tripTime(RACERS[0]) / ISS_SHOW_S;
-  startBtn.setLabel('↺ Race again');
-  say('🚦', `Ready, steady, GO! Everyone leaves <b>${RS.route.from}</b> at the same moment…`);
+  resetRace(); if (V.ok) aimRace(); RS.phase = 'iss'; RS.base = tripTime(RACERS[0]) / ISS_SHOW_S;
+  say('Ready, steady, go!', `Everyone leaves <b>${RS.route.id === 'earth' ? 'the start line' : RS.route.from}</b> at the same moment.`);
 }
-
-function drawRace() {
-  RACERS.forEach(r => {
-    const L = lanes[r.id];
-    const f = clamp(RS.t * r.kmh / 3600 / RS.route.km, 0, 1);
-    const x = TRACK_X0 + f * (TRACK_X1 - TRACK_X0);
-    L.trail.setAttribute('x2', x);
-    if (r.emo) L.token.setAttribute('x', x); else L.token.setAttribute('x', x - 22);
-  });
-}
-
 function finishRacer(r) {
   RS.done.add(r.id);
-  lanes[r.id].res.textContent = fmtDur(tripTime(r));
-  const iss = fmtDur(tripTime(RACERS[0]));
-  const times = Math.round(ISS_KMH / r.kmh);
-  if (r.id === 'car') {
-    say('🚗', `The car finally gets there after <b>${fmtDur(tripTime(r))}</b>. The Space Station took <b>${iss}</b>. It is <b>${times} times</b> faster than a car on the motorway!`);
-  } else if (r.id === 'walk') {
-    const extra = RS.route.id === 'earth' ? ' That is almost a whole year, and you would have to walk on water!' : '';
-    say('🚶', `Walking takes <b>${fmtDur(tripTime(r))}</b>.${extra} The Space Station did it in <b>${iss}</b>: <b>${fmtInt(times)} times</b> faster than walking!`);
-  }
+  const iss = fmtDur(tripTime(RACERS[0])), times = Math.round(ISS_KMH / r.kmh);
+  if (r.id === 'car') say('The car made it', `The car finally gets there after <b>${fmtDur(tripTime(r))}</b>. The Space Station took <b>${iss}</b>. It is <b>${times} times</b> faster than a car on the motorway!`);
+  else if (r.id === 'walk') say('Everyone has finished', `Walking takes <b>${fmtDur(tripTime(r))}</b>.${RS.route.id === 'earth' ? ' That is almost a whole year, and you would have to walk on water!' : ''} The Space Station did it in <b>${iss}</b>: <b>${fmtInt(times)} times</b> faster than walking!`);
 }
-
 function stepRace(dt) {
   if (RS.phase === 'idle' || RS.phase === 'done') return;
   const tIss = tripTime(RACERS[0]);
   if (RS.phase === 'iss') {
-    RS.rate = RS.base;
-    RS.t += dt * RS.rate;
+    RS.rate = RS.base; RS.t += dt * RS.rate;
     if (RS.t >= tIss) {
-      RS.t = tIss; RS.phase = 'pause'; RS.pause = 3.2;
-      finishRacer(RACERS[0]);
-      const planePct = (900 / ISS_KMH * 100).toFixed(1);
-      say('🛰️', `The <b>Space Station</b> is already in ${RS.route.to}, after only <b>${fmtDur(tIss)}</b>! Look at the others: the airplane has done just ${planePct}% of the trip, and the car has hardly left.`);
+      RS.t = tIss; RS.phase = 'pause'; RS.pause = 3.2; finishRacer(RACERS[0]);
+      say('The Space Station wins', `It is already ${RS.route.id === 'earth' ? 'all the way round' : `in ${RS.route.to}`}, after only <b>${fmtDur(tIss)}</b>! Look at the others: the airplane has done just ${(900 / ISS_KMH * 100).toFixed(1)}% of the trip, and the car has hardly left.`);
     }
   } else if (RS.phase === 'pause') {
-    RS.rate = 0;
-    RS.pause -= dt;
-    if (RS.pause <= 0) {
-      RS.phase = 'ff'; RS.ff = 0;
-      say('⏩', 'Now let\'s fast-forward time so everyone else can finish…');
-    }
-  } else if (RS.phase === 'ff') {
-    RS.ff += dt;
-    RS.rate = RS.base * Math.pow(2, RS.ff / 0.5);
-    RS.t += dt * RS.rate;
-  }
-  for (const r of RACERS) {
-    if (!RS.done.has(r.id) && RS.t >= tripTime(r)) finishRacer(r);
-  }
-  const tWalk = tripTime(RACERS[RACERS.length - 1]);
+    RS.rate = 0; RS.pause -= dt;
+    if (RS.pause <= 0) { RS.phase = 'ff'; RS.ff = 0; say('Fast forward', 'Now let’s speed up time so everyone else can finish.'); }
+  } else { RS.ff += dt; RS.rate = RS.base * Math.pow(2, RS.ff / .5); RS.t += dt * RS.rate; }
+  for (const r of RACERS) if (!RS.done.has(r.id) && RS.t >= tripTime(r)) finishRacer(r);
+  const tWalk = tripTime(RACERS[7]);
   if (RS.t >= tWalk) { RS.t = tWalk; RS.phase = 'done'; RS.rate = 0; }
-  clockTxt.textContent = `⏱ Race clock: ${fmtDur(RS.t)}`;
-  ffTxt.textContent = RS.rate > 1 ? `time sped up ${fmtInt(RS.rate)}×` : (RS.phase === 'pause' ? 'paused' : '');
-  drawRace();
 }
 
-// =========================================================================
-// 2. STOPWATCH: HOW FAR IN A BLINK, A SECOND, A MINUTE?
-// =========================================================================
-const MILES = [
-  { km: 0.15,  emo: '🏏', name: 'Across a cricket ground' },
-  { km: 0.83,  emo: '🏙️', name: 'Burj Khalifa, lying down' },
-  { km: 8.85,  emo: '⛰️', name: 'Mount Everest, lying down' },
-  { km: 30,    emo: '🌆', name: 'Right across Lahore' },
-  { km: 375,   emo: '🛣️', name: 'Lahore → Islamabad' },
-  { km: 1200,  emo: '🚆', name: 'Lahore → Karachi' },
-  { km: 6300,  emo: '✈️', name: 'Lahore → London' },
-  { km: 12742, emo: '🌏', name: 'Straight through the Earth' },
-  { km: 40075, emo: '🌍', name: 'Around the whole Earth' },
-];
-const fmtShortT = s => s < 1 ? `${s.toFixed(2)} s` : s < 10 ? `${s.toFixed(1)} s` : s < 60 ? `${Math.round(s)} s` : fmtDur(s);
-
-const msG = $('milestones');
-const msRows = MILES.map((m, i) => {
-  const y = 546 + i * 27;
-  el('rect', { x: 540, y, width: 472, height: 24, rx: 8, fill: '#fff', stroke: '#ddd6fe', 'stroke-width': 1.5 }, msG);
-  const bar = el('rect', { x: 540, y, width: 0, height: 24, rx: 8, fill: '#ddd6fe' }, msG);
-  txt({ x: 557, y: y + 18, 'font-size': 15, 'text-anchor': 'middle' }, m.emo, msG);
-  const name = txt({ x: 576, y: y + 17, 'font-size': 14, fill: '#475569' }, m.name, msG);
-  const t = txt({ x: 1000, y: y + 17, 'font-size': 14, fill: '#7c3aed', 'text-anchor': 'end' }, `in ${fmtShortT(m.km / ISS_KMS)}`, msG);
-  return { m, bar, name, t };
-});
-
-const SW = { t: 0, run: false, target: 0, passed: 0, what: '' };
-const swBtns = $('swBtns');
-makeBtn(swBtns, { x: 50, y: 704, w: 150, h: 40, label: '👁️ One blink', fs: 16 }, () => timed(0.3, 'one blink'));
-makeBtn(swBtns, { x: 208, y: 704, w: 150, h: 40, label: '⏱️ One second', fs: 16 }, () => timed(1, 'one second'));
-makeBtn(swBtns, { x: 366, y: 704, w: 150, h: 40, label: '⏳ One minute', fs: 16 }, () => timed(60, 'one minute'));
-const swGo = makeBtn(swBtns, { x: 50, y: 752, w: 270, h: 40, label: '▶ Start stopwatch', fs: 16, fill: '#7c3aed', stroke: '#4c1d95', color: '#fff' }, toggleSw);
-makeBtn(swBtns, { x: 328, y: 752, w: 188, h: 40, label: '↺ Reset', fs: 16 }, resetSw);
-
-function resetSw() {
-  SW.t = 0; SW.run = false; SW.target = 0; SW.passed = 0;
-  swGo.setLabel('▶ Start stopwatch');
-  msRows.forEach(r => { r.bar.setAttribute('fill', '#ddd6fe'); r.name.setAttribute('fill', '#475569'); r.name.textContent = r.m.name; });
-  drawSw();
-  $('swCmp').textContent = 'Press a button to start the clock';
-  $('swCar').textContent = '';
-}
-function timed(sec, what) {
-  resetSw();
-  SW.run = true; SW.target = sec; SW.what = what;
-  swGo.setLabel('⏸ Stop');
-}
+/* ---------- 2. the stopwatch ---------- */
+const FLIP_KM = 40;                          // up to here we draw a flat ruler, after that the globe
+function resetSw() { SW.t = 0; SW.run = false; SW.target = SW.passed = 0; SW.label = 'Start stopwatch'; if (S.mode === 'watch') reframe(); }
+const watchIntro = () => say('How far does it go in one blink?', 'Press <b>One blink</b>, <b>One second</b> or <b>One minute</b>, or start the stopwatch and stop it when you like.');
+function timed(sec, what) { resetSw(); SW.run = true; SW.target = sec; SW.what = what; SW.label = 'Stop'; say('Go!', `Let’s see how far the Space Station flies in <b>${what}</b>.`); }
 function toggleSw() {
-  if (SW.run) { SW.run = false; swGo.setLabel('▶ Keep going'); return; }
-  if (SW.target) { resetSw(); }
-  SW.run = true; SW.target = 0;
-  swGo.setLabel('⏸ Stop');
-  say('⏱️', 'The stopwatch is running in <b>real time</b>. Every second the Space Station flies another <b>7.7 km</b>. Watch it pass the milestones!');
-}
-const fmtKm = d => d < 1 ? `${fmtInt(d * 1000)} m` : d < 100 ? `${d.toFixed(1)} km` : `${fmtInt(d)} km`;
-function drawSw() {
-  const d = SW.t * ISS_KMS;
-  $('swDist').textContent = fmtKm(d);
-  const t = SW.t;
-  $('swTime').textContent = t < 60 ? `in ${t.toFixed(t < 10 ? 2 : 1)} seconds`
-    : `in ${Math.floor(t / 60)} min ${String(Math.floor(t % 60)).padStart(2, '0')} sec`;
-  if (t > 0) {
-    $('swCmp').textContent = `= ${fmtInt(d / 0.15)} cricket grounds in a row`;
-    $('swCar').textContent = `🚗 A car would go only ${fmtKm(t * 120 / 3600)}`;
-  }
-  msRows.forEach(r => r.bar.setAttribute('width', 472 * clamp(d / r.m.km, 0, 1)));
+  if (SW.run) { SW.run = false; SW.label = 'Keep going'; return; }
+  if (SW.target && SW.t >= SW.target) resetSw();
+  SW.run = true; SW.label = 'Stop';
+  say('The stopwatch is running', 'This is <b>real time</b>. Every second the Space Station flies another <b>7.7 km</b>. Watch it pass the milestones!');
 }
 function stepSw(dt) {
   if (!SW.run) return;
-  SW.t += dt;
-  let finished = false;
-  if (SW.target && SW.t >= SW.target) { SW.t = SW.target; SW.run = false; finished = true; swGo.setLabel('▶ Start stopwatch'); }
+  SW.t += dt; let finished = false;
+  if (SW.target && SW.t >= SW.target) { SW.t = SW.target; SW.run = false; finished = true; SW.label = 'Start stopwatch'; }
   const d = SW.t * ISS_KMS;
-  while (SW.passed < MILES.length && d >= MILES[SW.passed].km) {
-    const m = MILES[SW.passed];
-    msRows[SW.passed].bar.setAttribute('fill', '#c4b5fd');
-    msRows[SW.passed].name.setAttribute('fill', '#3b0764');
-    msRows[SW.passed].name.textContent = m.name + ' ✅';
-    say(m.emo, `<b>${m.name}</b> done, in just <b>${fmtShortT(m.km / ISS_KMS)}</b>!`);
-    SW.passed++;
-  }
-  drawSw();
-  if (finished) {
-    const car = fmtKm(SW.t * 120 / 3600);
-    const extra = SW.target < 1 ? ' Faster than you can blink!' : SW.target === 60 ? ' That\'s further than Lahore to Islamabad, in one minute!' : '';
-    say('🛰️', `In <b>${SW.what}</b> the Space Station flies <b>${fmtKm(d)}</b>. A car on the motorway goes only ${car}.${extra}`);
-  }
+  while (SW.passed < MILES.length && d >= MILES[SW.passed].km) { const m = MILES[SW.passed++]; say(m.name, `Done, in just <b>${fmtShortT(m.km / ISS_KMS)}</b>!`); }
+  if (finished) say(`${fmtKm(d)} in ${SW.what}`, `That’s how far the Space Station flies in <b>${SW.what}</b>. A car on the motorway goes only <b>${fmtKm(SW.t * 120 / 3600)}</b>.${SW.target < 1 ? ' Faster than you can blink!' : SW.target === 60 ? ' That’s further than Lahore to Islamabad, in one minute!' : ''}`);
 }
 
-// =========================================================================
-// 3. SPACE PANEL: ORBIT VIEW
-// =========================================================================
-const OC = { x: 1310, y: 320 }, ORB_R = 142;
-(function stars() {
-  let s = 11;
-  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 110; i++) {
-    el('circle', { cx: 1052 + rnd() * 516, cy: 72 + rnd() * 726, r: 0.6 + rnd() * 1.4, fill: '#fff', opacity: 0.25 + rnd() * 0.6 }, $('stars'));
-  }
-})();
-(function continents() {
-  const g = $('continents');
-  const blobs = [[-55, -30, 38, 22, -30], [40, -55, 45, 20, 20], [65, 30, 28, 34, 10], [-20, 72, 30, 20, -15], [-88, 45, 18, 26, 30], [96, -12, 15, 10, 0], [10, 10, 16, 12, 40]];
-  for (const [cx, cy, rx, ry, rot] of blobs) {
-    el('ellipse', { cx: OC.x + cx, cy: OC.y + cy, rx, ry, fill: '#22c55e', transform: `rotate(${rot} ${OC.x + cx} ${OC.y + cy})` }, g);
-  }
-  el('circle', { cx: OC.x, cy: OC.y, r: 22, fill: '#f8fafc', opacity: 0.95 }, g);
-})();
-
-const O = { mode: 'orbit', speed: 600, t: 0, theta0: 0, sunrises: 0, sunsets: 0, pop: 0 };
-const ctl = $('orbitCtl');
-txt({ x: 1068, y: 594, 'font-size': 14, fill: '#c7d2fe' }, 'Speed:', ctl);
-const SPEEDS = [[1, 'Real speed'], [60, '60× faster'], [600, '600× faster']];
-const speedBtns = SPEEDS.map(([v, label], i) => makeBtn(ctl, { x: 1128 + i * 144, y: 572, w: 136, h: 34, label, fs: 14 }, () => setSpeed(v)));
-const stat = (x, title) => {
-  el('rect', { x, y: 618, width: 156, height: 58, rx: 12, fill: '#1e293b', stroke: '#4338ca', 'stroke-width': 2 }, ctl);
-  txt({ x: x + 78, y: 639, 'font-size': 13, 'text-anchor': 'middle', fill: '#a5b4fc' }, title, ctl);
-  return txt({ x: x + 78, y: 666, 'font-size': 20, 'text-anchor': 'middle', fill: '#fff' }, '0', ctl);
-};
-const stTime = stat(1068, '⏰ Time on Earth');
-const stLaps = stat(1232, '🔁 Laps of the Earth');
-const stSun = stat(1396, '🌅 Sunrises seen');
-const FACTS = [
-  '⚡ 27,600 km/h: about 7.7 km every second',
-  '🔁 Once around the Earth every 92 minutes',
-  '⚽ That\'s one lap in about one football match',
-  '🌅 16 sunrises and 16 sunsets every day',
-  '⬆️ Only 400 km up: Lahore to Islamabad, straight up!',
-];
-FACTS.forEach((f, i) => txt({ x: 1072, y: 704 + i * 21, 'font-size': 15, fill: '#e0e7ff' }, f, ctl));
-
-function setSpeed(v) {
-  O.speed = v;
-  speedBtns.forEach((b, i) => SPEEDS[i][0] === v ? b.setLook('#facc15', '#a16207', '#1e293b') : b.setLook('#fff', '#94a3b8', '#334155'));
-  if (v === 1) say('🐢', 'This is the <b>real</b> speed. It looks slow because the Earth is <b>huge</b>, but the Space Station is still flying <b>7.7 km every second</b>!');
-  else say('🌍', `Time is going <b>${v}× faster</b> here. Count the sunrises: astronauts see one about every <b>1.5 hours</b>!`);
+/* ---------- 3. the orbit ---------- */
+const SUN = vec(-.8, .22, .5).normalize(), ORB = R * 1.2, NODE = -.5, TH0 = .35;
+const orbN = vec(Math.sin(NODE), 0, Math.cos(NODE)), orbM = vec(Math.cos(NODE), 0, -Math.sin(NODE)).multiplyScalar(Math.cos(TILT)).add(vec(0, Math.sin(TILT), 0));
+const orbAt = a => orbN.clone().multiplyScalar(Math.cos(a)).addScaledVector(orbM, Math.sin(a));
+const inShadow = u => { const s = u.dot(SUN); return s < 0 && ORB * Math.sqrt(1 - s * s) < R; };
+const orbitIntro = () => say('Around the Earth', 'The Space Station goes all the way around the Earth every <b>92 minutes</b>. Count the sunrises!');
+function setSpeed(v, quiet) {
+  O.speed = v; $('speeds').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === v));
+  if (quiet) return;
+  if (v === 1) say('This is the real speed', 'It looks slow because the Earth is <b>huge</b>, but the Space Station is still flying <b>7.7 km every second</b>!');
+  else say(`Time is going ${v} times faster`, 'Count the sunrises: astronauts see one about every <b>1.5 hours</b>!');
 }
-
 function stepOrbit(dt) {
-  O.t += dt * O.speed;
-  const th = O.theta0 + 2 * Math.PI * O.t / ORBIT_S;
-  const x = OC.x + ORB_R * Math.cos(th), y = OC.y - ORB_R * Math.sin(th);
-  $('issOrbG').setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(-(th * 180 / Math.PI) - 90).toFixed(1)})`);
-  // short glowing trail behind the station
-  let d = '';
-  for (let k = 0; k <= 16; k++) {
-    const a = th - 0.75 * k / 16;
-    d += (k ? 'L' : 'M') + (OC.x + ORB_R * Math.cos(a)).toFixed(1) + ' ' + (OC.y - ORB_R * Math.sin(a)).toFixed(1);
-  }
-  $('issTrail').setAttribute('d', d);
-  // the Earth turns once a day, much slower than the station goes round
-  $('continents').setAttribute('transform', `rotate(${(-360 * O.t / DAY_S) % 360} ${OC.x} ${OC.y})`);
-  // sunrise when the station crosses the top (night -> day), sunset at the bottom
-  const rises = th >= Math.PI / 2 ? Math.floor((th - Math.PI / 2) / (2 * Math.PI)) + 1 : 0;
-  const sets = th >= 3 * Math.PI / 2 ? Math.floor((th - 3 * Math.PI / 2) / (2 * Math.PI)) + 1 : 0;
-  if (rises > O.sunrises) { O.sunrises = rises; popup('🌅 Sunrise!', 160); }
-  if (sets > O.sunsets) { O.sunsets = sets; popup('🌇 Sunset!', 486); }
-  if (O.pop > 0) { O.pop -= dt; $('sunPop').setAttribute('opacity', clamp(O.pop, 0, 1)); }
-  const mins = Math.floor(O.t / 60);
-  stTime.textContent = mins < 60 ? `${mins} min` : mins < 1440 ? `${Math.floor(mins / 60)} hr ${mins % 60} min` : `${Math.floor(mins / 1440)} d ${Math.floor(mins % 1440 / 60)} hr`;
-  stLaps.textContent = Math.floor((th - O.theta0) / (2 * Math.PI));
-  stSun.textContent = O.sunrises;
-}
-function popup(s, y) { $('sunPop').textContent = s; $('sunPop').setAttribute('y', y); O.pop = 1.6; }
-
-// =========================================================================
-// 4. SPACE PANEL: WHY SO FAST? THROW A BALL OFF A GIANT TOWER
-// =========================================================================
-const GM = 398600.4, RE = 6371, R0 = RE + 400, EARTH_PX = 115;
-const ORBIT_V = Math.sqrt(GM / R0);   // 7.67 km/s
-const V_MAX = 8.0;
-// heights are squashed so a 400 km tower and a 1,700 km high loop both fit
-const hPx = h => h <= 0 ? 0 : 50 * Math.pow(h / 400, 0.45);
-function toScreen(x, y) {
-  const r = Math.hypot(x, y), a = Math.atan2(y, x), rv = EARTH_PX + hPx(r - RE);
-  return [OC.x + rv * Math.cos(a), OC.y - rv * Math.sin(a)];
+  O.t += dt * O.speed; O.th = TH0 + TAU * O.t / ORBIT_S;
+  const dark = inShadow(orbAt(O.th));
+  if (dark !== O.dark) { O.dark = dark; O.pop = 1.8; if (dark) { O.sunsets++; O.popText = 'Sunset!'; } else { O.sunrises++; O.popText = 'Sunrise!'; } }
+  O.pop = Math.max(0, O.pop - dt);
 }
 
-const TS = { v: ORBIT_V, run: false, x: 0, y: R0, vx: 0, vy: 0, swept: 0, prev: 0, simT: 0, pts: [], closed: false, rate: 600 };
-const tc = $('throwCtl');
-txt({ x: 1070, y: 590, 'font-size': 16, fill: '#c7d2fe' }, 'How fast do we throw?', tc);
-const vTxt = txt({ x: 1550, y: 590, 'font-size': 18, fill: '#fde68a', 'text-anchor': 'end' }, '', tc);
-const SL_X0 = 1085, SL_X1 = 1535, SL_Y = 618;
-el('line', { x1: SL_X0, y1: SL_Y, x2: SL_X1, y2: SL_Y, stroke: '#475569', 'stroke-width': 8, 'stroke-linecap': 'round' }, tc);
-const slX = v => SL_X0 + v / V_MAX * (SL_X1 - SL_X0);
-el('line', { x1: slX(7.6), y1: SL_Y, x2: SL_X1, y2: SL_Y, stroke: '#22c55e', 'stroke-width': 8, 'stroke-linecap': 'round' }, tc);
-const slFill = el('line', { x1: SL_X0, y1: SL_Y, x2: SL_X0, y2: SL_Y, stroke: '#fb923c', 'stroke-width': 8, 'stroke-linecap': 'round' }, tc);
-const knob = el('circle', { id: 'knob', cx: SL_X0, cy: SL_Y, r: 14, fill: '#fff', stroke: '#f97316', 'stroke-width': 4, tabindex: 0, role: 'slider', 'aria-label': 'Throw speed' }, tc);
-const PRESETS = [[120 / 3600, '🚗 car'], [900 / 3600, '✈️ plane'], [3, '3 km/s'], [6, '6 km/s'], [ORBIT_V, '🛰️ ISS'], [8, '8 km/s']];
-PRESETS.forEach(([v, label], i) => makeBtn(tc, { x: 1070 + i * 81, y: 642, w: 75, h: 32, label, fs: 13 }, () => { setV(v); throwBall(); }));
-makeBtn(tc, { x: 1070, y: 686, w: 480, h: 46, label: '⚾ THROW!', fs: 22, fill: '#f97316', stroke: '#9a3412', color: '#fff' }, throwBall);
-const resTxt = txt({ x: 1310, y: 764, 'font-size': 18, 'text-anchor': 'middle', fill: '#fde68a' }, 'Pick a speed and throw the ball!', tc);
-
-function setV(v) {
-  TS.v = clamp(v, 0, V_MAX);
-  const x = slX(TS.v);
-  knob.setAttribute('cx', x); slFill.setAttribute('x2', x);
-  knob.setAttribute('aria-valuenow', TS.v.toFixed(2));
-  vTxt.textContent = `${TS.v.toFixed(2)} km/s = ${fmtInt(TS.v * 3600)} km/h`;
-}
-function svgPoint(e) {
-  const pt = $('svg').createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-  return pt.matrixTransform($('svg').getScreenCTM().inverse());
-}
-let dragging = false;
-// pinch-zoom works everywhere except on the control a finger is dragging
-document.addEventListener('touchmove', e => {
-  if (e.touches.length === 1 && e.target.closest && e.target.closest('#knob')) e.preventDefault();
-}, { passive: false });
-knob.addEventListener('pointerdown', e => { dragging = true; knob.setPointerCapture(e.pointerId); });
-knob.addEventListener('pointermove', e => { if (dragging) setV((svgPoint(e).x - SL_X0) / (SL_X1 - SL_X0) * V_MAX); });
-knob.addEventListener('pointerup', () => { dragging = false; });
-knob.addEventListener('pointercancel', () => { dragging = false; });
-knob.addEventListener('keydown', e => {
-  if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { setV(TS.v + 0.1); e.preventDefault(); }
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { setV(TS.v - 0.1); e.preventDefault(); }
-  if (e.key === 'Enter') throwBall();
-});
-
+/* ---------- 4. throw a ball off a giant tower ---------- */
+const lift = h => h <= 0 ? 0 : .3 * Math.pow(h / 400, .45);     // heights are stretched so a 400 km tower and a 1,700 km high loop both show
+const toScene = (x, y) => { const r = Math.hypot(x, y), k = R * (1 + lift(r - RE)) / r; return [x * k, y * k]; };
+const throwIntro = () => say('Why does it have to go so fast?', 'Imagine throwing a ball off a giant tower <b>400 km tall</b>. Try a slow throw first, then faster and faster!');
+let moveSlider = () => {};
+function setV(v) { TS.v = clamp(v, 0, V_MAX); moveSlider(TS.v); }
 function throwBall() {
-  // keep the last few throws as faint lines to compare
-  const old = $('ballPath').getAttribute('points');
-  if (old) {
-    el('polyline', { points: old, fill: 'none', stroke: '#fdba74', 'stroke-width': 2, opacity: 0.35, 'stroke-dasharray': '5 5' }, $('ghosts'));
-    while ($('ghosts').children.length > 4) $('ghosts').firstChild.remove();
-  }
-  Object.assign(TS, { run: true, x: 0, y: R0, vx: -TS.v, vy: 0, swept: 0, prev: Math.PI / 2, simT: 0, closed: false });
+  if (TS.thrown) { TS.ghosts.push(TS.pts); while (TS.ghosts.length > 4) TS.ghosts.shift(); }    // keep the last few throws to compare
+  Object.assign(TS, { run: true, thrown: true, x: 0, y: R0, vx: -TS.v, vy: 0, swept: 0, prev: Math.PI / 2, simT: 0, closed: false, hit: 0, pts: [toScene(0, R0)], v0: TS.v });
   TS.rate = 200 + 600 * clamp(TS.v / ORBIT_V, 0, 1);
-  TS.pts = [toScreen(0, R0)];
-  $('boom').setAttribute('display', 'none');
-  resTxt.textContent = 'Wheee…';
-  say('⚾', `Throwing at <b>${fmtInt(TS.v * 3600)} km/h</b>. Watch where it goes!`);
+  put('result', 'textContent', 'Off it goes…');
+  say('There it goes', `Throwing at <b>${fmtInt(TS.v * 3600)} km/h</b>. Watch where it lands!`);
 }
-
 function stepThrow(dt) {
+  if (TS.hit) TS.hit += dt;
   if (!TS.run) return;
   let sim = dt * TS.rate;
   while (sim > 0) {
     const h = Math.min(2, sim); sim -= h;
     let r = Math.hypot(TS.x, TS.y), a = -GM / (r * r * r);
-    TS.vx += a * TS.x * h / 2; TS.vy += a * TS.y * h / 2;
-    TS.x += TS.vx * h; TS.y += TS.vy * h;
+    TS.vx += a * TS.x * h / 2; TS.vy += a * TS.y * h / 2; TS.x += TS.vx * h; TS.y += TS.vy * h;
     r = Math.hypot(TS.x, TS.y); a = -GM / (r * r * r);
-    TS.vx += a * TS.x * h / 2; TS.vy += a * TS.y * h / 2;
-    TS.simT += h;
-    const ang = Math.atan2(TS.y, TS.x);
-    let da = ang - TS.prev;
-    if (da > Math.PI) da -= 2 * Math.PI;
-    if (da < -Math.PI) da += 2 * Math.PI;
+    TS.vx += a * TS.x * h / 2; TS.vy += a * TS.y * h / 2; TS.simT += h;
+    const ang = Math.atan2(TS.y, TS.x); let da = ang - TS.prev; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU;
     TS.swept += da; TS.prev = ang;
     if (r <= RE) { TS.x *= RE / r; TS.y *= RE / r; landed(); break; }
-    if (!TS.closed && TS.swept >= 2 * Math.PI) { TS.closed = true; inOrbit(); }
+    if (!TS.closed) {
+      const p = toScene(TS.x, TS.y), q = TS.pts[TS.pts.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > .08) TS.pts.push(p);
+      if (TS.swept >= TAU) { TS.closed = true; inOrbit(); }
+    }
   }
-  const p = toScreen(TS.x, TS.y);
-  if (!TS.closed) {
-    TS.pts.push(p);
-    $('ballPath').setAttribute('points', TS.pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '));
-  }
-  $('ball').setAttribute('cx', p[0]); $('ball').setAttribute('cy', p[1]);
 }
 function landed() {
-  TS.run = false;
-  const p = toScreen(TS.x, TS.y);
-  $('boom').setAttribute('x', p[0]); $('boom').setAttribute('y', p[1] + 9); $('boom').setAttribute('display', 'inline');
+  TS.run = false; TS.hit = .001; TS.pts.push(toScene(TS.x, TS.y));
   const km = RE * TS.swept;
-  TS.pts.push(p);
-  $('ballPath').setAttribute('points', TS.pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '));
-  if (km < 50) {
-    resTxt.textContent = 'Splat! It fell almost straight down.';
-    say('💥', `At <b>${fmtInt(TS.v * 3600)} km/h</b> the ball drops almost straight down. Way too slow! Gravity pulls everything towards the middle of the Earth.`);
-  } else {
-    resTxt.textContent = `Landed ${fmtInt(km)} km away.`;
-    say('💥', `It flew <b>${fmtInt(km)} km</b> before it hit the ground. Throw faster and it lands <b>further away</b>, because the round Earth curves away underneath it. How fast before it <b>never</b> lands?`);
-  }
+  if (km < 50) { put('result', 'textContent', 'Splat! It fell almost straight down.'); say('Way too slow', `At <b>${fmtInt(TS.v0 * 3600)} km/h</b> the ball drops almost straight down. Gravity pulls everything towards the middle of the Earth.`); }
+  else { put('result', 'textContent', `Landed ${fmtInt(km)} km away.`); say(`It landed ${fmtInt(km)} km away`, 'Throw faster and it lands <b>further away</b>, because the round Earth curves away underneath it. How fast before it <b>never</b> lands?'); }
 }
 function inOrbit() {
-  if (TS.v <= 7.8) {
-    resTxt.textContent = '🎉 It never lands! It is in ORBIT!';
-    say('🎉', 'It never lands! It is <b>falling all the time</b>, but it moves sideways so fast that the Earth curves away just as fast as it falls. That is an <b>orbit</b>, and it is why the Space Station must fly <b>27,600 km/h</b>. Any slower and it would come down.');
-  } else {
-    resTxt.textContent = '🎉 Still in orbit, in a stretched loop!';
-    say('🎉', 'Still in orbit! Even faster swings it further out into a stretched loop called an <b>ellipse</b>. At about <b>11 km/s</b> it would fly away from the Earth forever!');
+  if (TS.v0 <= 7.8) { put('result', 'textContent', 'It never lands! It is in orbit!'); say('It never lands!', 'It is <b>falling all the time</b>, but it moves sideways so fast that the Earth curves away just as fast as it falls. That is an <b>orbit</b>, and it is why the Space Station must fly <b>27,600 km/h</b>. Any slower and it would come down.'); }
+  else { put('result', 'textContent', 'Still in orbit, in a stretched loop!'); say('Still in orbit', 'Even faster swings it further out into a stretched loop called an <b>ellipse</b>. At about <b>11 km/s</b> it would fly away from the Earth forever!'); }
+}
+
+function step(dt) {
+  if (S.mode === 'race') stepRace(dt); else if (S.mode === 'watch') stepSw(dt); else if (S.mode === 'orbit') stepOrbit(dt); else if (S.mode === 'throw') stepThrow(dt);
+}
+
+/* ================= THE MAP: Natural Earth coastlines (public domain), simplified and packed ================= */
+const LAND = "U*8[s-gij$psl2ji)x 1Vif@[i(n(vtp]k=s 0!B@)qpslyEk-4ih(plpHit3i:{l FDi7=)k%l,s*j-nlp HFi7=:o[l*lvn 13iI;1iitqKij*i-lqptl a/0;loqw2im(hrp2imwnhp#p@jnrj%rrzj UeiG^zt@o+p.o.pFilHiu6lwFin5kqMjtlpEknwpAilz%krYiz8jj.mfi_opAirTjnCi#m#+oNilxo:jVix.joxnn)ltmBipBijViv9ok1ir)k3ir:-_nViwBin0jorp$v$jsps#6jm+u+hZip_k)jzvxo5iixoVio%x_o+j=sHk_zltnnr*3ijpxxlnmzpp0j3i_hfi)tkoo*q/j*qqmiohorm/m?!kozu:q+,#6iiq$u(k!uLjywo2kino9iqtm!m;j*miw%mlodk*CjoTiu.wdk.Bkotp+n9ijKl_!vhnVjkmpjxTitNi_6l_0j%np!lppXi#{#Fiohprp#ino%iTinro1k#+txk_j)w%lpp_l)hpoxpPij1ik#s4jlCjxxn#z_k)q_h+s#nnp{r4j_zi:t@ljpznBip]kxkjq+s%i.s_h=tAjqx!hkiq?sjo%hko-w{o#l}+xxVip.%Vi#bijvlrvxwzi4jh:mFin_iJi:Pi(bil.t]l{w#hJisPixQjmYjtnztmz$zkVkjvmkotm1iqViq#hvn7iw5ikro]sSjkZiyio?/Kiu[!suiy%!]ipqHjo^;Zi,IjyrqFikzoDil3im M/0()u+koq-hqnmowmEir(t4i=Ti(x%_pvi 8*W$xomo*mopyqqr%rxk U:4$/il%:q ROifz_m]lj$omiwmnuuyj(3ihr Kbi0-loxplohq,/pqwhwmy;(uyhsn!jknrx)_1i#..jrvr 9ciZxv-jvpmlwxmtitpriq,wjmmjq-*woinojrxmt!pjpvnj+oz;{phtqvm VYiDrok$v,:_o gdi1pnmis$hirpn UeiUo7ckkukipxl2ckp 2ZiSomimphn VYidnlwqhk# D$Dnp/iqkmmtkmj$mkiy2i8k;u*tu1ij.rjr#jvq{p%]p+%nrippirvjtnr YNiHnnuvnxwj(psr|5i*iktup-plpqlll!{?lwh$rwuQiq-uo*Aim;so!h^$*tjr*yGixsto)qp-jnrkvquyk#=iv*$owwpht!#llGi#?i4iu-j[wqyWiisq(s*j/xhtvnj#$Viopkxu%roozxuhrw+p)itpvjupv}#vh]v:n).jzvzpyrlornrrkjvxzrlhnpihl_n)!%iktrxplinpttn+jhrwntl%u=o%nrquymhjou-jmDi?xmlmzmvnx5ik)tBipnnqjst- HWiblnmuhot 6DiVloi(vzlzs aViPl-jmljpvk 9WiJlkky.nh bEiTlyirz]z+h0i- aBiWkpmtjlo?mshprrj 7EiWkis,k*jhpxltmvh GViakhkwpyvtk BUiGksjophl M7i6k]inp@opu.k%s!o!rEil$p!i?pkryhv_%i%o SJibjquj#lp MTi6kmiy_hz), URiNj?wqh*tjn+ilrlqthxvittjlw 7GiQimmulkp_j UHiIinwwr*huhlt)h 9Si3jmmo_;#ll)uxw GJi$n/#sx##tzhej0i%-ls:snqyiluzst!thhovkmk#oimuikn[n(%sx(r*sjwwm/lyx-lkm(hpxvnw][zwh,_mqoikxwr@nin,hotylor+lrn:o AFi+w-uk-l6ikkuzytp@phqqlosyo_(kmz$hssmonrx-oknjputj_umj8iskonnzk_ohmv%Pizv{o%h_v bGi#iwqjiupqmiotm)lxnpjsti 96iVj!h|=$+(}wzu:yvqx?=ir1imJiIi#h+,vqow_or$viru aBi@#y$imuhyyuq6iin!oot$p$oor,ji)qnqxizjztvvmxllx:p:@:%rxphrqjo.siouhlquosyvy YFidkj$myo_oqnwmo$tmvnrspmoqjusknpx%vnqxnlrvhixxq X[cjykoxk+p:vq_?k- D+Ul!hnnhpxj TEiYl-(svptjtthksxz 5CiEl(y@{r_lw UDiNm%mhoqqsm GFiTmn$wnnyqmhvmjkttihpsxzi MDi4nky-)zi IDiQptmnnhunukwsokwlw_h)qj(wrotkoutykqnptmnioqtk+poj:nz L.Kpkk*ihrzj W?Epmk!rrn+mlm W;Bq9imlmthim_oooql?ioumpul,ksnjp=mpnqphpsjln D8iUpwqwnizrp#nthlo DTicpohktlt#w PTiPqmhmnph EUidqohklnl 2[Qrpo_j@(zkimxhvoikukCihvr-nszsh$p(lolpl-j(wyh%z.p=i 1@3smiszltnh GDiQrqwqxixtzxxrm 7@Gt!kiprjvi Y?Gtkuitqr QJibwlmssonqkmssnhrrttkpr 4xQxuqjk-oqjkp 1sQxrm}iim,ihl$l 9oXyo/(r*rlr Cl7-tui(qhomonk@ri PMiByowlqqu(o?i*!unhx?k!q$h_wu/sqqplzsnov_nrt=%{n#k_@vq{+v%k%pt#lr*hwy- KlR-owolmvzv eNiO_vkvpl!*my-/vq!!hk_rv#jt1i#! Q,R!=iyo$pmnpn V+a#?nyrnj)m IEiO#qi;p(_!lmrhn9iqzw_o 3)P$uyvntkmmzmpn_omuvlr$qw!jlxkl$yshvr-lGihintpolxt_:vtxnrh UIi5(_jo!zwohsp-)hn YNiP$#;,ns*z!huwtsukFilvj+szj+zroprl 6kE%?s*jx#q_}%zj_squlu dmb(sw!tip.n 6SiO)-oqnkrzn%jrm GiB*!-}jkwyy_i_(viz/%kissmpqyqGimqlsqyjumsl._zl/lmp#nsrlv.iltut$lmnppmnsqh_srp_xx 0Yib*si(p@j b@e+osojkppn 3]7,$quhknxp)h aaiT,Hiqwm$pyikj Q^O.lqrlFiyhqxjvoym,nsp4i-or(ixrr= Vne.ku#u(uWiycir_p0ir@lhn|ltv:j.u.t)m:r C?9/!hkrprzlxmis Uei4:Gj?isvmmxBik{y-q/iiyokyh|tkr0ihqnlp$krqsoJckh(q(jzq#!jomm?lUiwGi*oo*v8iwqpyq*lmu$-jo#ki*-iowpo;so!,km!*y*2jr+zthp:nRi1i@xx.$isy8i!w)8io6i/xuUimhv,l(qGijMimCkgi:irs_ktr#i+!jyw-qCi,*ouMiEi*sshsr*uioojoommhu0i!is_s#?h$oq8iuj)q_xluxqloksprtjz-nKi-rrkpxtsr^-ss-iqqtsxkhqxk#v:ojs*kqsyqqu_qp-);hwsklstmo/si4iSiCi;!isqonso4iuo!qhmvnp*n?-wyku=4izstwp[i;aiIiotnvwtwjy:ypyhlxyhi!w2ihwvht?7i[psj|pmn$ui|:$7ijvkr/]kskrvJiotj#orq7iox?$$nn)kzw%lnslux-}yhjoms(nio[khwqq*u$$;(ho[umwn|oyh;siownmymwyyzy5iw+q]y+uLik1i*suj(%ppmn[#mxuvBjmcito)qj?s$n-x-n*1iqiunmosjx2i+-iwv!ivnrnjnmk$ps1ij5i3ih,pu]s#(([qjkmi(!mmu-mhoEiwkw8iyyuwhqo?mss,iy9ilji.,]mx!xu_h)s#-ts)?7iqhn+-[wxu.n$+8i:0ikw+!tOizsz|]*}|hosmxotyrh1k:i*,Wi?8i!(Qi8i,^(yu;ooq$jstmk;)2inYiu*ss|y8i0iiuv/lhi^Ei/jolio|4iCi[;2iyikKihGiy*zm)nlhvGi6jwLii@y%w]wzk+t3ir)z#j)w.nt(Ti6iFis_v}klr](+hn*m$k/{/h/oIi$8irOiw-p4i{-rqrm#*)kv(tqvk_jpoxqnplv%itr+k{wzjzvxn_zxv@tn%+zj}@k)r+tt@z_=vhtq5iiVi+Ninrk_p}k#rvkhqxpjkqqhqnkiysqjqthtuViwryPi!_vmxnp+t+kno=mnm)h5iu%tzjvknqlp:mxrp)_@ixlpmrpp,jus,iwr!jkouk-t!hs_urrxsr#z.jpv]i%t%n=hJi!}j%rjrkt9j9ivlxxqp+phnMiuwmhsrm_jko4iusllp-n#tml/lhp-i!(hmwik$y!p-zmkk$i$wmt$j$kvsqishqrkkx!ok_whqylnqsipyuhwps.!:spj+stEi%wvljqphpsjmomnhpljwjwmhwnqzqrw#wxhnmmk:s_ukosrwjosvoiqqiqwoip#u_?%ujwp/%m_(r4i([n,mi$yu(k!;pssokuukuu2ih-wqjsz-lom-jj+qjknv}k@op+vajmrtl{?:,piv)l=mm%zq3ixnx1ivz.5itxhlkvru.h_ptzj%rmwjmri(-ny_kho:r:uRi#_kjm_hlr+nk:rtzpxwxhn+miunit9ip}i#r-rHjust-nl_ozptZi]ip*r;m-ulsSi;u*=$y!!mo;qy$jsw$hmz/9ist^$(k*ruPiztBiz]_0jNi2j{1ir:i.xVilJiu(m#s_n=sBikXi$xohu!q/m3jxuk:uj,}qjpsrvn5isxnsv3i_]orvwtrtutDiorq$ihsvm:lltQj+xi-s%ivn]j.p#s%t!ttpFioEj*vr!x$jpps#@zvzvlBikls-wvmnuk*#squ[*#ipn#nnrzrsrpv!jkrx_(x@vkvrjrso-#iqv=p}h@syzi_ejnwt%t#h{r9ilnlBijxk1ir]hlr_p5ip=m*m3iilq_lFihHiykq3j!Biozlrurn:lLiklqfiijvVii:srsso%w:o__:o=n]ovn=iwz+p8lszs9iwbil{ixoiw%m+lOjh@y%nwvrpIjkFiq a#9-ruxmwio$mkn$zkvq.k.njlkvl#wnnvuhlz_mxp-#wkiwoznpkp$nozsnhn_ihv=jlzkv?j|sqsyk--zyiu J1i6:um(nwi*pznvp:o UeiB;_j)q2im 3}E:h-)x%umu_u=:j#Fik)qjqwsvqiq[u*i!n,?$u*iwois!k(w-!owi$.iz;+l]o=y3iuBikiwn-v!.-xnr#q.ut:p#vtvivuz$v%#w5ivnBiozl}yno@hn|zkvs.t:.LiMiou1i!3ispwvkpmj$*u;m$yfjhwu(o8i2ixl:)}x.jzqyst[)q=l_#huvo$sKi-$wujiz@xAikjmIi!suiunqphinnkimUiu.lnk*mulmmnikuuwstp!w$lvqpkxiolsujvmhynin(uw-m;-0i|kulu%Iim;whqv${lvkr$_-q(xCiioipy-kuhut0ihyk[$wyn,s/k[v?z(pq#kpq5it%tr=@r+hnkhqw$lio$qllkm?qsxkJin:unmiumuh$m(:|rhnk@x#k#uti#xl%tr.j:%vmmsqinohsqqpwphnxonhx%pipppnuvivqhm{hroxitnhl5ijwmnqxhxqjwrh#stuhqph_w%kzl_k#o#wjophx2irkjuwwnm@ih-xtFi-rqks%n]q.h.w)!:mpor?o;[^*^mimuj[o0imok(-(i-yqks8io[u!wy-h(o,uq!?/$o-!$!s(jyruistiq)ykuvoiqy(,qIiil[sm!kypomj-vmrpnsymwso,yhwsmu_u_koy$ss$yooon!ts(j(skyoi$p2i%ovntqti=p_#x,nzxn=%or}unm(sltNirto}pj@8jm.nxi%t)xcji:k.-rip3jDioxjnQiej,#ppq_nv))kroqsrlliznlt)ip%tinpjlxrjx#onltk{uxktllyvqiywrsymktoikp!lhkuniv-roriqsnhzkjll^@pjkn-iAiv0i=(t[qei.!v/p,_qtkrnjjzu+4i5iypiljt!xkvsh-#-@jpwpyliol$JiQiz4irhxyssmt[)i)0i#strhpphr(_?Pi$_|tit-_w:$%kxqrl=mxpzl@k+s)jl.orynnq:Ci+?pszlt(rkx$vhr,vkz(xsz6ij$n|_Ait*iIiz!kluUiwkrr_#nmnOi[vqyw|umo,qmqfj/ilJi)%jFi:jvtt$mmlsosrmmor/ojzsp(k,vitup.:.hxpxhvnkpqlvp^qun,k*n;_Tizxhiq}hwtEi)*ptr@h%rnr_pFitzi.t.mxopl=iik:k_jAjq)lDk(}v.iJivvovlnrvi:y+vjw%lpn%iZiw5ii)q*q@kTin_s#r-ptp}j@w#j=qJilktzl:ohytxxhr_2i_j#%v)i_q+!yq 4Ai0=qo3in)q%rzoxyrpu_zj}qz;Ri-io/itomm7jn[mgimsr(nyi$xCjp[lSiiqp3ipMin.#Bit P5i6=ys,vnj K?0=hmQih!rjppj3ii B{2=xuzx9ir=!ks{n_pTi-jq]n_u5iozozy?qZiy.y.hmu;$$p/_(iisDi(t-muWi_7i*jo9j_$rnnEi_hmEikypvvZilmn:.kpop,r|nvl!v;pqm?kIkvwp_p*hm_xz_p9in T3iE=%k@lnm-q:oky;oyjKi#hn}i!v YNi2=Sijxr)j+o E0ib;!w!jsxhrrr_lbik,y 1Di9;8iqqp2it{@-tPijZik}uUi-(u 4Rie=!oQirnn M0ic=so*j$lrr+l LOi7?wwUih/k^vrt)lBih Y2iT?xohsquAijhr/hiv D7iJ?po]llqsqIkskn}r3jk*l+_znDio@s=h*zzp_i W)c:Wijmp?nir_lit{xyl5ixmrQj%Bktvoum2kyIi-Ii[ly 11ib?#m{hzmmo@qDiiKjl_onouk*mbjhgipq#-pKirpp 1Bi4@iuwo1js*l=x}t Q0i2@4ijkl{h A8i6@[m*nxpDii LsA@0iq?nvlsp}lpo 08iO@$k/l_n N1iE@,mwnqx@i%o N3iI@po/j/n2ij_n$lip{iBio c5iI@Rjo])xjNis Mp3[Liu6ioqwykqw$h|tzn,n^zwxDinrm+hpn.j ZsH[{m,sEii3jr!pJin+k_n X$J[Qiq!ltp2ihRillm.p.k K3iU@|iCil;pwv(l9iv}n{s3iy J{3[%oKi-?i|j!rjnxn[h!nsr+v_jol3ij)sNio a/S]Ajk@mhkTjy1ihaiy;wRjq+iukxq1j(lk=hhkAis8inEikOilir@lqvNio(v;lxp@lnn*potRik:pTjh?p^vkn6jp.p3ioxtJil Pta]ejw[oBlirkRijJim]nxo!qJkvHikto5j-Kii3ii^(h$%sKio]qly!h)y0ii%oomCik)uho^pqm+k)snw;k^zns$sdiiLj/cio-o*-0iuOiqyuhuqs/wpw-?*i,z^hyru_;%qvkz*zpvup_%.npplx8is$nivprHik8iz-iwn#z8i}(phpAitEkhEiz6jpeil2ipjpLk_ppAinzpCjxor3ilcjl#m9irWju4irjpPitRih)nRij";
+const COAST = "3CkYFiXiytr_mxhzjtnto)tph@kxl:khpnnxj#ktnrm7iwtt+j=n+i_n@l#iqn!hpp_htqlqtwi,jm5iqt^hynotojonmpljqxhlpropjpolrp(rjxt+t/$kk#[zu}!}o3izvlpkrvnhjook([ykyoqhmmqh*swvmjomhojq_-Bi6i]^@(%qxivj]tJi.%]htknknulnrvrlnjrsr+ktl#k$okyzhqqmy.i+p/uywtjsqp-tmp0i-Gik$n(pmkmjq_owjikl*nlpvjus;lq";   // a sharper piece of coast around Karachi
+function unpack(s, q) {
+  const A = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_!#$%()*+,./:;=?@[]^{|}~';
+  return s.split(' ').map(t => {
+    const n = []; let v = 0, m = 1;
+    for (const c of t) { const d = A.indexOf(c); if (d < 43) { v += d * m; m *= 43; } else { v += (d - 43) * m; n.push(v & 1 ? -(v + 1) / 2 : v / 2); v = 0; m = 1; } }
+    const out = []; let x = 0, y = 0; for (let i = 0; i < n.length; i += 2) { x += n[i]; y += n[i + 1]; out.push([x * q, y * q]); } return out;
+  });
+}
+const PATCH = [61, 19.5, 80, 38.5];          // lon, lat, lon, lat of the sharper map used for the close-up routes
+// [lon, lat, half width, half height, colour, strength]
+const GROUND = [
+  [-62, -4, 17, 12, '#2c7440', 1], [22, 0, 13, 8, '#2f7a42', 1], [103, 15, 9, 9, '#38803f', .9], [118, 0, 26, 8, '#2f7a42', 1], [-86, 14, 10, 5, '#38803f', .9], [-6, 7, 12, 4, '#3b8544', .8],
+  [-82, 38, 11, 10, '#4a8c47', .9], [112, 27, 10, 6, '#4a8c47', .8], [75, 13, 3, 7, '#3f8644', .8], [100, 60, 60, 9, '#3f7350', .95], [-95, 54, 42, 7, '#3f7350', .95], [22, 62, 14, 7, '#3f7350', .9], [12, 48, 16, 6, '#5d9a50', .8],
+  [8, 23, 32, 9, '#dcb878', 1], [26, 23, 15, 10, '#dcb878', 1], [47, 23, 13, 11, '#d8b070', 1], [57, 32, 10, 6, '#c9a670', .95], [71, 27, 3.8, 3.2, '#d9b878', 1], [64.5, 28.8, 6.5, 3.6, '#c4a16d', 1], [68.4, 33.5, 5, 3, '#b39c6e', .9],
+  [82, 39, 10, 3.6, '#d5b985', 1], [103, 42, 15, 5, '#cbb07c', 1], [60, 41, 11, 5, '#cdb27a', 1], [68, 48, 20, 5, '#a9a766', .9], [132, -25, 19, 9, '#c98f56', 1], [20, -25, 8, 7, '#cda768', .95], [47, 6, 6, 7, '#c9a868', .9],
+  [-111, 36, 9, 7, '#c0a06a', .95], [-104, 27, 6, 6, '#c0a06a', .9], [-69.5, -22, 3, 9, '#c4a06c', 1], [-69, -44, 5, 10, '#b5a273', .95], [73.6, 31, 4, 2.4, '#6fae49', .95], [68.6, 26.6, 1.3, 2.6, '#7bb050', .9], [82, 26, 9, 2.4, '#6ba64b', .85],
+  [88, 33.5, 11, 4, '#b29c7c', 1], [110, 72, 60, 6, '#a2aa92', 1], [-95, 68, 36, 7, '#a2aa92', 1], [-153, 66, 14, 6, '#8d9c80', .9],
+  [-41, 74, 24, 15, '#f4f8fb', 1], [-41, 72, 15, 12, '#f4f8fb', 1], [-78, 80, 22, 5, '#eef4f8', 1], [58, 79, 14, 4, '#eef4f8', 1], [18, 79, 10, 3, '#eef4f8', 1],
+];
+const PEAKS = [[1.5, '#8f7a5c', .6, [[-78, 7], [-78, -4], [-75, -12], [-68, -19], [-70, -32], [-72, -46]]], [2.4, '#8d8262', .5, [[-150, 63], [-128, 57], [-118, 50], [-110, 43], [-106, 36]]],
+  [1.7, '#8a7658', .6, [[67, 35], [72, 35.4], [76, 34.4], [79, 31.4], [84, 28.7], [90, 28], [96, 29]]], [.8, '#fbfdff', .95, [[70.6, 35.8], [73, 35.9], [76, 35.6], [78.4, 32.8], [80.6, 30.3], [84, 28.7], [88, 28], [93, 28.6]]], [.7, '#fbfdff', .7, [[6.5, 45], [9, 46.5], [13, 47]]], [.5, '#fbfdff', .6, [[-72, -14], [-69, -20], [-70, -32], [-73, -48]]]];
+const RIVERS = [[.16, [[78, 33.2], [75.3, 35.2], [74.4, 35.4], [72.8, 34.4], [72.2, 33.9], [71.5, 32.9], [70.95, 31.8], [70.8, 30.5], [70.4, 28.9], [68.9, 27.7], [68.3, 25.4], [67.5, 24]]], [.11, [[75.6, 32.4], [74.25, 31.6], [73, 30.9], [71.9, 30.6], [71, 29.3], [70.4, 28.9]]], [.11, [[74.6, 32.7], [73.2, 31.8], [71.9, 30.6]]], [.11, [[73.6, 34.2], [73.7, 32.9], [72.3, 32.2], [72.1, 31.2]]],
+  [.35, [[31.5, 31], [31, 27], [33, 24], [32, 19], [33, 15], [31.5, 5]]], [.4, [[-50, -1], [-58, -3], [-67, -3.5], [-73, -4.5]]]];
+const CITIES = [[74.35, 31.55, 3], [73.05, 33.7, 2], [67.01, 24.86, 3.4], [73.1, 31.4, 1.6], [71.5, 30.2, 1.6], [77.2, 28.6, 3.6], [72.88, 19.08, 3.4], [88.36, 22.57, 3], [90.4, 23.8, 3], [77.6, 13, 2.6], [80.27, 13.08, 2.4], [78.5, 17.4, 2.2], [72.6, 23, 2], [80.9, 26.8, 1.6], [51.4, 35.7, 2.6], [69.2, 34.5, 1.3], [55.3, 25.2, 2.6], [46.7, 24.7, 2.3], [39.2, 21.5, 1.8], [44.4, 33.3, 2], [31.24, 30.04, 3.4], [29, 41, 3.2], [35, 32, 2],
+  [-.13, 51.51, 3.4], [2.35, 48.86, 3.2], [4.6, 51.6, 3], [7, 51.4, 2.8], [13.4, 52.5, 2.3], [9.2, 45.5, 2.6], [-3.7, 40.4, 2.4], [2.2, 41.4, 2], [12.5, 41.9, 2.1], [21, 52.2, 1.9], [16.4, 48.2, 1.8], [23.7, 38, 1.8], [-9.1, 38.7, 1.6], [-2.2, 53.5, 2.2], [-6.3, 53.3, 1.4], [18, 59.3, 1.6], [10.7, 59.9, 1.2], [25, 60.2, 1.2], [37.6, 55.75, 3.4], [30.3, 59.9, 2.2], [30.5, 50.45, 1.8], [26.1, 44.4, 1.5], [60.6, 56.8, 1.4], [82.9, 55, 1.3],
+  [139.7, 35.7, 3.8], [135.5, 34.7, 3], [127, 37.5, 3.4], [129, 35.2, 2], [116.4, 39.9, 3.3], [121.5, 31.2, 3.6], [113.5, 22.8, 3.8], [104, 30.6, 2.6], [106.5, 29.5, 2.4], [114.3, 30.6, 2.4], [108.9, 34.3, 2.2], [117.2, 39.1, 2.2], [123.4, 41.8, 1.9], [121.5, 25, 2.5], [120.9, 14.6, 2.7], [100.5, 13.75, 2.8], [106.7, 10.8, 2.4], [105.8, 21, 2], [103.8, 1.35, 2.2], [101.7, 3.1, 2], [106.8, -6.2, 3.3], [112.7, -7.3, 1.9], [96.2, 16.8, 1.5],
+  [151.2, -33.9, 2.4], [145, -37.8, 2.3], [153, -27.5, 1.6], [115.9, -32, 1.5], [174.8, -36.9, 1.3], [3.4, 6.5, 2.8], [7.5, 9, 1.4], [36.8, -1.3, 1.6], [28, -26.2, 2.7], [18.4, -33.9, 1.6], [31, -29.9, 1.4], [15.3, -4.3, 1.6], [38.7, 9, 1.4], [-7.6, 33.6, 1.8], [3, 36.7, 1.8], [10.2, 36.8, 1.3], [-17.4, 14.7, 1.2], [32.5, 15.6, 1.4],
+  [-74, 40.7, 3.8], [-71, 42.3, 2.3], [-77, 38.9, 2.7], [-75.2, 40, 2.3], [-79.4, 43.7, 2.6], [-73.6, 45.5, 2], [-87.6, 41.9, 3.1], [-83, 42.3, 2.2], [-84.4, 33.7, 2.5], [-80.2, 25.8, 2.6], [-81.4, 28.5, 1.9], [-95.4, 29.8, 2.7], [-96.8, 32.8, 2.8], [-90.2, 38.6, 1.8], [-93.3, 45, 1.9], [-105, 39.7, 1.9], [-112, 33.4, 2.1], [-115.1, 36.2, 1.7], [-118.2, 34, 3.5], [-122.3, 37.7, 2.6], [-122.3, 47.6, 2.1], [-123.1, 49.2, 1.5], [-114, 51, 1.3], [-99.1, 19.4, 3.4], [-103.3, 20.7, 2], [-100.3, 25.7, 1.9], [-90.5, 14.6, 1.4], [-82.4, 23.1, 1.3], [-66.1, 18.4, 1.4], [-69.9, 18.5, 1.4],
+  [-46.6, -23.55, 3.7], [-43.2, -22.9, 2.9], [-47.9, -15.8, 1.8], [-43.9, -19.9, 1.9], [-38.5, -12.9, 1.5], [-34.9, -8, 1.5], [-38.5, -3.7, 1.4], [-51.2, -30, 1.7], [-58.4, -34.6, 3.1], [-70.7, -33.4, 2.4], [-77, -12, 2.5], [-74.1, 4.7, 2.4], [-66.9, 10.5, 1.8], [-78.5, -.2, 1.3], [-56.2, -34.9, 1.3]];
+
+function paintMap(w, h, [lo0, la0, lo1, la1], rings, night) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'), kx = w / (lo1 - lo0), ky = h / (la1 - la0), X = l => (l - lo0) * kx, Y = l => (la1 - l) * ky;
+  const land = new Path2D(), all = [];
+  for (const r of rings) {                    // islands on the date line would smear right across the map, so draw those once at each edge
+    let add = 0; const un = r.map((p, i) => { const d = i ? p[0] - r[i - 1][0] : 0; if (d > 180) add -= 360; else if (d < -180) add += 360; return [p[0] + add, p[1]]; });
+    if (un.every((p, i) => p[0] === r[i][0]) || Math.abs(un[un.length - 1][0] - un[0][0]) > 180) all.push(r); else for (const k of [-360, 0, 360]) all.push(un.map(p => [p[0] + k, p[1]]));
   }
+  for (const r of all) { r.forEach((p, i) => i ? land.lineTo(X(p[0]), Y(p[1])) : land.moveTo(X(p[0]), Y(p[1]))); land.closePath(); }
+  const rgba = (hex, a) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
+  const blob = ([lon, lat, rx, ry, col, a]) => {
+    g.save(); g.translate(X(lon), Y(lat)); g.scale(rx * 1.25 * kx, ry * 1.25 * ky);
+    const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, rgba(col, a)); q.addColorStop(.5, rgba(col, a * .85)); q.addColorStop(1, rgba(col, 0));
+    g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore();
+  };
+  const line = (pts, wd, col, a) => { g.strokeStyle = rgba(col, a); g.lineWidth = wd * ky; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke(); };
+  g.lineCap = g.lineJoin = 'round';
+  if (night) {
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
+    let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+    for (const [lon, lat, k] of CITIES) {
+      blob([lon, lat, k * .55 / Math.cos(lat * RAD), k * .55, '#ff9c3a', .55]); blob([lon, lat, k * .22, k * .22, '#fff0c0', 1]);
+      for (let i = 0; i < k * 7; i++) { const a = rnd() * TAU, d = (.6 + rnd() * 3) * k * .55; blob([lon + Math.cos(a) * d / Math.cos(lat * RAD), lat + Math.sin(a) * d, .22, .2, '#ffb25a', .8]); }
+    }
+    g.globalCompositeOperation = 'destination-in'; g.fill(land, 'evenodd'); return c;
+  }
+  const sea = g.createLinearGradient(0, Y(90), 0, Y(-90)); [[0, '#2f6fb0'], [.3, '#1d62b4'], [.5, '#1a6cc0'], [.7, '#1a5cab'], [1, '#2a5f98']].forEach(q => sea.addColorStop(...q));
+  g.fillStyle = sea; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(110,195,226,.09)'; for (const k of [4.5, 3.4, 2.4, 1.5, .8]) { g.lineWidth = k * ky; g.stroke(land); }   // shallow water round the coasts
+  g.save(); g.clip(land, 'evenodd');
+  g.fillStyle = '#74a552'; g.fillRect(0, 0, w, h);
+  GROUND.forEach(blob);
+  let s = 5; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, off = () => rnd() + rnd() + rnd() - 1.5;
+  for (const [wd, col, a, pts] of PEAKS) {
+    if (wd > 1) { for (let k = 12; k > 0; k--) line(pts, wd * k / 6.5, col, a * .16); continue; }
+    for (let i = 1; i < pts.length; i++) for (let j = 0, n = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) * (ky > 40 ? 150 : 26); j < n; j++) {   // snow: many small dabs along the ridge
+      const x = lerp(pts[i - 1][0], pts[i][0], j / n) + off() * wd * 1.3, y = lerp(pts[i - 1][1], pts[i][1], j / n) + off() * wd * 1.3, q = (.1 + rnd() * .22) * (ky > 40 ? .3 : 1); line([[x, y], [x + off() * q * 2, y + off() * q * 2]], q * .55, col, a * .6);
+    }
+  }
+  // light and dark speckle, so the ground doesn't look like plastic
+  const n = document.createElement('canvas'); n.width = n.height = 256;
+  const nx = n.getContext('2d'), im = nx.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const v = rnd() * 255; im.data.set([v, v, v, 255], i * 4); } nx.putImageData(im, 0, 0);
+  g.globalCompositeOperation = 'soft-light'; for (const [d, a] of ky > 40 ? [[.06, .3], [.25, .4], [1.1, .35], [4, .3]] : [[.5, .45], [2.2, .5], [7, .4]]) { g.globalAlpha = a; const e = 256 * d / 4 * ky; for (let x = 0; x < w; x += e) for (let y = 0; y < h; y += e) g.drawImage(n, x, y, e, e); }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  for (const [wd, pts] of RIVERS) line(pts, ky > 40 ? wd * .35 : wd, '#3f8fd0', .95);
+  g.fillStyle = '#f4f8fb'; g.fillRect(0, Y(-62), w, h);
+  g.restore();
+  const ice = g.createLinearGradient(0, Y(90), 0, Y(76)); ice.addColorStop(0, 'rgba(244,249,252,.95)'); ice.addColorStop(.6, 'rgba(236,245,250,.75)'); ice.addColorStop(1, 'rgba(236,245,250,0)');
+  g.fillStyle = ice; g.fillRect(0, Y(90), w, Y(76) - Y(90));
+  return c;
 }
 
-// =========================================================================
-// TABS
-// =========================================================================
-const tabOrbit = makeBtn($('tabs'), { x: 1066, y: 82, w: 240, h: 36, label: '🌍 Around the Earth', fs: 16 }, () => setMode('orbit'));
-const tabThrow = makeBtn($('tabs'), { x: 1314, y: 82, w: 240, h: 36, label: '⚾ Why so fast?', fs: 16 }, () => setMode('throw'));
+/* ================= MODELS: x is forward, y is up, z is right, about one unit long ================= */
+const P = { racer: {}, trail: {} };
+function buildISS() {                         // the truss (z) is 1 long, like the real one's 109 metres
+  const g = new THREE.Group(), c = document.createElement('canvas'); c.width = 128; c.height = 32;
+  const x = c.getContext('2d'); x.fillStyle = '#c9780f'; x.fillRect(0, 0, 128, 32); x.fillStyle = '#8a4d0c'; for (let i = 0; i < 128; i += 8) x.fillRect(i, 0, 1.5, 32); x.fillRect(0, 15, 128, 2); x.fillStyle = 'rgba(255,205,110,.45)'; for (let i = 0; i < 128; i += 16) x.fillRect(i + 2, 0, 3, 32);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const gold = new THREE.MeshStandardMaterial({ map: tex, metalness: .45, roughness: .4, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .06 }), white = metal(0xe9edf2, .2, .5), grey = metal(0x9aa6b4, .6, .4), dark = metal(0x4b5868, .5, .5), radi = matte(0xffffff, .45), foil = metal(0xc9a45c, .6, .4);
+  g.userData.mats = [gold, white, grey, dark, radi, foil];
+  mesh(box(.02, .02, 1), grey, g); for (let i = 0; i <= 24; i++) mesh(box(.032, .032, .007), i % 2 ? dark : grey, g, 0, 0, -.5 + i / 24);
+  for (const s of [-1, 1]) for (const z of [.33, .465]) {
+    mesh(cyl(.014, .05, 'x', 16), grey, g, 0, 0, s * z);
+    for (const d of [-1, 1]) { mesh(box(.33, .008, .006), grey, g, d * .18, 0, s * z); for (const k of [-1, 1]) mesh(box(.31, .004, .05), gold, g, d * .195, 0, s * z + k * .029); mesh(box(.008, .01, .115), dark, g, d * .353, 0, s * z); mesh(box(.008, .01, .115), dark, g, d * .037, 0, s * z); }
+  }
+  for (const s of [-1, 1]) { const r = group(g, -.02, -.015, s * .16); r.rotation.z = .35; for (const k of [-1, 0, 1]) mesh(box(.21, .005, .029), radi, r, -.12, 0, k * .033); mesh(box(.02, .012, .1), dark, r, -.012); }
+  const can = (x, z, r, len, ax, m = white) => { mesh(cyl(r, len, ax, 28), m, g, x, -.038, z); for (const e of [-.5, .5]) mesh(cyl(r * .72, .012, ax, 24), dark, g, x + (ax === 'x' ? e * (len + .01) : 0), -.038, z + (ax === 'z' ? e * (len + .01) : 0)); };
+  can(-.215, 0, .024, .1, 'x'); can(-.135, 0, .017, .05, 'x', foil); can(-.06, 0, .022, .085, 'x', white); can(.015, 0, .025, .05, 'x', foil); can(.085, 0, .024, .075, 'x'); can(.16, 0, .025, .055, 'x'); can(.16, .07, .023, .07, 'z'); can(.16, -.085, .026, .1, 'z'); can(.015, .055, .02, .045, 'z');
+  mesh(box(.05, .02, .05), foil, g, .16, -.045, -.165); mesh(cyl(.016, .03, 'y', 20, .012), dark, g, .015, -.075, 0);
+  mesh(cyl(.02, .035, 'x', 20, .01), white, g, .215, -.038, 0); mesh(cyl(.016, .06, 'x', 20, .011), matte(0x6f7d63), g, -.305, -.038, 0);
+  for (const s of [-1, 1]) { mesh(box(.022, .003, .06), matte(0x31507a, .4), g, -.3, -.038, s * .045); mesh(box(.03, .003, .1), matte(0x31507a, .4), g, -.225, -.038, s * .075); }
+  return g;
+}
+const wheel = (r, t, parent, x, y, z, rim = 0xd5dde4) => { const w = group(parent, x, y, z); mesh(cyl(r, t, 'z', 24), matte(0x23282e), w); mesh(cyl(r * .58, t * 1.06, 'z', 20), metal(rim, .5, .4), w); return w; };
+const wing = (pts, t, mat, parent, y = 0) => { for (const s of [-1, 1]) { const m = mesh(Kit.slab(pts, t).rotateX(Math.PI / 2), mat, parent, 0, y); m.scale.z = s; mat.side = THREE.DoubleSide; } };
+const BUILD = {
+  jet(g) {
+    const b = metal(0xaeb9c6, .5, .4), d = metal(0x5b6877, .5, .45);
+    mesh(cyl(.055, .62, 'x', 20), b, g, -.1); mesh(cyl(.055, .3, 'x', 20, .004), b, g, .36); mesh(cyl(.05, .06, 'x', 20, .042), d, g, -.44); mesh(new THREE.SphereGeometry(.05, 18, 12).scale(2.1, .9, .85), metal(0xf0a93a, .7, .2), g, .13, .045);
+    wing([[.16, .04], [-.3, .4], [-.4, .4], [-.36, .04]], .014, b, g); wing([[-.32, .04], [-.46, .2], [-.52, .2], [-.48, .04]], .012, d, g);
+    for (const s of [-1, 1]) { const f = mesh(Kit.slab([[-.24, 0], [-.42, .2], [-.5, .2], [-.46, 0]], .012), d, g, 0, .03, s * .05); f.rotation.x = s * .25; }
+  },
+  plane(g) {
+    const w = metal(0xffffff, .1, .35), b = metal(0x2f74ee, .3, .4), d = metal(0x9aa6b4, .5, .4);
+    mesh(new THREE.CapsuleGeometry(.052, .8, 8, 24).rotateZ(Math.PI / 2), w, g); mesh(cyl(.0535, .5, 'x', 24), b, g, -.02).scale.y = .32; mesh(new THREE.SphereGeometry(.05, 16, 12), metal(0x22303e, .5, .3), g, .4, .018).scale.set(.8, .55, .75);
+    wing([[.13, .03], [-.12, .46], [-.19, .46], [-.08, .03]], .016, w, g, -.015); wing([[-.35, .02], [-.46, .17], [-.5, .17], [-.46, .02]], .012, b, g, .01);
+    mesh(Kit.slab([[-.32, 0], [-.44, .19], [-.51, .19], [-.47, 0]], .014), b, g, 0, .03); for (const s of [-1, 1]) mesh(cyl(.028, .11, 'x', 20), d, g, .06, -.05, s * .17);
+  },
+  train(g) {
+    const w = metal(0xf2f7fa, .2, .35), c = metal(0x13b3bd, .3, .4), k = metal(0x22303e, .4, .3);
+    for (const x of [-.3, .02]) { mesh(roundBox(.31, .14, .15, .04), w, g, x, .1); mesh(box(.26, .035, .154), k, g, x, .12); mesh(box(.31, .022, .156), c, g, x, .068); }
+    const n = mesh(new THREE.SphereGeometry(1, 28, 18).scale(.3, .075, .075), w, g, .18, .1); n.scale.y = .95; mesh(new THREE.SphereGeometry(1, 20, 12).scale(.09, .03, .05), k, g, .32, .135); mesh(box(.98, .02, .11), metal(0x6b7886, .5, .5), g, -.02, .015);
+  },
+  car(g) {
+    const r = metal(0xe33d30, .25, .35), k = metal(0x9fc7de, .3, .2);
+    mesh(roundBox(.92, .17, .4, .06), r, g, 0, .19); mesh(roundBox(.48, .17, .34, .07), k, g, -.05, .33); mesh(roundBox(.4, .04, .32, .02), r, g, -.05, .41);
+    for (const s of [-1, 1]) { mesh(box(.02, .05, .08), metal(0xffe9a0, 0, .3), g, .46, .2, s * .13); mesh(box(.02, .05, .08), metal(0x8f1d16, 0, .4), g, -.46, .2, s * .13); }
+    g.userData.wheels = [[.28, .18], [.28, -.18], [-.28, .18], [-.28, -.18]].map(q => wheel(.1, .08, g, q[0], .1, q[1]));
+  },
+  cheetah(g) {
+    const f = matte(0xf0ad42), s = matte(0x3a2510), cr = matte(0xfbe9c8);
+    mesh(new THREE.CapsuleGeometry(.085, .42, 8, 18).rotateZ(Math.PI / 2 + .06), f, g, -.02, .36); mesh(new THREE.CapsuleGeometry(.045, .12, 6, 12).rotateZ(-.8), f, g, .29, .45); mesh(new THREE.SphereGeometry(.075, 18, 14), f, g, .38, .53); mesh(new THREE.SphereGeometry(.042, 14, 10), cr, g, .44, .51); mesh(new THREE.SphereGeometry(.016, 8, 8), s, g, .48, .52);
+    for (const z of [-1, 1]) { mesh(new THREE.SphereGeometry(.026, 10, 8), s, g, .35, .6, z * .045); mesh(new THREE.SphereGeometry(.012, 8, 8), s, g, .435, .55, z * .035); }
+    mesh(Kit.pipe([[-.28, .38, 0], [-.42, .46, 0], [-.52, .42, 0], [-.6, .52, 0]], .022, 24, 8), f, g); mesh(new THREE.SphereGeometry(.03, 10, 8), s, g, -.6, .52);
+    for (let i = 0; i < 34; i++) { const a = -1.9 + (i % 6) * .76, x = -.25 + (Math.floor(i / 6) + (i % 2) * .5) * .088; mesh(new THREE.SphereGeometry(.0165, 6, 6), s, g, x, .36 + Math.cos(a) * .084 + (x + .02) * .06, Math.sin(a) * .084); }
+    g.userData.legs = [[.19, .06], [.19, -.06], [-.22, .06], [-.22, -.06]].map(([x, z], i) => { const l = group(g, x, .32, z); mesh(new THREE.CapsuleGeometry(.03, .22, 6, 10), f, l, 0, -.15); mesh(new THREE.SphereGeometry(.034, 10, 8), cr, l, .015, -.28); l.userData.ph = [0, .5, Math.PI, Math.PI + .5][i]; return l; });
+  },
+  bike(g) {
+    const m = metal(0x1fa765, .4, .4), k = matte(0x23282e), rod = (a, b, r = .018, mt = m) => { const A = vec(...a), B = vec(...b), t = mesh(new THREE.CylinderGeometry(r, r, A.distanceTo(B), 10), mt, g); t.position.copy(A).add(B).multiplyScalar(.5); t.quaternion.setFromUnitVectors(vec(0, 1, 0), B.sub(A).normalize()); };
+    for (const x of [-.27, .27]) { mesh(new THREE.TorusGeometry(.17, .02, 10, 32), k, g, x, .19); for (let i = 0; i < 4; i++) { const s = mesh(box(.33, .006, .006), metal(0xd5dde4), g, x, .19); s.rotation.z = i * Math.PI / 4; } }
+    rod([-.27, .19, 0], [-.02, .19, 0]); rod([-.02, .19, 0], [-.1, .48, 0]); rod([-.02, .19, 0], [.2, .46, 0]); rod([-.1, .44, 0], [.2, .46, 0]); rod([-.27, .19, 0], [-.1, .44, 0]); rod([.27, .19, 0], [.18, .54, 0]); rod([.18, .54, -.11], [.18, .54, .11], .014, k); mesh(roundBox(.13, .03, .08, .015), k, g, -.1, .5);
+    const skin = matte(0xc98d62), shirt = matte(0xf4f7fa), jeans = matte(0x355a94);
+    rod([-.09, .54, 0], [.06, .84, 0], .07, shirt); mesh(new THREE.SphereGeometry(.072, 18, 14), skin, g, .1, .98); mesh(new THREE.SphereGeometry(.08, 18, 10, 0, TAU, 0, 1.5), m, g, .1, .99);
+    for (const s of [-1, 1]) { rod([.05, .8, s * .07], [.18, .56, s * .1], .024, skin); rod([-.08, .54, s * .05], [.09, .4, s * .06], .036, jeans); rod([.09, .4, s * .06], [-.01 + s * .05, .14, s * .06], .03, jeans); }
+  },
+  walk(g) {
+    const skin = matte(0xc98d62), shirt = matte(0xef6fb6), jeans = matte(0x2f4f86), hair = matte(0x2a1c14);
+    mesh(new THREE.CapsuleGeometry(.1, .2, 8, 18), shirt, g, 0, .56); mesh(new THREE.SphereGeometry(.1, 20, 16), skin, g, .01, .86); mesh(new THREE.SphereGeometry(.107, 20, 12, 0, TAU, 0, 1.5), hair, g, -.012, .875);
+    const limb = (y, z, len, r, mat, foot, ph) => { const l = group(g, 0, y, z); mesh(new THREE.CapsuleGeometry(r, len, 6, 10), mat, l, 0, -len / 2); if (foot) mesh(roundBox(.12, .05, .07, .02), matte(0x23282e), l, .025, -len - r); else mesh(new THREE.SphereGeometry(r, 10, 8), skin, l, 0, -len - r * .6); l.userData.ph = ph; return l; };
+    g.userData.legs = [limb(.4, .055, .3, .048, jeans, true, 0), limb(.4, -.055, .3, .048, jeans, true, Math.PI), limb(.68, .135, .22, .03, shirt, false, Math.PI), limb(.68, -.135, .22, .03, shirt, false, 0)];
+  },
+};
+const SIZE = { iss: 1.5, jet: 1.05, plane: 1.15, train: 1.15, car: .8, cheetah: .85, bike: .85, walk: .8 };    // drawn length, compared with each other (not to scale)
+const HIGH = { iss: 1, jet: .5, plane: .34 };                                                               // who flies above the ground
+const mx = new THREE.Matrix4();
+function pose(g, pos, fwd, size) { const up = pos.clone().normalize(), right = fwd.clone().cross(up).normalize(); g.quaternion.setFromRotationMatrix(mx.makeBasis(fwd.clone().normalize(), up, right)); g.position.copy(pos); g.scale.setScalar(size); }
+
+/* ================= THE 3D SCENE ================= */
+const EARTH_V = `varying vec2 vUv; varying vec3 vN; varying vec3 vP;
+  void main() { vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const EARTH_F = `uniform sampler2D day, night, patchMap; uniform vec3 sun; uniform vec4 pb; varying vec2 vUv; varying vec3 vN; varying vec3 vP;
+  void main() {
+    vec3 n = normalize(vN), v = normalize(cameraPosition - vP), c = texture2D(day, vUv).rgb;
+    vec2 ll = vec2(vUv.x * 360. - 180., vUv.y * 180. - 90.), q = (ll - pb.xy) / (pb.zw - pb.xy), e = smoothstep(0., .07, q) * (1. - smoothstep(.93, 1., q));
+    c = mix(c, texture2D(patchMap, clamp(q, 0., 1.)).rgb, e.x * e.y);
+    float d = dot(n, sun), lit = smoothstep(-.14, .2, d), sea = smoothstep(.05, .2, c.b - c.r);
+    vec3 col = c * (.022 + lit * (.5 + .75 * max(d, 0.))) + c * vec3(.02, .035, .085) * (1. - lit);
+    col += texture2D(night, vUv).rgb * (1. - smoothstep(-.12, .06, d)) * 1.5;
+    col += vec3(1., .5, .2) * .1 * smoothstep(.2, 0., abs(d - .02)) * lit;
+    col += sea * lit * pow(max(dot(reflect(-sun, n), v), 0.), 70.) * .16;
+    float rim = pow(1. - max(dot(n, v), 0.), 3.); col += vec3(.3, .62, 1.) * rim * (.06 + .75 * lit);
+    gl_FragColor = vec4(col, 1.);
+    #include <colorspace_fragment>
+  }`;
+const AIR_F = `uniform vec3 sun; varying vec3 vN; varying vec3 vP; void main() { vec3 v = normalize(cameraPosition - vP); float f = pow(max(-dot(normalize(vN), v), 0.) * 3.2, 2.2); gl_FragColor = vec4(vec3(.32, .64, 1.) * min(f, 1.) * (.12 + .88 * smoothstep(-.3, .5, dot(normalize(vN), sun))), 1.);
+    #include <colorspace_fragment>
+  }`;
+const V = Kit.stage({
+  view: 'view', frame: () => boxes(), near: .02, far: 200, azLim: [-1e6, 1e6], elLim: [-1.35, 1.35], zoomLim: [.6, 3.5], az: 1.2, el: .3, shadow: 8,
+  sorry: 'This browser can’t show the 3D Earth. The race, the stopwatch and the explanations still work.',
+  build(V) {
+    const { scene } = V; V.renderer.shadowMap.enabled = false; V.sun.castShadow = false;
+    const big = Math.min(4096, V.renderer.capabilities.maxTextureSize), world = [-180, -90, 180, 90], rings = unpack(LAND, .1), coast = unpack(COAST, .02)[0];
+    const tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+    P.sunDir = { value: SUN.clone() };
+    const uniforms = { day: { value: tex(paintMap(big, big / 2, world, rings)) }, night: { value: tex(paintMap(2048, 1024, world, rings, true)) }, patchMap: { value: tex(paintMap(2048, 2048, PATCH, [[...coast, [72.9, 10], [95, 10], [95, 50], [50, 50], [50, 25.3]]])) }, pb: { value: new THREE.Vector4(...PATCH) }, sun: P.sunDir };
+    P.globe = group(scene);
+    P.earth = mesh(new THREE.SphereGeometry(R, 192, 96).rotateY(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms, vertexShader: EARTH_V, fragmentShader: EARTH_F }), P.globe);
+    P.air = mesh(new THREE.SphereGeometry(R * 1.045, 96, 48), new THREE.ShaderMaterial({ uniforms: { sun: P.sunDir }, vertexShader: EARTH_V, fragmentShader: AIR_F, side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }), P.globe);
+
+    let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+    for (const [n, size, op] of [[1100, 1.3, .6], [260, 2.3, .85]]) {
+      const pos = []; for (let i = 0; i < n; i++) { const z = rnd() * 2 - 1, a = rnd() * TAU, q = Math.sqrt(1 - z * z); pos.push(90 * q * Math.cos(a), 90 * z, 90 * q * Math.sin(a)); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xdfe8ff, size: size * V.renderer.getPixelRatio(), sizeAttenuation: false, transparent: true, opacity: op, depthWrite: false })));
+    }
+    const sc = document.createElement('canvas'); sc.width = sc.height = 256; const sg = sc.getContext('2d'), gr = sg.createRadialGradient(128, 128, 0, 128, 128, 128);
+    [[0, 'rgba(255,255,246,1)'], [.17, 'rgba(255,248,210,1)'], [.24, 'rgba(255,214,96,.6)'], [.5, 'rgba(255,190,70,.16)'], [1, 'rgba(255,180,60,0)']].forEach(q => gr.addColorStop(...q)); sg.fillStyle = gr; sg.fillRect(0, 0, 256, 256);
+    P.sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(sc), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); P.sunSprite.scale.setScalar(4.2); scene.add(P.sunSprite);
+
+    /* the station and the other racers */
+    P.iss = buildISS(); scene.add(P.iss);
+    P.race = group(scene);
+    for (const r of RACERS) {
+      if (r.id === 'iss') P.racer.iss = P.iss; else { const g = P.racer[r.id] = group(P.race); BUILD[r.id](g); }
+      P.trail[r.id] = mesh(new THREE.BufferGeometry(), glow(r.color, .9), P.race);
+      r.tag = V.tag('part', r.id === 'car' ? 'Car' : r.name, () => { const g = P.racer[r.id], u = 2 * RS.route.half; return g.position.clone().addScaledVector(RS.route.gc.fwd(share(r) * RS.route.gc.span), u * (RACERS.indexOf(r) % 2 ? -.19 : .19)).addScaledVector(g.position.clone().normalize(), u * .03); }, r.color);
+    }
+    P.road = mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide }), P.race);
+    P.gateA = mesh(box(1, 1, 1), glow(0x3fe08a), P.race); P.gateB = group(P.race); for (let i = 0; i < 24; i++) mesh(box(.5, .5, 1 / 12), glow(i % 2 ? 0x16283b : 0xffffff), P.gateB, i < 12 ? .25 : -.25, 0, (i % 12 + (i < 12 ? 0 : 1) % 12) / 12 - .5 + 1 / 24 - (i === 23 ? 1 : 0));
+    const facing = q => { const n = q.at().clone().normalize(); q.show = V.camera.position.clone().sub(q.at()).normalize().dot(n) > .05; };
+    P.from = V.tag('place', '', () => RS.route.gc.at(-RS.route.half * .16).multiplyScalar(R), '#3fe08a'); P.to = V.tag('place', '', () => RS.route.gc.at(RS.route.gc.span + RS.route.half * .16).multiplyScalar(R), '#ffffff'); P.facing = facing;
+
+    /* the stopwatch: a flat ruler that shrinks as the distance grows, then a flight over the globe */
+    P.ruler = group(scene); const deck = mesh(roundBox(6.7, .16, 2.5, .06), metal(0x33456b, .2, .7), P.ruler, 0, -.09, -.1);
+    P.ticks = Array.from({ length: 9 }, () => { const m = mesh(box(.025, .02, 2.4), glow(0x9fb2e6, .55), P.ruler, 0, 0, -.1); const t = { m, x: 0, text: '' }; t.tag = V.tag('tick', '', () => vec(t.x, -.03, 1.32)); return t; });
+    P.flown = mesh(box(1, .03, .07), glow(0xa48dff), P.ruler, 0, .02, .98);
+    P.drop = mesh(box(.012, 1, .012), glow(0xa48dff, .6), P.ruler);
+    const thing = (km, z, label, make, hue) => { const g = group(P.ruler, -3, 0, z); make(g); const q = { km, g, z }; q.tag = V.tag('place', label, () => vec(-3 + km * q.s / 2, q.top * q.s + .2, z), hue); return q; };
+    P.things = [
+      thing(.15, .5, 'Cricket ground: 150 m', g => { mesh(cyl(.075, .004, 'y', 48), matte(0x4fa84f), g, .075, .002); mesh(new THREE.TorusGeometry(.068, .0008, 6, 48).rotateX(Math.PI / 2), matte(0xffffff), g, .075, .0045); mesh(box(.02, .001, .004), matte(0xe0c58c), g, .075, .0047); }, '#4fa84f'),
+      thing(.83, -.15, 'Burj Khalifa: 830 m', g => { const m = metal(0xaebfd3, .7, .3); [[.11, .1], [.12, .085], [.12, .07], [.11, .054], [.1, .038], [.09, .024], [.08, .013], [.1, .005]].reduce((x, [l, w]) => { for (const a of [0, 1, 2]) { const b = mesh(box(l, w, w * .36), m, g, x + l / 2, .05); b.rotation.x = a * Math.PI / 3; } return x + l; }, 0); }, '#aebfd3'),
+      thing(8.85, -.75, 'Mount Everest: 8.85 km', g => { const c = new THREE.ConeGeometry(1.35, 8.85, 11, 12), p = c.attributes.position, col = []; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), t = (p.getY(i) + 4.425) / 8.85, k = 1 + .2 * Math.sin(a * 3 + t * 9) + .13 * Math.sin(a * 7 - t * 15); if (t < .99) { p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } const w = t + .07 * Math.sin(a * 5) > .62; col.push(...(w ? [.95, .98, 1] : [.24, .18, .14])); }
+        c.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); c.rotateZ(-Math.PI / 2); const f = c.toNonIndexed(); f.computeVertexNormals(); mesh(f, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, flatShading: true }), g, 4.425, 1.25); }, '#ffffff'),
+      thing(30, .3, 'Lahore: 30 km across', g => { mesh(cyl(15, .3, 'y', 48), matte(0x7fa860), g, 15, .15).scale.z = .24; const d = Kit.dots(g, 260, box(1, 1, 1), matte(0xffffff, .6)), m = new THREE.Matrix4(); d.begin(); for (let i = 0; i < 260; i++) { const a = rnd() * TAU, q = Math.sqrt(rnd()) * .94, h = (.25 + rnd() * .9) * (1.4 - q); d.addMatrix(m.makeScale(.5 + rnd() * .5, h, .3 + rnd() * .3).setPosition(15 + Math.cos(a) * q * 15, .3 + h / 2, Math.sin(a) * q * 3.6), [0xe8dcc6, 0xd6a37e, 0xf4f1ea, 0xc47a5a][i % 4]); } d.end(); }, '#e0a27c'),
+    ];
+    P.fly = group(scene); P.flyPath = mesh(new THREE.BufferGeometry(), glow(0xa48dff, .95), P.fly); P.flyGuide = mesh(new THREE.BufferGeometry(), glow(0xffffff, .22), P.fly);
+    P.marks = MILES.slice(4).map(m => { const a = m.km / RE, dot = mesh(new THREE.SphereGeometry(1, 18, 12), glow(0xffffff), P.fly), q = { a, dot }; q.tag = V.tag('place', { 375: 'As far as Islamabad: 375 km', 1200: 'As far as Karachi: 1,200 km', 6300: 'London: 6,300 km', 12742: 'As far as straight through the Earth', 40075: 'Once around the Earth' }[m.km], () => WATCH.at(a).multiplyScalar(R).addScaledVector(WATCH.side, -watchHalf() * .55)); return q; });
+    P.lhr = V.tag('place', 'Lahore', () => WATCH.at(-watchHalf() * .1).multiplyScalar(R), '#3fe08a');
+
+    /* the orbit */
+    P.orbit = group(scene); P.orbit.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(orbN, orbM, orbN.clone().cross(orbM)));
+    mesh(new THREE.TorusGeometry(ORB, .006, 6, 200), glow(0xaab8f5, .4), P.orbit);
+    const arc = new THREE.TorusGeometry(ORB, .016, 8, 60, 1), ap = arc.attributes.position, ac = []; for (let i = 0; i < ap.count; i++) { const k = Math.pow(clamp(Math.atan2(ap.getY(i), ap.getX(i)), 0, 1), 1.6); ac.push(k * .75, k * .55, k * .2); }
+    arc.setAttribute('color', new THREE.Float32BufferAttribute(ac, 3)); P.tail = mesh(arc, new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }), P.orbit);
+    P.pop = V.tag('sunpop', '', () => P.iss.position.clone().multiplyScalar(1.13));
+    P.dayTag = V.tag('place', 'Day side', () => vec(-1.45, -.95, 1).setLength(R), 'var(--day)'); P.nightTag = V.tag('place', 'Night side', () => vec(1.45, -.95, 1).setLength(R), 'var(--night)');
+    const on = (x, y, z) => () => vec(x, y, z).applyMatrix4(P.iss.matrixWorld);
+    P.issTags = [['Gold solar wings', on(.3, 0, -.4), '#e39a22'], ['Truss: 109 m long', on(0, .03, .235), '#9aa6b4'], ['Rooms for astronauts', on(.36, .0, 0), '#ffffff'], ['Radiators', on(-.27, -.07, -.17), '#c5ced7']].map(q => V.tag('part', q[0], q[1], q[2]));
+
+    /* the tower and the ball */
+    P.toss = group(scene); const tower = group(P.toss, 0, R), H = R * lift(400);
+    const st = metal(0xb4c0cd, .5, .45), rd = metal(0xd8483b, .3, .5); for (let i = 0; i < 6; i++) { const w = .13 - i * .014; for (const a of [-1, 1]) for (const b of [-1, 1]) mesh(box(.016, H / 6, .016), st, tower, a * w / 2, (i + .5) * H / 6, b * w / 2); mesh(box(w + .02, .022, w + .02), i % 2 ? rd : st, tower, 0, (i + 1) * H / 6 - .05); const x = mesh(box(w * 1.1, .01, .01), st, tower, 0, (i + .5) * H / 6, w / 2); x.rotation.z = i % 2 ? .6 : -.6; }
+    mesh(box(.3, .03, .2), rd, tower, .04, H - .05); const kid = group(tower, .1, H - .035); BUILD.walk(kid); kid.scale.setScalar(.27); kid.rotation.y = Math.PI; for (const l of kid.userData.legs) l.rotation.z = 0; kid.userData.legs[2].rotation.z = 2.2;
+    P.ball = mesh(new THREE.SphereGeometry(.06, 24, 18), metal(0xff8a2a, .1, .35), P.toss); mesh(new THREE.TorusGeometry(.06, .006, 8, 28), matte(0xffffff), P.ball);
+    P.beads = Kit.dots(P.toss, 1800, new THREE.SphereGeometry(.021, 10, 8), glow(0xffffff)); P.burst = Kit.dots(P.toss, 24, new THREE.SphereGeometry(.03, 10, 8), glow(0xffffff));
+    P.tossTags = [['Pretend tower: 400 km tall', () => vec(0, R - .24, .1), '#d8483b'], ['Ball', () => P.ball.position.clone().add(vec(-.18, .17, 0)), '#ff8a2a']].map((q, i) => V.tag(i ? 'part' : 'place', q[0], q[1], q[2]));
+  },
+});
+
+/* ---------- paths drawn over the globe ---------- */
+function tube(gc, from, to, side, high, r, n) {   // side and high move it off the middle of the path
+  const pts = []; for (let i = 0; i <= n; i++) pts.push(gc.at(lerp(from, to, i / n)).multiplyScalar(R).addScaledVector(gc.side, side).setLength(R + high));
+  return new THREE.TubeGeometry({ getPointAt: u => pts[Math.min(n, Math.round(u * n))].clone(), getPoint: u => pts[Math.min(n, Math.round(u * n))].clone(), getTangentAt: u => { const i = clamp(Math.round(u * n), 1, n - 1); return pts[i + 1].clone().sub(pts[i - 1]).normalize(); }, computeFrenetFrames: THREE.Curve.prototype.computeFrenetFrames }, n, r, 6, false);
+}
+const swap = (m, geo) => { m.geometry.dispose(); m.geometry = geo; };
+const unit = r => 2 * r.half, laneOf = (r, i) => (3.5 - i) * r.gap * unit(r), highOf = (r, id) => unit(r) * (.004 + .09 * (HIGH[id] || 0) * (r.id === 'earth' ? .45 : 1));
+const SEG = 240;
+function layRoute(r) {
+  const u = unit(r), gc = r.gc, n = SEG;
+  RACERS.forEach((q, i) => swap(P.trail[q.id], tube(gc, 0, gc.span, laneOf(r, i), highOf(r, q.id), u * (q.id === 'iss' ? .008 : .0055), n)));
+  const pos = [], idx = [], w = r.gap * u * 4.1; for (let i = 0; i <= n; i++) { for (const s of [-1, 1]) pos.push(...gc.at(gc.span * i / n).multiplyScalar(R).addScaledVector(gc.side, s * w).setLength(R + u * .0025).toArray()); if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); swap(P.road, g);
+  const put3 = (m, a) => { pose(m, gc.at(a).multiplyScalar(R + u * .005), gc.fwd(a), 1); m.scale.set(u * .022, u * .006, w * 2); };
+  put3(P.gateA, 0); put3(P.gateB, gc.span); P.gateB.visible = r.id !== 'earth';
+  P.from.el.textContent = r.id === 'earth' ? 'Start and finish' : r.from; P.to.el.textContent = r.to;
+}
+
+/* ---------- where the camera looks ---------- */
+let follow = null, lastMid = null;
+const reframe = () => { follow = null; lastMid = null; if (V.ok) { V.cam.now = null; V.cam.zoom = 1; } };
+function track(lat, lon) {                    // turn with the thing we follow, on top of wherever the child has dragged the view
+  const az = lon * RAD, el = lat * RAD, c = V.cam;
+  if (!follow) { c.az = az; c.el = el; } else { c.az += wrap(az - follow[0] + Math.PI, TAU) - Math.PI; c.el = clamp(c.el + el - follow[1], -1.35, 1.35); }
+  follow = [az, el];
+}
+function aimRace() {
+  const r = RS.route, [lat, lon] = latLon(r.gc.at(r.id === 'earth' ? .5 : r.gc.span / 2)); follow = null;
+  track(r.id === 'earth' ? 24 : lat - { isb: 32, khi: 30, lon: 18 }[r.id], lon + { isb: 12, khi: 12, lon: 4, earth: 0 }[r.id]);
+  setSun(dirOf([clamp(lat + 12, -60, 60), lon + (r.id === 'earth' ? -35 : -30)]));
+}
+const setSun = d => { P.sunDir.value.copy(d); V.sun.position.copy(d).multiplyScalar(12); };
+const cube = (p, h) => [{ x: [p.x - h, p.x + h], y: [p.y - h, p.y + h], z: [p.z - h, p.z + h] }];
+const watchAng = () => SW.t * ISS_KMS / RE;
+const watchHalf = () => { const a = Math.min(watchAng(), Math.PI); return lerp(Math.max(.1, R * Math.sin(a / 2) * .95), 2.25, ease((a - 1.3) / 1)); };
+const onGlobe = () => SW.t * ISS_KMS >= FLIP_KM;
+const leader = () => RS.phase === 'idle' || RS.phase === 'iss' || RS.phase === 'done' ? 'iss' : 'car';
+function boxes() {
+  if (S.mode === 'race') {
+    const r = RS.route; if (S.close) return cube(P.racer[leader()].position, r.half * .3);
+    return r.id === 'earth' ? cube(vec(0, 0, 0), 1.72) : cube(r.gc.at(r.gc.span / 2).multiplyScalar(R), r.half * .9);
+  }
+  if (S.mode === 'watch') {
+    if (!onGlobe()) return S.close ? cube(P.iss.position, .45) : [{ x: [-3.4, 3.7], y: [-.35, 1.5], z: [-1.2, 1.3] }];
+    if (S.close) return cube(P.iss.position, watchHalf() * .3);
+    const a = watchAng(), k = ease((a - 1.3) / 1); return cube(WATCH.at(Math.min(a, 2.4) / 2).multiplyScalar(R * (1 - k)), lerp(watchHalf() * .85, 1.72, k));
+  }
+  if (S.mode === 'orbit') return S.close ? cube(P.iss.position, .3) : cube(vec(0, 0, 0), 1.92);
+  if (S.close) return [{ x: [-1.1, .7], y: [1.85, 2.85], z: [-.2, .2] }];
+  const far = TS.far; return [{ x: [-2.3 - far * .5, 2.3 + far * .5], y: [-2.2 - far, 2.95], z: [-1, 1] }];
+}
+
+/* ================= DRAW ================= */
+const NOTES = {
+  race: 'The racers are drawn far too big, and the ones that fly are not at their real height.',
+  watch: 'Distances are to scale. The Space Station is drawn far too big.',
+  orbit: 'The orbit is drawn higher, and the station much bigger, so you can see them.',
+  throw: 'Real gravity and real speeds. Heights are stretched so you can see them, and we pretend there’s no air.',
+};
+const KEYS = {
+  race: [['#3fe08a', 'Start'], ['#ffffff', 'Finish'], ['#8f74ff', 'Space Station’s path']], watch: [['#a48dff', 'How far it has flown'], ['#ffffff', 'Milestones']],
+  orbit: [['var(--day)', 'Day side'], ['var(--night)', 'Night side'], ['#ffb25a', 'City lights'], ['#e39a22', 'Solar wings']], throw: [['#ff8a2a', 'This throw'], ['#9c8fd8', 'Earlier throws']],
+};
+let issPos = null;
+function drawRace3d(now) {
+  const r = RS.route, gc = r.gc, u = unit(r), k = r.id === 'earth' ? .085 : r.id === 'lon' ? .1 : .125;
+  RACERS.forEach((q, i) => {
+    const f = share(q), a = f * gc.span, g = P.racer[q.id], pos = gc.at(a).multiplyScalar(R).addScaledVector(gc.side, laneOf(r, i)).setLength(R + highOf(r, q.id));
+    pose(g, pos, gc.fwd(a), u * k * SIZE[q.id]);
+    P.trail[q.id].geometry.setDrawRange(0, Math.floor(f * SEG) * 36);
+    const go = RS.phase !== 'idle' && RS.phase !== 'pause' && f < 1 ? 1 : 0;
+    for (const l of g.userData.legs || []) l.rotation.z = go * Math.sin(now * (q.id === 'walk' ? 7 : 13) + l.userData.ph) * .6;
+  });
+  if (r.id === 'earth' && RS.phase === 'iss' && !Kit.calm.matches) track(24, latLon(gc.at(share(RACERS[0]) * TAU + .5))[1]);
+}
+function drawWatch3d() {
+  const d = SW.t * ISS_KMS, globe = onGlobe(); P.ruler.visible = !globe; P.fly.visible = globe;
+  if (P.wasGlobe !== globe) { P.wasGlobe = globe; reframe(); if (globe) { P.earthOn = true; } }
+  if (!globe) {
+    if (!follow) { track(19, -14); setSun(vec(-.3, .75, .6)); }
+    const s = 6 / Math.max(d, .16), x = -3 + d * s;
+    P.iss.position.set(x, .95, .2); P.iss.quaternion.setFromEuler(new THREE.Euler(.12, 0, 0)); P.iss.scale.setScalar(.95);
+    P.flown.scale.x = Math.max(.001, x + 3); P.flown.position.x = (x - 3) / 2; P.drop.scale.y = .9; P.drop.position.set(x, .47, .98);
+    for (const q of P.things) { const L = q.km * s; q.s = s; q.top = { .15: .02, .83: .1, 8.85: 1.9, 30: 1.4 }[q.km]; q.g.visible = L < 9 && L > .1; q.g.scale.setScalar(s); q.tag.show = L < 6.6 && L > .7; }
+    const span = 6 / s, raw = span / 5, p10 = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 5, 10].map(m => m * p10).find(v => v >= raw);
+    P.ticks.forEach((t, i) => { t.x = -3 + i * st * s; const show = t.x < 3.31; t.m.visible = t.tag.show = show; t.m.position.x = t.x; const v = i * st, tx = v < 1 ? `${Math.round(v * 1000)} m` : `${+v.toFixed(1)} km`; if (show && t.text !== tx) t.tag.el.textContent = t.text = tx; });
+    return;
+  }
+  const a = watchAng(), h = watchHalf(), aa = Math.min(a, TAU), [lat, lon] = latLon(WATCH.at(a > 1.3 ? Math.max(a / 2, a - .8) : a / 2));
+  track(a > 1.3 ? clamp(lat, -35, 40) : lat - 22, lon);
+  setSun(dirOf([clamp(lat + 15, -60, 60), lon - 30]));
+  if (!P.flyR || h / P.flyR > 1.12 || h < P.flyR) { P.flyR = h; swap(P.flyPath, tube(WATCH, 0, TAU, 0, h * .02, h * .014, 720)); swap(P.flyGuide, tube(WATCH, 0, TAU, 0, h * .008, h * .006, 360)); }
+  P.flyPath.geometry.setDrawRange(0, Math.ceil(aa / TAU * 720) * 36);
+  pose(P.iss, WATCH.at(a).multiplyScalar(R + h * .13), WATCH.fwd(a), h * .34);
+  for (const q of P.marks) { q.dot.position.copy(WATCH.at(q.a)).multiplyScalar(R + h * .01); q.dot.scale.setScalar(h * .024); P.facing(q.tag); q.tag.show = q.tag.show && q.a < Math.max(a * 2.6, .1) && q.a > a * .12; }
+  P.facing(P.lhr); P.lhr.show = P.lhr.show && a > 0;
+}
+function drawOrbit3d() {
+  const u = orbAt(O.th); pose(P.iss, u.clone().multiplyScalar(ORB), orbAt(O.th + Math.PI / 2), .52);
+  P.globe.rotation.y = -62 * RAD + TAU * O.t / DAY_S;
+  P.tail.rotation.z = O.th - 1; P.tail.visible = !S.close;
+  if (S.close) { const [lat, lon] = latLon(u); track(clamp(lat + 16, -70, 74), lon + 28); } else if (!follow) track(16, 0);
+  P.sunSprite.position.set(-4.2, 1.7, 1.2);
+  if (O.pop > 0) { if (P.popText !== O.popText) P.pop.el.textContent = P.popText = O.popText; P.pop.el.style.opacity = clamp(O.pop, 0, 1); }
+}
+function drawThrow3d(dt) {
+  P.globe.rotation.y = -52 * RAD; if (!follow) track(11, 0);
+  const p = TS.thrown ? toScene(TS.x, TS.y) : toScene(0, R0); P.ball.position.set(p[0], p[1], 0); P.ball.rotation.z += dt * (TS.run ? 6 : 0);
+  if (TS.thrown && p[1] < 0) TS.farGoal = Math.max(TS.farGoal || 0, Math.hypot(...p) - 2.15);
+  TS.far += ((TS.v0 > 7.55 && TS.thrown ? Math.max(TS.farGoal || 0, TS.v0 > 7.85 ? .95 : .4) : 0) - TS.far) * Math.min(1, dt * 3);
+  P.beads.begin(); TS.ghosts.forEach((g, i) => g.forEach(q => P.beads.add(q[0], q[1], 0, .62, ['#5d5596', '#7067ad', '#867cc6', '#9c8fd8'][i + 4 - TS.ghosts.length]))); for (const q of TS.pts) P.beads.add(q[0], q[1], 0, 1, '#ff9a3c'); P.beads.end();
+  P.burst.begin(); if (TS.hit) { const k = ease(TS.hit * 2.5), a0 = Math.atan2(p[1], p[0]); for (let i = 0; i < 9; i++) { const a = a0 + (i - 4) * .33, d = .08 + k * (i % 2 ? .3 : .2); P.burst.add(p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d, 0, i % 2 ? 1 : 1.35, i % 2 ? '#ffd45e' : '#ff5a3c'); } } P.burst.end();
+}
+
+let clockT = 0;
+function draw(dt) {
+  clockT += dt;
+  if (V.ok) {
+    const m = S.mode, flat = m === 'watch' && !onGlobe();
+    P.globe.visible = !flat; P.race.visible = m === 'race'; P.orbit.visible = P.sunSprite.visible = m === 'orbit'; P.toss.visible = m === 'throw'; P.iss.visible = m !== 'throw'; if (m !== 'watch') P.ruler.visible = P.fly.visible = false;
+    if (m === 'race' || m === 'watch') P.globe.rotation.y = 0;
+    for (const q of V.tags) if (q !== P.pop) q.show = false;
+    if (m === 'race') { drawRace3d(clockT); P.facing(P.from); P.facing(P.to); if (V.names) P.from.show = false; if (RS.route.id === 'earth') P.to.show = false; for (const r of RACERS) { P.facing(r.tag); } }
+    else if (m === 'watch') drawWatch3d(); else if (m === 'orbit') drawOrbit3d(); else drawThrow3d(dt);
+    P.pop.show = m === 'orbit' && O.pop > 0 && !S.close; P.dayTag.show = P.nightTag.show = m === 'orbit' && !S.close; if (m === 'orbit') { if (P.dayTag.show) { P.facing(P.dayTag); P.facing(P.nightTag); P.dayTag.show &&= P.dayTag.at().normalize().dot(SUN) > .1; P.nightTag.show &&= P.nightTag.at().normalize().dot(SUN) < -.1; } }
+    P.issTags.forEach(q => { q.show = (m === 'orbit' && S.close) || (m === 'watch' && S.close); }); P.tossTags.forEach(q => { q.show = m === 'throw'; });
+    // in the Earth's shadow the station goes dark
+    const lit = m === 'orbit' && O.dark ? .25 : 1; P.lit = P.lit === undefined ? lit : P.lit + (lit - P.lit) * Math.min(1, dt * 4);
+    for (const q of P.iss.userData.mats) { q.envMapIntensity = P.lit; if (q.emissiveMap) q.emissiveIntensity = .06 * P.lit; } V.sun.intensity = 1.9 * P.lit;
+    // when we travel with something, move the camera by exactly as much as it moved
+    P.iss.updateMatrixWorld(); const id = m === 'race' ? leader() : 'iss', at = S.close && m !== 'throw' ? P.racer[id].position : null;
+    if (at && lastMid && lastMid.id === id && V.cam.now) V.cam.now.mid.add(at.clone().sub(lastMid.p)); lastMid = at ? { id, p: at.clone() } : null;
+    V.render(dt);
+  }
+  draw2d();
+}
+
+/* ---------- the panel ---------- */
+const lanes = RACERS.map(r => { const li = document.createElement('li'); li.style.setProperty('--c', r.panel); li.innerHTML = `<div><b>${r.name}</b><span class="v">${fmtInt(r.kmh)} km/h</span></div><div class="track"><i></i><u></u></div><div class="t"></div>`; $('lanes').appendChild(li); return { r, bar: li.querySelector('i'), dot: li.querySelector('u'), res: li.querySelector('.t'), old: '' }; });
+const rows = MILES.map(m => { const li = document.createElement('li'); li.innerHTML = `<i></i><span>${m.name}</span><span>in ${fmtShortT(m.km / ISS_KMS)}</span>`; $('miles').appendChild(li); return { m, li, bar: li.firstChild }; });
+function draw2d() {
+  if (S.mode === 'race') {
+    for (const l of lanes) { const f = share(l.r); l.bar.style.transform = `scaleX(${f.toFixed(4)})`; l.dot.style.left = (f * 100).toFixed(2) + '%'; const t = RS.done.has(l.r.id) ? fmtDur(tripTime(l.r)) : ''; if (t !== l.old) l.res.textContent = l.old = t; }
+    put('raceClock', 'textContent', RS.phase === 'idle' ? 'Race clock: 0 sec' : `Race clock: ${fmtDur(RS.t)}`);
+    put('raceRate', 'textContent', RS.rate > 1 ? `sped up ${fmtInt(RS.rate)}×` : RS.phase === 'pause' ? 'paused' : '');
+    put('raceGo', 'textContent', RS.phase === 'idle' ? 'Start race' : 'Race again');
+  } else if (S.mode === 'watch') {
+    const t = SW.t, d = t * ISS_KMS; put('swDist', 'textContent', fmtKm(d)); put('swGo', 'textContent', SW.label);
+    put('swTime', 'textContent', t < 60 ? `in ${t.toFixed(t < 10 ? 2 : 1)} seconds` : `in ${Math.floor(t / 60)} min ${String(Math.floor(t % 60)).padStart(2, '0')} sec`);
+    put('swCmp', 'textContent', t ? `${fmtInt(d / .15)} cricket grounds in a row` : 'Press a button to start the clock'); put('swCar', 'textContent', t ? `A car would go only ${fmtKm(t * 120 / 3600)}` : '\u00a0');
+    rows.forEach((r, i) => { r.bar.style.transform = `scaleX(${clamp(d / r.m.km, 0, 1).toFixed(4)})`; r.li.classList.toggle('done', i < SW.passed); });
+  } else if (S.mode === 'orbit') {
+    const m = Math.floor(O.t / 60); put('oTime', 'textContent', m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${Math.floor(m / 1440)} d ${Math.floor(m % 1440 / 60)} hr`);
+    put('oLaps', 'textContent', String(Math.floor(O.t / ORBIT_S))); put('oSun', 'textContent', String(O.sunrises));
+  } else { put('vKms', 'textContent', TS.v.toFixed(2)); put('vKmh', 'textContent', `km/s = ${fmtInt(TS.v * 3600)} km/h`); }
+}
+
+/* ================= CONTROLS ================= */
+const PANELS = { race: 'pRace', watch: 'pWatch', orbit: 'pOrbit', throw: 'pThrow' };
 function setMode(m) {
-  O.mode = m;
-  const orbit = m === 'orbit';
-  $('orbitG').setAttribute('display', orbit ? 'inline' : 'none');
-  $('orbitCtl').setAttribute('display', orbit ? 'inline' : 'none');
-  $('throwG').setAttribute('display', orbit ? 'none' : 'inline');
-  $('throwCtl').setAttribute('display', orbit ? 'none' : 'inline');
-  tabOrbit.setLook(orbit ? '#facc15' : '#1e293b', orbit ? '#a16207' : '#475569', orbit ? '#1e293b' : '#e2e8f0');
-  tabThrow.setLook(!orbit ? '#facc15' : '#1e293b', !orbit ? '#a16207' : '#475569', !orbit ? '#1e293b' : '#e2e8f0');
-  if (orbit) say('🌍', 'The Space Station goes all the way around the Earth every <b>92 minutes</b>. Count the sunrises!');
-  else say('🤔', 'Why does it have to go so fast? Imagine throwing a ball off a giant tower <b>400 km tall</b>. Try a slow throw first, then faster and faster!');
+  if (S.mode === m) return;
+  if (S.mode === 'race' && RS.phase !== 'done') resetRace();
+  if (S.mode === 'watch' && SW.run) { SW.run = false; SW.label = 'Keep going'; }
+  S.mode = m; for (const k in PANELS) $(PANELS[k]).hidden = k !== m;
+  $('modes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  put('note', 'textContent', NOTES[m]); $('key').innerHTML = KEYS[m].map(k => `<li style="--c:${k[0]}"><i></i>${k[1]}</li>`).join('');
+  setClose(false); reframe(); P.wasGlobe = undefined;
+  if (V.ok) { if (m === 'race') aimRace(); else if (m === 'orbit') setSun(SUN); else if (m === 'throw') setSun(vec(-.45, .5, .75).normalize()); }
+  ({ race: raceIntro, watch: watchIntro, orbit: orbitIntro, throw: throwIntro })[m]();
 }
+$('modes').addEventListener('click', e => { if (e.target.dataset.mode) setMode(e.target.dataset.mode); });
+ROUTES.forEach(r => { const b = document.createElement('button'); b.className = 'flat pick'; b.innerHTML = `${r.id === 'earth' ? '' : 'To '}${r.btn}<small>${fmtInt(r.km)} km</small>`; b.addEventListener('click', () => pickRoute(r)); $('routes').appendChild(b); });
+$('raceGo').addEventListener('click', startRace);
+$('blink').addEventListener('click', () => timed(.3, 'one blink')); $('second').addEventListener('click', () => timed(1, 'one second')); $('minute').addEventListener('click', () => timed(60, 'one minute'));
+$('swGo').addEventListener('click', toggleSw); $('swReset').addEventListener('click', () => { resetSw(); watchIntro(); });
+[[1, 'Real speed'], [60, '60× faster'], [600, '600× faster']].forEach(([v, t]) => { const b = document.createElement('button'); b.dataset.v = v; b.textContent = t; b.addEventListener('click', () => setSpeed(v)); $('speeds').appendChild(b); });
+moveSlider = slider('vel', v => { TS.v = v; });
+[[120 / 3600, 'Car'], [900 / 3600, 'Airplane'], [3, '3 km/s'], [6, '6 km/s'], [ORBIT_V, 'Space Station'], [8, '8 km/s']].forEach(([v, t]) => { const b = document.createElement('button'); b.className = 'flat'; b.textContent = t; b.addEventListener('click', () => { setV(v); throwBall(); }); $('presets').appendChild(b); });
+$('throwGo').addEventListener('click', throwBall);
+$('vel').addEventListener('keydown', e => {
+  const d = { ArrowRight: .1, ArrowUp: .1, ArrowLeft: -.1, ArrowDown: -.1 }[e.key];
+  if (d) { setV(TS.v + d); e.preventDefault(); } else if (e.key === 'Enter') throwBall();
+});
+toggle('tNames', v => { S.names = V.names = v; });
+const setClose = toggle('tClose', v => { S.close = v; if (V.ok) V.cam.zoom = 1; if (S.mode === 'orbit') follow = null; });
 
-// =========================================================================
-// BOOT
-// =========================================================================
-setV(3);
-setSpeed(600);
-setMode('orbit');
-pickRoute(ROUTES[0]);
-resetSw();
-say('🧑‍🚀', 'The Space Station flies at <b>27,600 km/h</b>. That is <b>7.7 km every second!</b> Press <b>Start race</b> to see how fast that really is.');
-
-let last = performance.now();
-function loop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
-  last = now;
-  stepRace(dt);
-  stepSw(dt);
-  if (O.mode === 'orbit') stepOrbit(dt); else stepThrow(dt);
-  requestAnimationFrame(loop);
-}
-requestAnimationFrame(loop);
+/* ================= GO ================= */
+setV(3); setSpeed(600, true); O.dark = inShadow(orbAt(TH0)); O.th = TH0;
+setMode('race'); pickRoute(ROUTES[2]);
+say('How fast is the Space Station?', 'It flies at <b>27,600 km/h</b>. That is <b>7.7 km every second!</b> Press <b>Start race</b> to see how fast that really is.');
+Kit.loop(step, draw);
 </script>
 </body>
 </html>

@@ -4,1583 +4,526 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Why Do Cars Have Multiple Exhaust Pipes?</title>
+<meta name="description" content="A see-through 3D car for kids. Swap six real engines, watch every cylinder fire, and follow the exhaust puffs down the pipes to find out why cars have 1, 2 or 4 tailpipes.">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-  html, body { margin: 0; height: 100%; background: #fdf6e3; overflow: hidden; }
-  body { font-family: "Chalkboard SE", "Comic Sans MS", "Comic Neue", system-ui, sans-serif; }
-  svg { display: block; width: 100vw; height: 100vh; touch-action: manipulation; }
-  #rpmSliderGroup { touch-action: none; }
-  text { user-select: none; -webkit-user-select: none; }
-  .btn { cursor: pointer; }
-  .btn:hover > rect, .btn:hover > circle { filter: brightness(1.08); }
-  .btn:active > rect, .btn:active > circle { filter: brightness(0.95); }
-  #rpmKnob { cursor: grab; }
-  #rpmKnob:active { cursor: grabbing; }
-  .ptitle { font-size: 21px; font-weight: bold; }
-  .msg {
-    box-sizing: border-box; height: 100%; display: flex; align-items: center; gap: 18px;
-    padding: 0 24px; background: #fff; border: 5px solid #94a3b8; border-radius: 20px;
-    font-size: 22px; line-height: 1.25; color: #1e293b; transition: border-color .25s;
+  /* Colour is the lesson. Pipes: orange = left row, blue = right row.
+     Inside a cylinder: pale blue = air in, yellow = squeeze, red = boom, grey = puff out. */
+  :root { --accent: #16283b; --air: #7fd3ef; --squeeze: #ffc928; --boom: #f0361c; --puff: #8d9aa7; }
+  .views { position: absolute; left: 12px; top: 12px; z-index: 2; background: rgba(255,255,255,.92); }
+  .views button { min-height: 44px; padding: 4px 14px; white-space: nowrap; }
+  .view .hint { top: auto; bottom: 10px; }
+  .key { padding-top: 8px; }
+  .tip { min-width: 44px; min-height: 44px; border-radius: 12px; border: 2px solid var(--c); background: #fff; font-size: 14px; font-weight: 600; padding: 0 8px; }
+  .tip:hover, .tip.on { background: var(--yellow); }
+  .note { pointer-events: none; font-size: 14px; font-weight: 600; padding: 3px 10px; border-radius: 8px; background: #fff3c9; border: 1.5px solid #c98a00; }
+  .say { min-height: 128px; } .say .o { color: #b84f05; } .say .b { color: var(--blue); }
+
+  .beat { background: #16283b; color: #fff; padding: 12px 18px 14px; flex: 1 0 auto; max-height: 230px; display: flex; flex-direction: column; } aside .body { flex: none; }
+  .beat h2 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; line-height: 1.3; } .beat h2 span { font-size: 14px; font-weight: 400; color: #bccbd9; }
+  .beat canvas { display: block; width: 100%; height: 48px; flex: 1 0 48px; margin: 8px 0; border-radius: 8px; background: #0c1826; }
+  .order { display: flex; justify-content: space-between; list-style: none; margin: 0; padding: 0; font-size: 13px; font-weight: 700; }
+  .order li { flex: 0 1 30px; text-align: center; border-radius: 5px 5px 0 0; line-height: 22px; border-bottom: 3px solid var(--c); font-variant-numeric: tabular-nums; }
+  .order li.on { background: var(--boom); }
+  .pick b { display: block; font-size: 19px; line-height: 1.15; } .pick span { font-size: 13px; font-weight: 400; }
+  .body .flat.pick { padding: 5px 4px; min-height: 52px; }
+  .shape { margin: 8px 0 0; font-size: 14px; line-height: 1.3; min-height: 1.3em; }
+  .gasline { display: flex; justify-content: space-between; align-items: baseline; } .gasline label { font-size: 15px; font-weight: 600; } .gasline span { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #gas { --track: linear-gradient(90deg, #1fb36b, var(--yellow) 45%, var(--orange) 70%, var(--boom)); }
+  .ends { position: relative; height: 18px; display: block; } .ends span { position: absolute; transform: translateX(-50%); } .ends span:first-child { left: 0 !important; transform: none; } .ends span:last-child { left: auto !important; right: 0; transform: none; }
+  .counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+  .counts div { background: var(--soft); border-radius: 12px; padding: 8px 10px; } .counts dt { font-size: 13px; line-height: 1.2; color: var(--muted); } .counts dd { margin: 2px 0 0; font-size: 24px; line-height: 1.1; font-weight: 700; }
+  .counts dd small { font-size: 13px; font-weight: 600; display: block; min-height: 1.1em; }
+  .counts .same { background: #d9f1e4; } .counts .more { background: #fff0bd; }
+  @media (min-width: 901px) and (max-height: 760px) {
+    .beat { padding: 9px 16px 10px; } .beat canvas { height: 34px; flex-basis: 34px; margin: 5px 0; } .body h3 { margin-bottom: 5px; } .body .flat.pick { min-height: 46px; } .pick b { font-size: 17px; }
+    .counts div { padding: 5px 9px; } .counts dd { font-size: 20px; } .body { gap: 8px; } .slide { height: 36px; } .shape { margin-top: 5px; } .say { min-height: 118px; }
   }
-  .msg .emo { font-size: 42px; flex-shrink: 0; }
+  @media (max-width: 1100px) { .views button { padding: 4px 11px; } }
+  @media (max-width: 520px) { .views { left: 8px; top: 8px; } .stage { height: 400px; } .say { min-height: 196px; } .tip { font-size: 13px; padding: 0 4px; } }
 </style>
 </head>
 <body>
-<svg id="svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Interactive engine configurations and exhaust pipes explainer">
-  <defs>
-    <linearGradient id="skyBg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#f8fafc"/>
-    </linearGradient>
-    <linearGradient id="carRearBg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#dbeafe"/><stop offset="0.72" stop-color="#f1f5f9"/><stop offset="0.72" stop-color="#cbd5e1"/><stop offset="1" stop-color="#94a3b8"/>
-    </linearGradient>
-    <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#94a3b8"/><stop offset="0.45" stop-color="#e2e8f0"/><stop offset="1" stop-color="#64748b"/>
-    </linearGradient>
-    <linearGradient id="rpmFillGrad" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#22c55e"/><stop offset="0.55" stop-color="#f59e0b"/><stop offset="1" stop-color="#ef4444"/>
-    </linearGradient>
-    <radialGradient id="boomGrad" cx="50%" cy="50%" r="55%">
-      <stop offset="0" stop-color="#fef08a"/><stop offset="0.5" stop-color="#fb923c"/><stop offset="1" stop-color="#ef4444" stop-opacity="0.25"/>
-    </radialGradient>
-    <filter id="glowSoft" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="4" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-    <clipPath id="pipesClip"><rect x="32" y="72" width="996" height="346" rx="20"/></clipPath>
-    <clipPath id="rearClip"><rect x="716" y="122" width="298" height="244" rx="16"/></clipPath>
-    <clipPath id="engineClip"><rect x="32" y="437" width="1536" height="361" rx="20"/></clipPath>
-    <clipPath id="beatClip"><rect x="702" y="734" width="676" height="44" rx="10"/></clipPath>
-  </defs>
+<header>
+  <a href="../" aria-label="Back to all machines"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>Why do cars have 1, 2 or 4 exhaust pipes?</h1>
+  <div class="tools">
+    <button id="tNames" aria-pressed="false">Part names</button>
+    <button id="soundBtn" aria-pressed="false">Sound off</button>
+    <button id="pauseBtn" aria-pressed="false">Pause</button>
+  </div>
+</header>
 
-  <!-- ================= HEADER ================= -->
-  <a href="../" aria-label="Back to all machines">
-    <g class="btn">
-      <rect x="30" y="15" width="158" height="38" rx="19" fill="#fff" stroke="#94a3b8" stroke-width="2.5"/>
-      <text x="109" y="40" text-anchor="middle" font-size="17" font-weight="bold" fill="#334155">← All machines</text>
-    </g>
-  </a>
-  <text x="845" y="46" text-anchor="middle" font-size="34" font-weight="bold" fill="#1e293b">Why do cars have 1, 2, or 4 EXHAUST PIPES?</text>
+<div class="left">
+  <div class="stage">
+    <div class="view" id="view">
+      <div class="seg views" role="group" aria-label="Where to look">
+        <button data-view="engine" aria-pressed="false">Engine</button><button data-view="car" aria-pressed="true">Whole car</button><button data-view="back" aria-pressed="false">Back of car</button>
+      </div>
+      <p class="hint">Drag to look around</p>
+    </div>
+    <ul class="key">
+      <li style="--c:var(--air)"><i></i>1. Air in</li><li style="--c:var(--squeeze)"><i></i>2. Squeeze</li><li style="--c:var(--boom)"><i></i>3. Boom!</li><li style="--c:var(--puff)"><i></i>4. Puff out</li>
+      <li style="--c:var(--orange)"><i></i><span id="keyA"></span></li><li id="keyBox" style="--c:var(--blue)"><i></i>Right row’s pipes</li>
+    </ul>
+  </div>
+  <div class="say" aria-live="polite"><h2 id="sayH"></h2><p id="sayP"></p></div>
+</div>
 
-  <!-- ================= TOP-LEFT: TAILPIPES & UNDERBODY TRACE ================= -->
-  <rect x="30" y="70" width="1000" height="350" rx="22" fill="url(#skyBg)"/>
-  <g clip-path="url(#pipesClip)">
-    <!-- Underbody panel background -->
-    <rect x="44" y="122" width="658" height="244" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2.5"/>
-    <text x="58" y="144" font-size="14" font-weight="bold" fill="#64748b">UNDER THE CAR (follow the smoke from engine to bumper!)</text>
+<aside>
+  <div class="beat">
+    <h2><b id="smoothT"></b><span id="smoothS"></span></h2>
+    <canvas id="strip" role="img" aria-label="Firing rhythm. Each bar is one boom."></canvas>
+    <ol class="order" id="order" aria-label="Firing order"></ol>
+  </div>
+  <div class="body">
+    <div><h3>Pick an engine</h3><div class="row three" id="picks"></div><p class="shape" id="shape"></p></div>
+    <div>
+      <div class="gasline"><label for="gas">Gas pedal</label><span id="rpm"></span></div>
+      <input class="slide" id="gas" type="range" min="0" max="1" step="0.01" value="0.22">
+      <div class="ends"><span style="left:0">slow-mo</span><span style="left:32%">idle</span><span style="left:67%">cruise</span><span style="left:100%">redline</span></div>
+    </div>
+    <div><h3>Tailpipes on the bumper</h3>
+      <div class="seg" role="group"><button data-tip="real">Match</button><button data-tip="split">Y-split</button><button data-tip="fake">Fake tips</button></div></div>
+    <dl class="counts">
+      <div><dt>Cylinder rows</dt><dd id="nRows"></dd></div><div><dt>Real exhaust paths</dt><dd id="nPaths"></dd></div><div id="tipsBox"><dt>Pipes you can see</dt><dd><span id="nTips"></span><small id="nNote"></small></dd></div>
+    </dl>
+  </div>
+</aside>
 
-    <!-- Car chassis top-down silhouette -->
-    <g id="carChassis">
-      <!-- 4 wheels -->
-      <rect x="132" y="152" width="70" height="22" rx="7" fill="#334155"/>
-      <rect x="132" y="324" width="70" height="22" rx="7" fill="#334155"/>
-      <rect x="526" y="152" width="70" height="22" rx="7" fill="#334155"/>
-      <rect x="526" y="324" width="70" height="22" rx="7" fill="#334155"/>
-      <!-- Body outline -->
-      <path d="M 74 176 Q 74 162 114 162 L 626 162 Q 658 162 666 184 L 666 314 Q 658 336 626 336 L 114 336 Q 74 336 74 322 Z"
-            fill="#e2e8f0" fill-opacity="0.55" stroke="#94a3b8" stroke-width="3" stroke-dasharray="9 6"/>
-      <!-- Front hood label -->
-      <rect x="86" y="178" width="142" height="142" rx="14" fill="#fff" stroke="#64748b" stroke-width="2.5"/>
-      <text x="157" y="196" text-anchor="middle" font-size="13" font-weight="bold" fill="#475569">ENGINE</text>
-      <text x="157" y="313" text-anchor="middle" font-size="12" font-weight="bold" fill="#64748b">front of car</text>
-    </g>
-
-    <!-- Dynamic underbody engine banks, pipes, mufflers, puffs -->
-    <g id="underbodyPipes"></g>
-    <g id="underbodyPuffs"></g>
-
-    <!-- Rear bumper closeup box -->
-    <rect x="716" y="122" width="298" height="244" rx="16" fill="url(#carRearBg)" stroke="#64748b" stroke-width="2.5"/>
-    <g clip-path="url(#rearClip)">
-      <text x="865" y="144" text-anchor="middle" font-size="14" font-weight="bold" fill="#334155">BACK OF THE CAR (tap a pipe!)</text>
-      <!-- Rear car silhouette -->
-      <g id="rearCar">
-        <!-- Rear wheels -->
-        <rect x="742" y="294" width="38" height="44" rx="8" fill="#1e293b"/>
-        <rect x="950" y="294" width="38" height="44" rx="8" fill="#1e293b"/>
-        <!-- Cabin roof -->
-        <path d="M 768 214 L 788 166 Q 794 156 810 156 L 920 156 Q 936 156 942 166 L 962 214 Z"
-              fill="#ef4444" stroke="#7f1d1d" stroke-width="3" stroke-linejoin="round"/>
-        <!-- Rear window -->
-        <path d="M 784 210 L 798 172 Q 802 166 814 166 L 916 166 Q 928 166 932 172 L 946 210 Z"
-              fill="#bae6fd" stroke="#334155" stroke-width="2.5" stroke-linejoin="round"/>
-        <!-- Trunk & body -->
-        <rect x="734" y="212" width="262" height="84" rx="18" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>
-        <!-- Taillights -->
-        <rect x="744" y="226" width="46" height="24" rx="8" fill="#fca5a5" stroke="#991b1b" stroke-width="2.5"/>
-        <rect x="748" y="232" width="16" height="12" rx="4" fill="#fef08a"/>
-        <rect x="940" y="226" width="46" height="24" rx="8" fill="#fca5a5" stroke="#991b1b" stroke-width="2.5"/>
-        <rect x="966" y="232" width="16" height="12" rx="4" fill="#fef08a"/>
-        <!-- License plate -->
-        <rect x="816" y="232" width="98" height="34" rx="6" fill="#fefce8" stroke="#334155" stroke-width="2.5"/>
-        <text id="plateText" x="865" y="256" text-anchor="middle" font-size="18" font-weight="bold" fill="#1e293b">V8-ROAR</text>
-        <!-- Dark bumper lower trim -->
-        <rect x="738" y="274" width="254" height="34" rx="12" fill="#334155" stroke="#0f172a" stroke-width="2.5"/>
-      </g>
-      <!-- Dynamic tailpipe tips & rear smoke puffs -->
-      <g id="rearPuffs"></g>
-      <g id="rearTips"></g>
-    </g>
-
-    <!-- Bottom pill counters inside top-left panel -->
-    <g id="statBar">
-      <rect x="44" y="374" width="290" height="34" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
-      <text id="statRows" x="189" y="397" text-anchor="middle" font-size="16" font-weight="bold" fill="#334155"></text>
-
-      <rect x="348" y="374" width="316" height="34" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
-      <text id="statPaths" x="506" y="397" text-anchor="middle" font-size="16" font-weight="bold" fill="#334155"></text>
-
-      <rect id="statTipsBox" x="678" y="374" width="336" height="34" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
-      <text id="statTips" x="846" y="397" text-anchor="middle" font-size="16" font-weight="bold" fill="#334155"></text>
-    </g>
-  </g>
-  <rect x="30" y="70" width="1000" height="350" rx="22" fill="none" stroke="#64748b" stroke-width="3"/>
-  <text x="52" y="104" class="ptitle" fill="#334155">FOLLOW THE PIPES!</text>
-
-  <!-- Tip trick selector buttons in top-left header -->
-  <text x="526" y="102" text-anchor="end" font-size="15" font-weight="bold" fill="#475569">Bumper tips:</text>
-  <g class="btn" data-tipmode="real" id="tipBtnReal">
-    <rect x="536" y="80" width="144" height="34" rx="10" fill="#0ea5e9" stroke="#0369a1" stroke-width="2"/>
-    <text x="608" y="103" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">✔ Match pipes</text>
-  </g>
-  <g class="btn" data-tipmode="split" id="tipBtnSplit">
-    <rect x="688" y="80" width="156" height="34" rx="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
-    <text x="766" y="103" text-anchor="middle" font-size="15" font-weight="bold" fill="#334155">🔀 Y-split tips</text>
-  </g>
-  <g class="btn" data-tipmode="fake" id="tipBtnFake">
-    <rect x="852" y="80" width="162" height="34" rx="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
-    <text x="933" y="103" text-anchor="middle" font-size="15" font-weight="bold" fill="#334155">🎭 Fake tip trick!</text>
-  </g>
-
-  <!-- ================= TOP-RIGHT: ENGINE PICKER & GAS PEDAL ================= -->
-  <rect x="1050" y="70" width="520" height="350" rx="22" fill="#fff" stroke="#f97316" stroke-width="3"/>
-  <text x="1072" y="102" class="ptitle" fill="#ea580c">PICK AN ENGINE</text>
-  <text id="engBadge" x="1548" y="100" text-anchor="end" font-size="14" font-weight="bold" fill="#64748b">8 cyls · V-shape (90°)</text>
-
-  <!-- 6 Engine buttons (3x2 grid) -->
-  <g id="engineButtons"></g>
-
-  <!-- RPM / Gas Pedal Slider -->
-  <rect x="1072" y="246" width="476" height="90" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-  <text x="1088" y="272" font-size="16" font-weight="bold" fill="#334155">⛽ GAS PEDAL (RPM)</text>
-  <text id="rpmReadout" x="1532" y="272" text-anchor="end" font-size="17" font-weight="bold" fill="#ea580c">800 RPM · idling</text>
-
-  <!-- Slider track -->
-  <g id="rpmSliderGroup" style="cursor:pointer;">
-    <rect x="1090" y="284" width="440" height="32" fill="transparent"/>
-    <rect x="1094" y="292" width="432" height="16" rx="8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
-    <rect id="rpmFill" x="1094" y="292" width="120" height="16" rx="8" fill="url(#rpmFillGrad)"/>
-    <g id="rpmKnob" transform="translate(1214 300)">
-      <circle r="17" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>
-      <circle cx="-4" cy="-5" r="4.5" fill="#fff" opacity="0.6"/>
-    </g>
-  </g>
-  <text x="1094" y="328" font-size="13" font-weight="bold" fill="#64748b">🐢 slow-mo</text>
-  <text x="1234" y="328" text-anchor="middle" font-size="13" font-weight="bold" fill="#64748b">idle</text>
-  <text x="1386" y="328" text-anchor="middle" font-size="13" font-weight="bold" fill="#64748b">cruise</text>
-  <text x="1526" y="328" text-anchor="end" font-size="13" font-weight="bold" fill="#dc2626">🏎️ redline!</text>
-
-  <!-- Sound & Pause Buttons -->
-  <g class="btn" id="soundBtn">
-    <rect id="soundRect" x="1072" y="348" width="232" height="54" rx="14" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2.5"/>
-    <text id="soundText" x="1188" y="383" text-anchor="middle" font-size="20" font-weight="bold" fill="#334155">🔇 SOUND: OFF</text>
-  </g>
-  <g class="btn" id="pauseBtn">
-    <rect id="pauseRect" x="1316" y="348" width="232" height="54" rx="14" fill="#22c55e" stroke="#15803d" stroke-width="2.5"/>
-    <text id="pauseText" x="1432" y="383" text-anchor="middle" font-size="20" font-weight="bold" fill="#fff">⏸ PAUSE</text>
-  </g>
-
-  <!-- ================= BOTTOM: INSIDE THE ENGINE (X-RAY) ================= -->
-  <rect x="30" y="435" width="1540" height="365" rx="22" fill="#fff" stroke="#6366f1" stroke-width="3"/>
-  <g clip-path="url(#engineClip)">
-    <text x="52" y="466" class="ptitle" fill="#4f46e5">INSIDE THE ENGINE <tspan font-size="16" font-weight="normal" fill="#64748b">(end-on shape + every cylinder firing)</tspan></text>
-
-    <!-- 4-stroke legend -->
-    <g transform="translate(835 458)" font-size="15" font-weight="bold" fill="#334155">
-      <circle cx="0" cy="-5" r="8" fill="#60a5fa" stroke="#1d4ed8" stroke-width="2"/>
-      <text x="14" y="0">1. Air in</text>
-      <circle cx="115" cy="-5" r="8" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
-      <text x="129" y="0">2. Squeeze</text>
-      <circle cx="248" cy="-5" r="8" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
-      <text x="262" y="0">3. BOOM! 💥</text>
-      <circle cx="398" cy="-5" r="8" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
-      <text x="412" y="0">4. Exhaust puff 💨</text>
-    </g>
-
-    <!-- Left sub-panel: End-on cross section -->
-    <rect x="46" y="482" width="602" height="304" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-    <text x="64" y="505" font-size="15" font-weight="bold" fill="#475569">FRONT VIEW (cross-section)</text>
-    <rect x="480" y="490" width="156" height="30" rx="10" fill="#eef2ff" stroke="#818cf8" stroke-width="2"/>
-    <text id="shapePill" x="558" y="510" text-anchor="middle" font-size="14" font-weight="bold" fill="#4338ca">V-shape (90°)</text>
-    <g id="crossSection"></g>
-    <g id="crossPuffs"></g>
-
-    <!-- Right sub-panel: Top-down cylinder rows + manifold -->
-    <rect x="668" y="482" width="886" height="236" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-    <text x="686" y="505" font-size="15" font-weight="bold" fill="#475569">TOP VIEW (all cylinders feeding the exhaust pipes)</text>
-    <text id="firingLabel" x="1536" y="505" text-anchor="end" font-size="14" font-weight="bold" fill="#64748b"></text>
-    <g id="topView"></g>
-    <g id="topPuffs"></g>
-
-    <!-- Firing beat / smoothness timeline -->
-    <rect x="668" y="726" width="886" height="60" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-    <text x="686" y="747" font-size="13" font-weight="bold" fill="#64748b">FIRING</text>
-    <text x="686" y="766" font-size="13" font-weight="bold" fill="#64748b">RHYTHM</text>
-    <rect x="752" y="734" width="626" height="44" rx="10" fill="#1e293b"/>
-    <g clip-path="url(#beatClip)" id="beatTrack"></g>
-    <line x1="772" y1="734" x2="772" y2="778" stroke="#facc15" stroke-width="3" stroke-dasharray="4 3"/>
-    <text id="smoothTitle" x="1466" y="753" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e293b"></text>
-    <text id="smoothSub" x="1466" y="773" text-anchor="middle" font-size="13" fill="#64748b"></text>
-  </g>
-  <rect x="30" y="435" width="1540" height="365" rx="22" fill="none" stroke="#6366f1" stroke-width="3"/>
-
-  <!-- ================= BOTTOM EXPLANATION BANNER ================= -->
-  <foreignObject x="30" y="812" width="1540" height="80">
-    <div class="msg" id="msg"><span class="emo" id="msgEmo"></span><span id="msgText"></span></div>
-  </foreignObject>
-</svg>
-
+<script src="../shared/three.min.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
-const NS = 'http://www.w3.org/2000/svg';
-const $ = id => document.getElementById(id);
-function el(tag, attrs, parent) {
-  const e = document.createElementNS(NS, tag);
-  for (const k in attrs) e.setAttribute(k, attrs[k]);
-  if (parent) parent.appendChild(e);
-  return e;
-}
-function txt(attrs, text, parent) {
-  const t = el('text', { 'font-size': 15, 'font-weight': 'bold', fill: '#334155', ...attrs }, parent);
-  t.textContent = text;
-  return t;
-}
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const wrap = (v, m) => ((v % m) + m) % m;
-const lerp = (a, b, t) => a + (b - a) * t;
+'use strict';
+const { $, clamp, lerp, wrap, TAU, put, say, toggle, slider, box, roundBox, cyl, ring, lathe, pipe, curve, metal, matte, glass, glow, mesh, group } = Kit;
 const RAD = Math.PI / 180;
 
-// Bank colors shared across underbody, cross-section, top view, and firing track
-const BANK_COL = ['#f97316', '#0ea5e9'];      // Orange = Bank A (or single row), Sky Blue = Bank B
-const BANK_DARK = ['#9a3412', '#0369a1'];
-const BANK_LIGHT = ['#ffedd5', '#e0f2fe'];
-
-// =========================================================================
-// ENGINE DEFINITIONS (mechanically grounded, kid-friendly)
-// =========================================================================
-// phaseDeg: crank angle (0..720) when cylinder hits TDC firing (start of BOOM stroke).
-// In a 4-stroke cycle (720°):
-//   0..180°   = BOOM (Power)
-//   180..360° = Exhaust (Puff out!)
-//   360..540° = Intake (Air in)
-//   540..720° = Compression (Squeeze)
+/* ================= THE ENGINES =================
+   phase = crank angle (0 to 720) where that cylinder goes boom. One full cycle is two turns of the crank:
+   0-180 boom, 180-360 puff out, 360-540 air in, 540-720 squeeze.
+   Angles run from straight up towards the car's left side, which is also the way the crank turns seen from the front.
+   side 1 = left row (orange pipes), -1 = right row (blue pipes). k = which crank throw, counted from the front.
+   So a cylinder's crank pin sits at (row angle - phase). In the V8 that puts 1&2, 3&4, 5&6 and 7&8 on shared pins,
+   in the V6 the pairs are 60 degrees apart and in the W12 12 degrees, just like the real ones. */
+const row1 = phases => phases.map((phase, k) => ({ num: k + 1, k, side: 1, tilt: 0, phase }));
+const vee = (half, odd, phases) => phases.map((phase, i) => { const side = i % 2 ? -odd : odd; return { num: i + 1, k: i >> 1, side, tilt: side * half, phase }; });
 const ENGINES = {
-  I3: {
-    id: 'I3', name: 'Inline-3', short: 'I3', sub: '3 in 1 row',
-    cylinders: 3, rows: 1, realPaths: 1, naturalTips: 1,
-    shapeLabel: 'Straight I (0°)', shapeLetter: 'I',
-    plate: 'I3-MINI', color: '#16a34a',
-    smoothTitle: 'Bumpy beat!', smoothSub: '1 boom every 240°',
-    // Cross-section banks: angleDeg (0 = straight up), exhaustSide (-1 left, +1 right), bankIdx (0 or 1), cylIdx (which cylinder drives this cross-section piston)
-    crossBanks: [
-      { angleDeg: 0, exhaustSide: 1, bankIdx: 0, cylIdx: 0, depthCount: 3 }
-    ],
-    // Top-down cylinders: { num, row, col, bankIdx, phaseDeg }
-    cyls: [
-      { num: 1, row: 0, col: 0, bankIdx: 0, phaseDeg: 0 },
-      { num: 2, row: 0, col: 1, bankIdx: 0, phaseDeg: 480 },
-      { num: 3, row: 0, col: 2, bankIdx: 0, phaseDeg: 240 },
-    ],
-    firingText: 'Firing order: 1 → 3 → 2',
-    audio: { order: 1.5, rumble: 0.42, tone: 0.35, bass: 0.55 },
-    desc: '<b>INLINE-3:</b> 3 cylinders stand in <b>1 straight row</b>, so all their exhaust leaves through <b>1 pipe</b>. Small, light, and great on gas—found in tiny city cars!'
-  },
-  I4: {
-    id: 'I4', name: 'Inline-4', short: 'I4', sub: '4 in 1 row',
-    cylinders: 4, rows: 1, realPaths: 1, naturalTips: 1,
-    shapeLabel: 'Straight I (0°)', shapeLetter: 'I',
-    plate: 'I4-EASY', color: '#0ea5e9',
-    smoothTitle: 'Steady beat', smoothSub: '1 boom every 180°',
-    crossBanks: [
-      { angleDeg: 0, exhaustSide: 1, bankIdx: 0, cylIdx: 0, depthCount: 4 }
-    ],
-    cyls: [
-      { num: 1, row: 0, col: 0, bankIdx: 0, phaseDeg: 0 },
-      { num: 2, row: 0, col: 1, bankIdx: 0, phaseDeg: 540 },
-      { num: 3, row: 0, col: 2, bankIdx: 0, phaseDeg: 180 },
-      { num: 4, row: 0, col: 3, bankIdx: 0, phaseDeg: 360 },
-    ],
-    firingText: 'Firing order: 1 → 3 → 4 → 2',
-    audio: { order: 2.0, rumble: 0.25, tone: 0.55, bass: 0.45 },
-    desc: '<b>INLINE-4:</b> The world’s most common car engine! All 4 cylinders line up in <b>1 row</b> and share <b>1 exhaust path</b>—try <b>Y-split tips</b> to see why some 4-cylinder cars still have 2 tips!'
-  },
-  I6: {
-    id: 'I6', name: 'Inline-6', short: 'I6', sub: '6 in 1 row',
-    cylinders: 6, rows: 1, realPaths: 1, naturalTips: 1,
-    shapeLabel: 'Long I (0°)', shapeLetter: 'I',
-    plate: 'I6-SILK', color: '#8b5cf6',
-    smoothTitle: 'Silky smooth!', smoothSub: '1 boom every 120°',
-    crossBanks: [
-      { angleDeg: 0, exhaustSide: 1, bankIdx: 0, cylIdx: 0, depthCount: 6 }
-    ],
-    cyls: [
-      { num: 1, row: 0, col: 0, bankIdx: 0, phaseDeg: 0 },
-      { num: 2, row: 0, col: 1, bankIdx: 0, phaseDeg: 480 },
-      { num: 3, row: 0, col: 2, bankIdx: 0, phaseDeg: 240 },
-      { num: 4, row: 0, col: 3, bankIdx: 0, phaseDeg: 600 },
-      { num: 5, row: 0, col: 4, bankIdx: 0, phaseDeg: 120 },
-      { num: 6, row: 0, col: 5, bankIdx: 0, phaseDeg: 360 },
-    ],
-    firingText: 'Firing order: 1 → 5 → 3 → 6 → 2 → 4',
-    audio: { order: 3.0, rumble: 0.14, tone: 0.72, bass: 0.5 },
-    desc: '<b>INLINE-6:</b> 6 cylinders in <b>1 extra-long row</b>! Pistons move in balanced pairs so it runs silky smooth—still just <b>1 row</b>, feeding <b>1 main exhaust side</b> (often split into 2 sporty tips).'
-  },
-  V6: {
-    id: 'V6', name: 'V6', short: 'V6', sub: '2 rows of 3',
-    cylinders: 6, rows: 2, realPaths: 2, naturalTips: 2,
-    shapeLabel: 'V-shape (60°)', shapeLetter: 'V',
-    plate: 'V6-ZOOM', color: '#f59e0b',
-    smoothTitle: 'Quick & smooth', smoothSub: '1 boom every 120°',
-    crossBanks: [
-      { angleDeg: -30, exhaustSide: -1, bankIdx: 0, cylIdx: 0, depthCount: 3 },
-      { angleDeg: 30,  exhaustSide: 1,  bankIdx: 1, cylIdx: 1, depthCount: 3 },
-    ],
-    cyls: [
-      { num: 1, row: 0, col: 0, bankIdx: 0, phaseDeg: 0 },
-      { num: 2, row: 1, col: 0, bankIdx: 1, phaseDeg: 120 },
-      { num: 3, row: 0, col: 1, bankIdx: 0, phaseDeg: 240 },
-      { num: 4, row: 1, col: 1, bankIdx: 1, phaseDeg: 360 },
-      { num: 5, row: 0, col: 2, bankIdx: 0, phaseDeg: 480 },
-      { num: 6, row: 1, col: 2, bankIdx: 1, phaseDeg: 600 },
-    ],
-    firingText: 'Firing order: 1 → 2 → 3 → 4 → 5 → 6',
-    audio: { order: 3.0, rumble: 0.34, tone: 0.62, bass: 0.65 },
-    desc: '<b>V6:</b> Split 6 cylinders into <b>2 tilted rows of 3</b> (a V shape!) so the engine is much shorter. Now there are <b>2 sides</b>, so it naturally has <b>2 exhaust pipes</b>—one for the orange row and one for the blue row!'
-  },
-  V8: {
-    id: 'V8', name: 'V8', short: 'V8', sub: '2 rows of 4',
-    cylinders: 8, rows: 2, realPaths: 2, naturalTips: 2,
-    shapeLabel: 'V-shape (90°)', shapeLetter: 'V',
-    plate: 'V8-ROAR', color: '#ef4444',
-    smoothTitle: 'Deep rumble!', smoothSub: '1 boom every 90°',
-    crossBanks: [
-      { angleDeg: -45, exhaustSide: -1, bankIdx: 0, cylIdx: 0, depthCount: 4 },
-      { angleDeg: 45,  exhaustSide: 1,  bankIdx: 1, cylIdx: 1, depthCount: 4 },
-    ],
-    // Cross-plane V8 firing order 1-8-4-3-6-5-7-2 (left bank odd 1,3,5,7; right bank even 2,4,6,8)
-    cyls: [
-      { num: 1, row: 0, col: 0, bankIdx: 0, phaseDeg: 0 },
-      { num: 3, row: 0, col: 1, bankIdx: 0, phaseDeg: 270 },
-      { num: 5, row: 0, col: 2, bankIdx: 0, phaseDeg: 450 },
-      { num: 7, row: 0, col: 3, bankIdx: 0, phaseDeg: 540 },
-      { num: 2, row: 1, col: 0, bankIdx: 1, phaseDeg: 630 },
-      { num: 4, row: 1, col: 1, bankIdx: 1, phaseDeg: 180 },
-      { num: 6, row: 1, col: 2, bankIdx: 1, phaseDeg: 360 },
-      { num: 8, row: 1, col: 3, bankIdx: 1, phaseDeg: 90 },
-    ],
-    firingText: 'Firing order: 1 → 8 → 4 → 3 → 6 → 5 → 7 → 2',
-    audio: { order: 4.0, rumble: 0.72, tone: 0.45, bass: 0.92 },
-    desc: '<b>V8:</b> <b>2 wide rows of 4 cylinders</b> (90° apart) = <b>2 big exhaust paths</b>! Notice how the orange and blue banks sometimes fire twice in a row—that gives V8s their famous deep <b>rumble</b>! Try <b>Y-split tips</b> for 4 pipes!'
-  },
-  W12: {
-    id: 'W12', name: 'W12', short: 'W12', sub: '4 rows of 3',
-    cylinders: 12, rows: 4, realPaths: 2, naturalTips: 4,
-    shapeLabel: 'W-shape (4 rows!)', shapeLetter: 'W',
-    plate: 'W12-MAX', color: '#db2777',
-    smoothTitle: 'Ultra smooth!', smoothSub: '1 boom every 60°',
-    crossBanks: [
-      { angleDeg: -45, exhaustSide: -1, bankIdx: 0, cylIdx: 0,  depthCount: 3 },
-      { angleDeg: -22, exhaustSide: -1, bankIdx: 0, cylIdx: 3,  depthCount: 3 },
-      { angleDeg: 22,  exhaustSide: 1,  bankIdx: 1, cylIdx: 6,  depthCount: 3 },
-      { angleDeg: 45,  exhaustSide: 1,  bankIdx: 1, cylIdx: 9,  depthCount: 3 },
-    ],
-    // Two narrow-angle VR6 banks (rows 0&1 = left orange bank of 6; rows 2&3 = right blue bank of 6)
-    cyls: [
-      { num: 1,  row: 0, col: 0, bankIdx: 0, phaseDeg: 0 },
-      { num: 3,  row: 0, col: 1, bankIdx: 0, phaseDeg: 240 },
-      { num: 5,  row: 0, col: 2, bankIdx: 0, phaseDeg: 480 },
-      { num: 2,  row: 1, col: 0, bankIdx: 0, phaseDeg: 120 },
-      { num: 4,  row: 1, col: 1, bankIdx: 0, phaseDeg: 360 },
-      { num: 6,  row: 1, col: 2, bankIdx: 0, phaseDeg: 600 },
-      { num: 7,  row: 2, col: 0, bankIdx: 1, phaseDeg: 60 },
-      { num: 9,  row: 2, col: 1, bankIdx: 1, phaseDeg: 300 },
-      { num: 11, row: 2, col: 2, bankIdx: 1, phaseDeg: 540 },
-      { num: 8,  row: 3, col: 0, bankIdx: 1, phaseDeg: 180 },
-      { num: 10, row: 3, col: 1, bankIdx: 1, phaseDeg: 420 },
-      { num: 12, row: 3, col: 2, bankIdx: 1, phaseDeg: 660 },
-    ],
-    firingText: '12 cylinders! Booms overlap every 60°',
-    audio: { order: 6.0, rumble: 0.22, tone: 0.85, bass: 0.78 },
-    desc: '<b>W12:</b> Like <b>two skinny V6s fused together</b> into <b>4 rows</b> (a W shape)! All 12 cylinders pack into a short block, blowing huge exhaust out <b>2 giant banks</b> that split into <b>4 mega tailpipes</b>!'
-  }
+  I3: { name: 'Inline-3', sub: '3 in 1 row', rows: 1, tips: 1, plate: 'I3-MINI', color: '#16834f', shape: 'I shape: 3 cylinders lined up in 1 row', beat: 'Bumpy beat!', every: 240,
+    bore: .56, r: .25, L: 1, gap: .7, rodT: .13, cyls: row1([0, 480, 240]), audio: { order: 1.5, rumble: .42, tone: .35 },
+    title: 'Inline-3: one short row', text: '3 cylinders stand in <b>1 straight row</b>, so all their exhaust leaves through <b>1 pipe</b>. This engine is small, light and easy on gas. You’ll find it in tiny city cars.' },
+  I4: { name: 'Inline-4', sub: '4 in 1 row', rows: 1, tips: 1, plate: 'I4-EASY', color: '#2867d6', shape: 'I shape: 4 cylinders lined up in 1 row', beat: 'Steady beat', every: 180,
+    bore: .56, r: .25, L: 1, gap: .7, rodT: .13, cyls: row1([0, 540, 180, 360]), audio: { order: 2, rumble: .25, tone: .55 },
+    title: 'Inline-4: the most common car engine', text: 'All 4 cylinders line up in <b>1 row</b> and share <b>1 exhaust path</b>. Try <b>Y-split</b> to see why some 4-cylinder cars still have 2 tips.' },
+  I6: { name: 'Inline-6', sub: '6 in 1 row', rows: 1, tips: 1, plate: 'I6-SILK', color: '#7a4fd0', shape: 'Long I shape: 6 cylinders lined up in 1 row', beat: 'Silky smooth!', every: 120,
+    bore: .56, r: .25, L: 1, gap: .68, rodT: .13, cyls: row1([0, 480, 240, 600, 120, 360]), audio: { order: 3, rumble: .14, tone: .72 },
+    title: 'Inline-6: one extra-long row', text: 'The pistons move in balanced pairs, so it runs silky smooth. It’s still <b>1 row</b>, so it feeds <b>1 main exhaust path</b>, often split into 2 sporty tips.' },
+  V6: { name: 'V6', sub: '2 rows of 3', rows: 2, tips: 2, plate: 'V6-ZOOM', color: '#b87a00', shape: 'V shape (60°): 2 tilted rows of 3 make 6', beat: 'Quick and smooth', every: 120,
+    bore: .56, r: .25, L: 1.1, gap: .82, rodT: .12, cyls: vee(30, -1, [0, 120, 240, 360, 480, 600]), audio: { order: 3, rumble: .34, tone: .62 },
+    title: 'V6: two tilted rows of 3', text: 'Splitting 6 cylinders into <b>2 rows</b> makes the engine much shorter. Now it has <b>2 sides</b>, so it gets <b>2 exhaust pipes</b>: one for the <b class="o">orange row</b> and one for the <b class="b">blue row</b>.' },
+  V8: { name: 'V8', sub: '2 rows of 4', rows: 2, tips: 2, plate: 'V8-ROAR', color: '#c5372c', shape: 'V shape (90°): 2 tilted rows of 4 make 8', beat: 'Deep rumble!', every: 90,
+    bore: .58, r: .26, L: 1.02, gap: .8, rodT: .12, cyls: vee(45, 1, [0, 630, 270, 180, 450, 360, 540, 90]), audio: { order: 4, rumble: .72, tone: .45 },
+    title: 'V8: two wide rows, two big pipes', text: 'The <b class="o">orange</b> and <b class="b">blue</b> rows each have their own pipe. Sometimes one row goes boom twice in a row, and that gives a V8 its famous deep <b>rumble</b>. Try <b>Y-split</b> for 4 pipes.' },
+  // two narrow 15 degree rows on each side. Their cylinders lean away from each other and miss the crank's middle by a little (off), so they fit side by side
+  W12: { name: 'W12', sub: '4 rows of 3', rows: 4, tips: 4, plate: 'W12-MAX', color: '#c02a76', shape: 'W shape: 4 tilted rows of 3 make 12', beat: 'Ultra smooth!', every: 60,
+    bore: .46, r: .2, L: 1.06, gap: .42, rodT: .085, audio: { order: 6, rumble: .22, tone: .85 },
+    cyls: [0, 480, 240, 600, 120, 360, 420, 180, 660, 300, 540, 60].map((phase, i) => { const side = i < 6 ? -1 : 1, k = i % 6, outer = (k % 2 === 0) === (side < 0) ? 1 : -1; return { num: i + 1, k, side, phase, outer, tilt: side * (36 + 7.5 * outer), off: side * outer * .11 }; }),
+    title: 'W12: four rows, four big tips', text: 'It’s like <b>two skinny V6s joined together</b>, so 12 cylinders fit in a short block and their booms overlap. The exhaust leaves on <b>2 sides</b>, and each side splits into 2 to make <b>4 tailpipes</b>.' },
 };
-const ENGINE_ORDER = ['I3', 'I4', 'I6', 'V6', 'V8', 'W12'];
-
-// =========================================================================
-// STATE
-// =========================================================================
-const S = {
-  engId: 'V8',
-  tipMode: 'real',       // 'real' | 'split' | 'fake'
-  rpmNorm: 0.22,         // 0..1 slider (0 = 150 RPM slow-mo, 0.22 = ~850 RPM idle, 1 = 6000 RPM)
-  paused: false,
-  soundOn: false,
-  crankDeg: 0,           // 0..720 continuous 4-stroke cycle
-  highlightBank: -1,     // -1 = none, 0 = Bank A, 1 = Bank B, 2 = Fake tip
-  highlightTimer: 0,
-  beats: [],             // scrolling boom markers on rhythm strip
-  underPuffs: [],        // gas puffs traveling down underbody pipes
-  rearPuffs: [],         // smoke clouds exiting tailpipes
-  crossPuffs: [],        // puffs exiting cross-section ports
-  topPuffs: [],          // puffs exiting top-view manifold runners
-  prevStrokes: [],       // track stroke transitions per cylinder
-};
-
-function getRpm() {
-  // Nonlinear curve: gives generous control at slow-mo & idle, smooth sweep up to 6000 RPM
-  return Math.round(120 + Math.pow(S.rpmNorm, 1.65) * 5880);
+const ORDER = Object.keys(ENGINES);
+for (const id in ENGINES) {
+  const E = ENGINES[id]; E.id = id; E.paths = E.rows > 1 ? 2 : 1; E.firing = [...E.cyls].sort((a, b) => a.phase - b.phase);
+  for (const c of E.cyls) {
+    c.b = c.tilt * RAD; c.off = c.off || 0; c.bank = c.side > 0 ? 0 : 1;
+    c.pin = c.b + Math.asin(c.off / (E.L + E.r)) - c.phase * RAD;                                   // where its pin sits on the crank
+    c.x = c.k * E.gap + (E.paths === 2 ? c.side * (E.rodT / 2 + .012) : 0);
+  }
+  E.top = E.L + E.r + .16 + .07;                                                                     // crank centre to cylinder head
+  E.len = Math.max(...E.cyls.map(c => c.k)) * E.gap;
 }
-function getVisualDegPerSec() {
-  // Keeps pistons visually crisp & legible even at 6000 RPM (no 60Hz wagon-wheel aliasing!)
-  const rpm = getRpm();
-  const norm = clamp((rpm - 120) / 5880, 0, 1);
-  // 120 RPM -> 110 deg/s (~0.3 rev/s, super clear slow-mo)
-  // 850 RPM -> 430 deg/s (~1.2 rev/s, lively idle)
-  // 6000 RPM -> 1680 deg/s (~4.7 rev/s, fast zoom)
-  return 110 + Math.pow(norm, 0.72) * 1570;
+// true slider-crank: pin on its circle, wrist pin on the cylinder's own line, a rod of fixed length between them
+function linkage(E, c, turn) {
+  const a = c.pin + turn, py = E.r * Math.cos(a), pz = E.r * Math.sin(a), dy = Math.cos(c.b), dz = Math.sin(c.b);
+  const side = -py * dz + pz * dy - c.off, up = py * dy + pz * dz + Math.sqrt(E.L * E.L - side * side);
+  return { py, pz, up, wy: up * dy - c.off * dz, wz: up * dz + c.off * dy };
+}
+const STROKES = [{ name: 'boom', color: 0xf0361c }, { name: 'puff', color: 0x8d9aa7 }, { name: 'air in', color: 0x7fd3ef }, { name: 'squeeze', color: 0xffc928 }];
+const stroke = (crank, phase) => { const a = wrap(crank - phase, 720); return { i: Math.min(3, Math.floor(a / 180)), t: a % 180 / 180 }; };
+
+/* ================= STATE ================= */
+const S = { eng: 'V8', tip: 'real', gas: .22, paused: false, sound: false, crank: 0, view: 'car', lit: -1, litFor: 0, prev: [], beats: [], puffs: [], clouds: [] };   // lit: 0 orange, 1 blue, 2 fake
+const engine = () => ENGINES[S.eng];
+const rpm = () => Math.round(120 + Math.pow(S.gas, 1.65) * 5880);
+const turnSpeed = () => 110 + Math.pow(clamp((rpm() - 120) / 5880, 0, 1), .72) * 1570;   // degrees a second on screen, slowed down so you can follow it
+// tailpipes across the bumper: at = -1 (car's left) to 1 (car's right). bank -1 = fake
+function tipPlan() {
+  const two = engine().paths === 2, T = (at, bank) => ({ at, bank });
+  const four = [T(-.76, 0), T(-.44, 0), T(.44, 1), T(.76, 1)];
+  if (S.tip === 'fake') return { fake: true, tips: two ? [T(-.78, -1), T(-.44, 0), T(.44, 1), T(.78, -1)] : [T(-.62, -1), T(.62, 0)] };
+  if (S.tip === 'split' || engine().tips === 4) return { split: true, tips: two ? four : [T(-.62, 0), T(.62, 0)] };
+  return { tips: two ? [T(-.62, 0), T(.62, 1)] : [T(.62, 0)] };
 }
 
-// Compute actual visible tips & pipe routing topology for current engine + tipMode
-function getExhaustSpec() {
-  const E = ENGINES[S.engId];
-  const paths = E.realPaths; // 1 or 2
-  // Each tip: { xOffset (-1..1 along bumper), bankIdx (0, 1, or -1 for fake), isFake }
-  if (paths === 1) {
-    if (S.tipMode === 'real') {
-      return {
-        paths: 1, tipsCount: 1, isSplit: false, hasFake: false,
-        tips: [{ pos: 0.62, bankIdx: 0, isFake: false }]
-      };
-    }
-    if (S.tipMode === 'split') {
-      return {
-        paths: 1, tipsCount: 2, isSplit: true, hasFake: false,
-        tips: [
-          { pos: -0.62, bankIdx: 0, isFake: false },
-          { pos: 0.62,  bankIdx: 0, isFake: false }
-        ]
-      };
-    }
-    // fake tip on 1-path engine: 1 real tip + 1 fake decoy tip!
-    return {
-      paths: 1, tipsCount: 2, isSplit: false, hasFake: true,
-      tips: [
-        { pos: -0.62, bankIdx: -1, isFake: true },
-        { pos: 0.62,  bankIdx: 0,  isFake: false }
-      ]
-    };
-  }
-  // 2-path engines (V6, V8, W12)
-  if (S.tipMode === 'real') {
-    if (E.naturalTips === 4) {
-      // W12 naturally splits its 2 huge banks into 4 quad tailpipes
-      return {
-        paths: 2, tipsCount: 4, isSplit: true, hasFake: false,
-        tips: [
-          { pos: -0.76, bankIdx: 0, isFake: false },
-          { pos: -0.46, bankIdx: 0, isFake: false },
-          { pos: 0.46,  bankIdx: 1, isFake: false },
-          { pos: 0.76,  bankIdx: 1, isFake: false }
-        ]
-      };
-    }
-    return {
-      paths: 2, tipsCount: 2, isSplit: false, hasFake: false,
-      tips: [
-        { pos: -0.62, bankIdx: 0, isFake: false },
-        { pos: 0.62,  bankIdx: 1, isFake: false }
-      ]
-    };
-  }
-  if (S.tipMode === 'split') {
-    return {
-      paths: 2, tipsCount: 4, isSplit: true, hasFake: false,
-      tips: [
-        { pos: -0.76, bankIdx: 0, isFake: false },
-        { pos: -0.46, bankIdx: 0, isFake: false },
-        { pos: 0.46,  bankIdx: 1, isFake: false },
-        { pos: 0.76,  bankIdx: 1, isFake: false }
-      ]
-    };
-  }
-  // Fake tip mode on 2-path engines: outer tips are fake decoys while inner tips are real!
-  return {
-    paths: 2, tipsCount: 4, isSplit: false, hasFake: true,
-    tips: [
-      { pos: -0.78, bankIdx: -1, isFake: true },
-      { pos: -0.46, bankIdx: 0,  isFake: false },
-      { pos: 0.46,  bankIdx: 1,  isFake: false },
-      { pos: 0.78,  bankIdx: -1, isFake: true }
-    ]
-  };
-}
-
-// =========================================================================
-// WEB AUDIO SYNTHESIZER (starts muted; unlocks on user click)
-// =========================================================================
-const AudioEng = (() => {
-  let ctx = null, master = null, osc1 = null, osc2 = null, subOsc = null;
-  let lfo = null, lfoGain = null, filter = null, noiseGain = null, shaper = null;
-  let ready = false;
-
-  function makeCurve(amount) {
-    const n = 256, curve = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      const x = (i * 2) / n - 1;
-      curve[i] = ((3 + amount) * x * 20 * (Math.PI / 180)) / (Math.PI + amount * Math.abs(x));
-    }
-    return curve;
-  }
-
+/* ================= SOUND (off until asked) ================= */
+const sound = (() => {
+  let ctx, master, o1, o2, sub, lfo, lfoG, filt, hiss;
   function init() {
-    if (ready) return;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
+    const AC = window.AudioContext || window.webkitAudioContext; if (ctx || !AC) return;
     ctx = new AC();
-
-    master = ctx.createGain();
-    master.gain.value = 0;
-    master.connect(ctx.destination);
-
-    filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 260;
-    filter.Q.value = 2.2;
-
-    shaper = ctx.createWaveShaper();
-    shaper.curve = makeCurve(18);
-    shaper.oversample = '2x';
-
-    shaper.connect(filter);
-    filter.connect(master);
-
-    // Primary firing-frequency sawtooth (engine note)
-    osc1 = ctx.createOscillator();
-    osc1.type = 'sawtooth';
-    const g1 = ctx.createGain();
-    g1.gain.value = 0.34;
-    osc1.connect(g1); g1.connect(shaper);
-
-    // Second harmonic / bank-interval oscillator
-    osc2 = ctx.createOscillator();
-    osc2.type = 'triangle';
-    const g2 = ctx.createGain();
-    g2.gain.value = 0.28;
-    osc2.connect(g2); g2.connect(shaper);
-
-    // Deep sub-bass thump
-    subOsc = ctx.createOscillator();
-    subOsc.type = 'sine';
-    const gSub = ctx.createGain();
-    gSub.gain.value = 0.42;
-    subOsc.connect(gSub); gSub.connect(filter);
-
-    // Amplitude modulation LFO for V8 burble / I3 thump
-    lfo = ctx.createOscillator();
-    lfo.type = 'sine';
-    lfoGain = ctx.createGain();
-    lfoGain.gain.value = 0.08;
-    lfo.connect(lfoGain);
-    lfoGain.connect(g1.gain);
-
-    // Soft filtered exhaust air hiss
-    const bufLen = ctx.sampleRate * 1.5;
-    const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
-    const data = noiseBuf.getChannelData(0);
-    for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
-    const noiseSrc = ctx.createBufferSource();
-    noiseSrc.buffer = noiseBuf;
-    noiseSrc.loop = true;
-    const nFilter = ctx.createBiquadFilter();
-    nFilter.type = 'bandpass';
-    nFilter.frequency.value = 320;
-    nFilter.Q.value = 0.9;
-    noiseGain = ctx.createGain();
-    noiseGain.gain.value = 0.05;
-    noiseSrc.connect(nFilter);
-    nFilter.connect(noiseGain);
-    noiseGain.connect(master);
-
-    osc1.start(); osc2.start(); subOsc.start(); lfo.start(); noiseSrc.start();
-    ready = true;
+    const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
+    const osc = (type, to) => { const o = ctx.createOscillator(); o.type = type; o.connect(to); return o; };
+    master = gain(0, ctx.destination);
+    filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 260; filt.Q.value = 2.2; filt.connect(master);
+    const drive = ctx.createWaveShaper(), k = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; k[i] = 21 * x * 20 * RAD / (Math.PI + 18 * Math.abs(x)); }
+    drive.curve = k; drive.oversample = '2x'; drive.connect(filt);
+    const g1 = gain(.34, drive); o1 = osc('sawtooth', g1); o2 = osc('triangle', gain(.28, drive)); sub = osc('sine', gain(.42, filt));
+    lfoG = gain(.08, g1.gain); lfo = osc('sine', lfoG);
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 1.5, ctx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const air = ctx.createBufferSource(), bp = ctx.createBiquadFilter(); air.buffer = buf; air.loop = true; bp.type = 'bandpass'; bp.frequency.value = 320; bp.Q.value = .9; hiss = gain(.05, master); air.connect(bp); bp.connect(hiss);
+    for (const n of [o1, o2, sub, lfo, air]) n.start();
   }
-
   function update() {
-    if (!ready || !ctx) return;
-    const now = ctx.currentTime;
-    const active = S.soundOn && !S.paused;
-    const E = ENGINES[S.engId];
-    const rpm = getRpm();
-    const rps = rpm / 60;
-    // Fundamental firing frequency: (RPM / 60) * (cylinders / 2)
-    const fireHz = clamp(rps * E.audio.order, 16, 420);
-
-    osc1.frequency.setTargetAtTime(fireHz, now, 0.04);
-    // Harmonic pairing varies by configuration for distinct acoustic signatures
-    const mult2 = S.engId === 'V8' ? 0.5 : (S.engId === 'I3' ? 2.0 : (S.engId === 'W12' ? 1.5 : 2.0));
-    osc2.frequency.setTargetAtTime(clamp(fireHz * mult2, 18, 720), now, 0.04);
-    subOsc.frequency.setTargetAtTime(clamp(fireHz * 0.5, 22, 160), now, 0.04);
-
-    // LFO creates unmistakable V8 cross-plane lope or I3 thump
-    const lfoHz = clamp(rps * (S.engId === 'V8' ? 1.0 : 0.5), 1.5, 35);
-    lfo.frequency.setTargetAtTime(lfoHz, now, 0.04);
-    lfoGain.gain.setTargetAtTime(E.audio.rumble * 0.22, now, 0.05);
-
-    const cutoff = 160 + (rpm / 6000) * (900 + E.audio.tone * 750);
-    filter.frequency.setTargetAtTime(cutoff, now, 0.04);
-    noiseGain.gain.setTargetAtTime(0.02 + (rpm / 6000) * 0.07, now, 0.05);
-
-    const vol = active ? (0.14 + (rpm / 6000) * 0.08) : 0;
-    master.gain.setTargetAtTime(vol, now, 0.06);
+    if (!ctx) return;
+    const E = engine(), n = rpm(), hz = clamp(n / 60 * E.audio.order, 16, 420), set = (p, v, t = .04) => p.setTargetAtTime(v, ctx.currentTime, t);   // booms a second
+    set(o1.frequency, hz); set(o2.frequency, clamp(hz * ({ V8: .5, W12: 1.5 }[S.eng] || 2), 18, 720)); set(sub.frequency, clamp(hz * .5, 22, 160));
+    set(lfo.frequency, clamp(n / 60 * (S.eng === 'V8' ? 1 : .5), 1.5, 35)); set(lfoG.gain, E.audio.rumble * .22, .05);
+    set(filt.frequency, 160 + n / 6000 * (900 + E.audio.tone * 750)); set(hiss.gain, .02 + n / 6000 * .07, .05);
+    set(master.gain, S.sound && !S.paused ? .14 + n / 6000 * .08 : 0, .06);
   }
-
-  function toggle() {
-    S.soundOn = !S.soundOn;
-    if (S.soundOn) {
-      init();
-      if (ctx && ctx.state === 'suspended') ctx.resume();
-    }
-    update();
-  }
-
-  return { toggle, update };
+  return { update, set(on) { S.sound = on; if (on) { init(); if (ctx && ctx.state === 'suspended') ctx.resume(); } update(); } };
 })();
 
-// =========================================================================
-// BUILD ENGINE PICKER BUTTONS
-// =========================================================================
-const engBtnEls = {};
-(() => {
-  const host = $('engineButtons');
-  ENGINE_ORDER.forEach((id, i) => {
-    const E = ENGINES[id];
-    const col = i % 3, row = Math.floor(i / 3);
-    const x = 1072 + col * 162, y = 118 + row * 60;
-    const g = el('g', { class: 'btn', 'data-eng': id }, host);
-    const rect = el('rect', { x, y, width: 152, height: 52, rx: 13, fill: '#f1f5f9', stroke: '#cbd5e1', 'stroke-width': 2.5 }, g);
-    const t1 = txt({ x: x + 76, y: y + 24, 'text-anchor': 'middle', 'font-size': 21, fill: '#1e293b' }, E.short, g);
-    const t2 = txt({ x: x + 76, y: y + 43, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 'normal', fill: '#64748b' }, E.sub, g);
-    g.addEventListener('click', () => selectEngine(id));
-    engBtnEls[id] = { g, rect, t1, t2 };
-  });
-})();
-
-function updateEngineButtons() {
-  const E = ENGINES[S.engId];
-  ENGINE_ORDER.forEach(id => {
-    const b = engBtnEls[id];
-    const on = id === S.engId;
-    const col = ENGINES[id].color;
-    b.rect.setAttribute('fill', on ? col : '#f8fafc');
-    b.rect.setAttribute('stroke', on ? '#1e293b' : '#cbd5e1');
-    b.rect.setAttribute('stroke-width', on ? 3 : 2);
-    b.t1.setAttribute('fill', on ? '#fff' : '#1e293b');
-    b.t2.setAttribute('fill', on ? '#fef9c3' : '#64748b');
-  });
-  $('engBadge').textContent = `${E.cylinders} cyls · ${E.shapeLabel}`;
-  $('plateText').textContent = E.plate;
-  $('shapePill').textContent = E.shapeLabel;
-  $('firingLabel').textContent = E.firingText;
-  $('smoothTitle').textContent = E.smoothTitle;
-  $('smoothSub').textContent = E.smoothSub;
-}
-
-function updateTipButtons() {
-  const modes = [
-    ['real', 'tipBtnReal', '#0ea5e9', '#0369a1'],
-    ['split', 'tipBtnSplit', '#8b5cf6', '#5b21b6'],
-    ['fake', 'tipBtnFake', '#f59e0b', '#b45309'],
-  ];
-  modes.forEach(([m, id, fill, stroke]) => {
-    const g = $(id);
-    const rect = g.querySelector('rect');
-    const text = g.querySelector('text');
-    const on = S.tipMode === m;
-    rect.setAttribute('fill', on ? fill : '#e2e8f0');
-    rect.setAttribute('stroke', on ? stroke : '#94a3b8');
-    text.setAttribute('fill', on ? '#fff' : '#334155');
-  });
-}
-
-// =========================================================================
-// REBUILD SCENE GEOMETRY WHEN ENGINE OR TIP MODE CHANGES
-// =========================================================================
-let crossUI = null;
-let topUI = null;
-let underPaths = [];      // array of { bankIdx, pts: [[x,y],...], tipIdx }
-let rearTipCoords = [];   // array of { x, y, bankIdx, isFake, tipRing }
-
-function polylineAt(pts, t) {
-  let total = 0;
-  const lens = [];
-  for (let i = 1; i < pts.length; i++) {
-    const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    lens.push(d);
-    total += d;
-  }
-  let target = clamp(t, 0, 1) * total;
-  for (let i = 0; i < lens.length; i++) {
-    if (target <= lens[i] || i === lens.length - 1) {
-      const f = lens[i] ? target / lens[i] : 0;
-      return [lerp(pts[i][0], pts[i + 1][0], f), lerp(pts[i][1], pts[i + 1][1], f)];
-    }
-    target -= lens[i];
-  }
-  return pts[pts.length - 1];
-}
-
-function drawPipePath(pts, col, darkCol, parent, width = 13, highlight = false) {
-  const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
-  const g = el('g', {}, parent);
-  if (highlight) {
-    el('path', { d, fill: 'none', stroke: '#facc15', 'stroke-width': width + 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.75 }, g);
-  }
-  el('path', { d, fill: 'none', stroke: darkCol, 'stroke-width': width + 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
-  el('path', { d, fill: 'none', stroke: col, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
-  el('path', { d, fill: 'none', stroke: '#fff', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.4 }, g);
-  return g;
-}
-
-function buildUnderbodyAndRear() {
-  const E = ENGINES[S.engId];
-  const spec = getExhaustSpec();
-  const ub = $('underbodyPipes');
-  const rt = $('rearTips');
-  ub.innerHTML = '';
-  rt.innerHTML = '';
-  underPaths = [];
-  rearTipCoords = [];
-
-  // Mini engine banks inside the hood box (x: 86..228, y: 178..320)
-  if (E.realPaths === 1) {
-    const hl0 = S.highlightBank === 0;
-    el('rect', {
-      x: 102, y: 222, width: 110, height: 52, rx: 10,
-      fill: BANK_LIGHT[0], stroke: hl0 ? '#facc15' : BANK_COL[0], 'stroke-width': hl0 ? 5 : 3
-    }, ub);
-    txt({ x: 157, y: 245, 'text-anchor': 'middle', 'font-size': 15, fill: BANK_DARK[0] }, `${E.cylinders} cyls`, ub);
-    txt({ x: 157, y: 264, 'text-anchor': 'middle', 'font-size': 12, fill: BANK_DARK[0] }, '1 row', ub);
-  } else {
-    const rowsPerBank = E.rows === 4 ? '2 rows (6)' : `1 row (${E.cylinders / 2})`;
-    [0, 1].forEach(b => {
-      const y = b === 0 ? 204 : 258;
-      const hl = S.highlightBank === b;
-      el('rect', {
-        x: 102, y, width: 110, height: 42, rx: 9,
-        fill: BANK_LIGHT[b], stroke: hl ? '#facc15' : BANK_COL[b], 'stroke-width': hl ? 5 : 3
-      }, ub);
-      txt({ x: 157, y: y + 18, 'text-anchor': 'middle', 'font-size': 13, fill: BANK_DARK[b] }, b === 0 ? 'Left bank' : 'Right bank', ub);
-      txt({ x: 157, y: y + 34, 'text-anchor': 'middle', 'font-size': 11, fill: BANK_DARK[b] }, rowsPerBank, ub);
-    });
-  }
-
-  // Compute underbody pipe geometry from engine (x=212) to rear bumper edge (x=668)
-  const tipY = pos => 249 + pos * 76; // maps pos (-0.78..0.78) to y (190..308)
-
-  if (spec.paths === 1) {
-    const hl0 = S.highlightBank === 0;
-    if (!spec.isSplit && !spec.hasFake) {
-      // Single straight pipe to 1 tailpipe
-      const yEnd = tipY(spec.tips[0].pos);
-      const pts = [[212, 249], [310, 249], [360, 275], [510, 275], [565, yEnd], [674, yEnd]];
-      drawPipePath(pts, BANK_COL[0], BANK_DARK[0], ub, 12, hl0);
-      // Muffler box
-      el('rect', { x: 470, y: 260, width: 74, height: 32, rx: 10, fill: '#cbd5e1', stroke: '#475569', 'stroke-width': 2.5 }, ub);
-      txt({ x: 507, y: 281, 'text-anchor': 'middle', 'font-size': 11, fill: '#334155' }, 'muffler', ub);
-      underPaths.push({ bankIdx: 0, pts, tipIdx: 0 });
-    } else if (spec.isSplit) {
-      // 1 pipe from engine -> Y-split at muffler -> 2 tailpipes!
-      const yA = tipY(spec.tips[0].pos);
-      const yB = tipY(spec.tips[1].pos);
-      const ptsA = [[212, 249], [460, 249], [520, 249], [575, yA], [674, yA]];
-      const ptsB = [[212, 249], [460, 249], [520, 249], [575, yB], [674, yB]];
-      drawPipePath(ptsA, BANK_COL[0], BANK_DARK[0], ub, 11, hl0);
-      drawPipePath(ptsB, BANK_COL[0], BANK_DARK[0], ub, 11, hl0);
-      // Muffler + Y-split badge
-      el('rect', { x: 454, y: 232, width: 76, height: 34, rx: 10, fill: '#ede9fe', stroke: '#6d28d9', 'stroke-width': 2.5 }, ub);
-      txt({ x: 492, y: 254, 'text-anchor': 'middle', 'font-size': 12, fill: '#5b21b6' }, 'Y-SPLIT!', ub);
-      underPaths.push({ bankIdx: 0, pts: ptsA, tipIdx: 0 });
-      underPaths.push({ bankIdx: 0, pts: ptsB, tipIdx: 1 });
-    } else {
-      // Fake tip mode: 1 real pipe to bottom tip + disconnected decoy on top!
-      const yFake = tipY(spec.tips[0].pos);
-      const yReal = tipY(spec.tips[1].pos);
-      const ptsR = [[212, 249], [320, 249], [375, yReal], [674, yReal]];
-      drawPipePath(ptsR, BANK_COL[0], BANK_DARK[0], ub, 12, hl0);
-      el('rect', { x: 468, y: yReal - 16, width: 74, height: 32, rx: 10, fill: '#cbd5e1', stroke: '#475569', 'stroke-width': 2.5 }, ub);
-      txt({ x: 505, y: yReal + 4, 'text-anchor': 'middle', 'font-size': 11, fill: '#334155' }, 'muffler', ub);
-      // Disconnected fake tip stub at bumper
-      el('line', { x1: 540, y1: yFake, x2: 642, y2: yFake, stroke: '#94a3b8', 'stroke-width': 3, 'stroke-dasharray': '6 6' }, ub);
-      el('rect', { x: 644, y: yFake - 9, width: 30, height: 18, rx: 5, fill: '#cbd5e1', stroke: '#475569', 'stroke-width': 2 }, ub);
-      el('rect', { x: 452, y: yFake - 15, width: 146, height: 28, rx: 9, fill: '#fef3c7', stroke: '#d97706', 'stroke-width': 2 }, ub);
-      txt({ x: 525, y: yFake + 4, 'text-anchor': 'middle', 'font-size': 12, fill: '#92400e' }, '✂️ no pipe! (fake)', ub);
-      underPaths.push({ bankIdx: 0, pts: ptsR, tipIdx: 1 });
-    }
-  } else {
-    // 2 real exhaust paths (Bank 0 orange top, Bank 1 blue bottom)
-    [0, 1].forEach(b => {
-      const yStart = b === 0 ? 224 : 276;
-      const hl = S.highlightBank === b;
-      const bankTips = spec.tips
-        .map((t, idx) => ({ ...t, idx }))
-        .filter(t => t.bankIdx === b);
-
-      if (bankTips.length === 1) {
-        const yEnd = tipY(bankTips[0].pos);
-        const pts = [[212, yStart], [330, yStart], [390, yEnd], [674, yEnd]];
-        drawPipePath(pts, BANK_COL[b], BANK_DARK[b], ub, 11, hl);
-        el('rect', { x: 468, y: yEnd - 14, width: 68, height: 28, rx: 9, fill: '#cbd5e1', stroke: '#475569', 'stroke-width': 2 }, ub);
-        txt({ x: 502, y: yEnd + 4, 'text-anchor': 'middle', 'font-size': 10, fill: '#334155' }, 'muffler', ub);
-        underPaths.push({ bankIdx: b, pts, tipIdx: bankTips[0].idx });
-      } else if (bankTips.length === 2) {
-        // Splits into 2 tips per bank (4 total!)
-        const yMid = (tipY(bankTips[0].pos) + tipY(bankTips[1].pos)) / 2;
-        bankTips.forEach(bt => {
-          const yEnd = tipY(bt.pos);
-          const pts = [[212, yStart], [340, yStart], [420, yMid], [520, yMid], [575, yEnd], [674, yEnd]];
-          drawPipePath(pts, BANK_COL[b], BANK_DARK[b], ub, 10, hl);
-          underPaths.push({ bankIdx: b, pts, tipIdx: bt.idx });
-        });
-        el('rect', { x: 462, y: yMid - 14, width: 70, height: 28, rx: 9, fill: '#ede9fe', stroke: '#6d28d9', 'stroke-width': 2 }, ub);
-        txt({ x: 497, y: yMid + 4, 'text-anchor': 'middle', 'font-size': 11, fill: '#5b21b6' }, 'Y-SPLIT', ub);
-      }
-    });
-
-    if (spec.hasFake) {
-      spec.tips.forEach(t => {
-        if (!t.isFake) return;
-        const yF = tipY(t.pos);
-        el('line', { x1: 586, y1: yF, x2: 644, y2: yF, stroke: '#94a3b8', 'stroke-width': 2.5, 'stroke-dasharray': '5 5' }, ub);
-        el('rect', { x: 646, y: yF - 8, width: 28, height: 16, rx: 4, fill: '#cbd5e1', stroke: '#475569', 'stroke-width': 2 }, ub);
-        el('rect', { x: 516, y: yF - 12, width: 74, height: 22, rx: 7, fill: '#fef3c7', stroke: '#d97706', 'stroke-width': 1.8 }, ub);
-        txt({ x: 553, y: yF + 3, 'text-anchor': 'middle', 'font-size': 11, fill: '#92400e' }, 'fake! 😅', ub);
-      });
-    }
-  }
-
-  // Draw rear bumper tailpipe tips (interactive: click any tip to trace its bank!)
-  spec.tips.forEach((t, idx) => {
-    const cx = 865 + t.pos * 108;
-    const cy = 294;
-    const g = el('g', { class: 'btn' }, rt);
-    const hl = (t.isFake && S.highlightBank === 2) || (!t.isFake && S.highlightBank === t.bankIdx);
-    const ringCol = t.isFake ? '#f59e0b' : BANK_COL[t.bankIdx];
-
-    // Hit area
-    el('circle', { cx, cy, r: 22, fill: 'transparent' }, g);
-    if (hl) {
-      el('circle', { cx, cy, r: 19, fill: 'none', stroke: '#facc15', 'stroke-width': 5 }, g);
-    }
-    // Outer chrome ring
-    el('circle', { cx, cy, r: 14, fill: 'url(#metalGrad)', stroke: ringCol, 'stroke-width': 3.5 }, g);
-    // Inner dark bore (or blocked plate if fake!)
-    if (t.isFake) {
-      el('circle', { cx, cy, r: 8.5, fill: '#475569' }, g);
-      el('line', { x1: cx - 5, y1: cy - 5, x2: cx + 5, y2: cy + 5, stroke: '#fbbf24', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, g);
-      el('line', { x1: cx + 5, y1: cy - 5, x2: cx - 5, y2: cy + 5, stroke: '#fbbf24', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, g);
-      txt({ x: cx, y: cy + 28, 'text-anchor': 'middle', 'font-size': 12, fill: '#92400e' }, 'fake', g);
-    } else {
-      el('circle', { cx, cy, r: 8.5, fill: '#0f172a' }, g);
-      txt({ x: cx, y: cy + 28, 'text-anchor': 'middle', 'font-size': 11, fill: BANK_DARK[t.bankIdx] },
-          E.realPaths === 1 ? 'real' : (t.bankIdx === 0 ? 'left' : 'right'), g);
-    }
-
-    g.addEventListener('click', () => {
-      S.highlightBank = t.isFake ? 2 : t.bankIdx;
-      S.highlightTimer = 3.5;
-      buildUnderbodyAndRear();
-      updateMessage();
-    });
-
-    rearTipCoords.push({ x: cx, y: cy, bankIdx: t.bankIdx, isFake: t.isFake });
-  });
-
-  // Update stat counters at bottom of top-left panel
-  $('statRows').textContent = `Cylinder rows: ${E.rows}`;
-  $('statPaths').textContent = `Real exhaust paths: ${spec.paths}`;
-  const mismatch = spec.tipsCount !== spec.paths;
-  $('statTips').textContent = `Visible tailpipes: ${spec.tipsCount}${spec.hasFake ? ' (some fake!)' : (spec.isSplit ? ' (Y-split!)' : '')}`;
-  $('statTipsBox').setAttribute('fill', mismatch ? '#fef3c7' : '#dcfce7');
-  $('statTipsBox').setAttribute('stroke', mismatch ? '#f59e0b' : '#22c55e');
-  $('statTips').setAttribute('fill', mismatch ? '#92400e' : '#166534');
-}
-
-// =========================================================================
-// BUILD END-ON CROSS SECTION (LEFT HALF OF BOTTOM PANEL)
-// =========================================================================
-function buildCrossSection() {
-  const E = ENGINES[S.engId];
-  const host = $('crossSection');
-  host.innerHTML = '';
-
-  const CX = 347, CY = 714; // crankshaft center
-  const isW = E.id === 'W12';
-  const R = isW ? 22 : 27;            // crank throw radius
-  const ROD = isW ? 74 : 84;          // connecting rod length
-  const BORE = isW ? 32 : 44;         // piston width
-  const PISTON_H = isW ? 20 : 24;
-  const SLEEVE_BOT = isW ? 44 : 46;   // distance from crank center to bottom of cylinder sleeve
-  const SLEEVE_TOP = isW ? 126 : 144; // distance from crank center to top head of cylinder
-
-  // Subtle background letter watermark showing I / V / W shape!
-  txt({
-    x: CX, y: 625, 'text-anchor': 'middle', 'font-size': 142,
-    fill: '#e2e8f0', opacity: 0.45
-  }, E.shapeLetter, host);
-
-  // Depth-stack silhouette behind straight-row engines so kids immediately see "3/4/6 behind each other!"
-  if (E.rows === 1) {
-    const n = E.cylinders;
-    for (let k = n - 1; k >= 1; k--) {
-      const dx = k * 14, dy = -k * 6;
-      el('rect', {
-        x: CX - BORE / 2 - 7 + dx, y: CY - SLEEVE_TOP - 8 + dy,
-        width: BORE + 14, height: SLEEVE_TOP - SLEEVE_BOT + 12, rx: 7,
-        fill: '#e2e8f0', stroke: '#94a3b8', 'stroke-width': 2, opacity: clamp(0.85 - k * 0.1, 0.25, 0.85)
-      }, host);
-    }
-    txt({
-      x: CX + n * 14 + 36, y: CY - SLEEVE_TOP - 2,
-      'font-size': 14, fill: '#475569'
-    }, `×${n} lined up`, host);
-    txt({
-      x: CX + n * 14 + 36, y: CY - SLEEVE_TOP + 16,
-      'font-size': 13, 'font-weight': 'normal', fill: '#64748b'
-    }, 'behind each other!', host);
-  } else {
-    const perRow = E.cylinders / E.rows;
-    txt({
-      x: 64, y: 525, 'font-size': 13, 'font-weight': 'normal', fill: '#64748b'
-    }, `${E.rows} tilted rows × ${perRow} deep = ${E.cylinders} cylinders`, host);
-  }
-
-  // Crankcase outer housing
-  el('circle', { cx: CX, cy: CY, r: isW ? 44 : 50, fill: '#cbd5e1', stroke: '#475569', 'stroke-width': 3 }, host);
-
-  // Build each cylinder bank sleeve (rotated around CX, CY)
-  const bankEls = E.crossBanks.map((b, bi) => {
-    const g = el('g', { transform: `translate(${CX} ${CY}) rotate(${b.angleDeg})` }, host);
-    const col = BANK_COL[b.bankIdx];
-    const dark = BANK_DARK[b.bankIdx];
-    const halfB = BORE / 2;
-
-    // Cylinder block outer walls
-    el('rect', {
-      x: -halfB - 7, y: -SLEEVE_TOP - 9, width: BORE + 14, height: SLEEVE_TOP - SLEEVE_BOT + 12,
-      rx: 7, fill: '#94a3b8', stroke: '#334155', 'stroke-width': 2.5
-    }, g);
-
-    // Exhaust port pipe sticking out to the exhaust side
-    const side = b.exhaustSide;
-    const portX = side > 0 ? halfB + 5 : -halfB - 27;
-    el('rect', {
-      x: portX, y: -SLEEVE_TOP + 4, width: 22, height: 14, rx: 4,
-      fill: col, stroke: dark, 'stroke-width': 2
-    }, g);
-
-    // Intake port (opposite side on I/V, top-inner on W)
-    const inX = side > 0 ? -halfB - 21 : halfB + 3;
-    el('rect', {
-      x: inX, y: -SLEEVE_TOP + 4, width: 18, height: 12, rx: 3,
-      fill: '#93c5fd', stroke: '#1d4ed8', 'stroke-width': 1.8
-    }, g);
-
-    // Inner cylinder bore background
-    el('rect', {
-      x: -halfB, y: -SLEEVE_TOP, width: BORE, height: SLEEVE_TOP - SLEEVE_BOT + 6,
-      rx: 3, fill: '#f8fafc', stroke: '#475569', 'stroke-width': 1.5
-    }, g);
-
-    // Combustion chamber gas fill (height dynamically matches piston top!)
-    const chamber = el('rect', {
-      x: -halfB + 1, y: -SLEEVE_TOP + 1, width: BORE - 2, height: 20, rx: 2,
-      fill: '#60a5fa', opacity: 0.65
-    }, g);
-
-    // Spark plug + BOOM flash at top center
-    el('rect', { x: -3.5, y: -SLEEVE_TOP - 15, width: 7, height: 15, rx: 2, fill: '#f8fafc', stroke: '#334155', 'stroke-width': 1.5 }, g);
-    const spark = el('circle', { cx: 0, cy: -SLEEVE_TOP + 11, r: isW ? 12 : 16, fill: 'url(#boomGrad)', opacity: 0 }, g);
-
-    // Tiny intake & exhaust valves that pop down when open
-    const exValve = el('line', {
-      x1: side * (halfB * 0.45), y1: -SLEEVE_TOP - 1,
-      x2: side * (halfB * 0.45), y2: -SLEEVE_TOP + 6,
-      stroke: dark, 'stroke-width': 4, 'stroke-linecap': 'round'
-    }, g);
-    const inValve = el('line', {
-      x1: -side * (halfB * 0.45), y1: -SLEEVE_TOP - 1,
-      x2: -side * (halfB * 0.45), y2: -SLEEVE_TOP + 6,
-      stroke: '#1d4ed8', 'stroke-width': 4, 'stroke-linecap': 'round'
-    }, g);
-
-    // Connecting rod (drawn in local cylinder frame from crankpin to wrist pin)
-    const rod = el('line', { stroke: '#475569', 'stroke-width': isW ? 5.5 : 7, 'stroke-linecap': 'round' }, g);
-
-    // Piston body + rings
-    const pistonG = el('g', {}, g);
-    el('rect', {
-      x: -halfB + 2, y: 0, width: BORE - 4, height: PISTON_H, rx: 4,
-      fill: '#e2e8f0', stroke: '#1e293b', 'stroke-width': 2
-    }, pistonG);
-    el('line', { x1: -halfB + 3, y1: 5, x2: halfB - 3, y2: 5, stroke: '#64748b', 'stroke-width': 2 }, pistonG);
-    el('line', { x1: -halfB + 3, y1: 9, x2: halfB - 3, y2: 9, stroke: '#64748b', 'stroke-width': 2 }, pistonG);
-    el('circle', { cx: 0, cy: PISTON_H * 0.62, r: 3.5, fill: '#475569' }, pistonG);
-
-    // Calculate world-space coordinates of exhaust port exit for puff spawning
-    const rad = b.angleDeg * RAD;
-    const lx = side * (halfB + 28);
-    const ly = -SLEEVE_TOP + 11;
-    const portWorldX = CX + lx * Math.cos(rad) - ly * Math.sin(rad);
-    const portWorldY = CY + lx * Math.sin(rad) + ly * Math.cos(rad);
-    const dirX = side * Math.cos(rad);
-    const dirY = side * Math.sin(rad);
-
-    return {
-      bank: b, g, chamber, spark, exValve, inValve, rod, pistonG,
-      portWorldX, portWorldY, dirX, dirY
-    };
-  });
-
-  // Crankshaft wheel on top of crankcase center
-  const crankG = el('g', { transform: `translate(${CX} ${CY})` }, host);
-  const crankSpin = el('g', {}, crankG);
-  el('circle', { r: R + 8, fill: '#64748b', stroke: '#1e293b', 'stroke-width': 3 }, crankSpin);
-  // Counterweight crescent
-  el('path', {
-    d: `M ${-R - 5} 0 A ${R + 5} ${R + 5} 0 0 0 ${R + 5} 0 L 0 4 Z`,
-    fill: '#334155'
-  }, crankSpin);
-  el('circle', { cx: 0, cy: -R, r: 6.5, fill: '#facc15', stroke: '#713f12', 'stroke-width': 2 }, crankSpin);
-  el('circle', { r: 8, fill: '#e2e8f0', stroke: '#1e293b', 'stroke-width': 2.5 }, crankG);
-  txt({ x: CX, y: CY + (isW ? 60 : 65), 'text-anchor': 'middle', 'font-size': 13, fill: '#475569' }, 'crankshaft', host);
-
-  crossUI = { CX, CY, R, ROD, PISTON_H, SLEEVE_TOP, bankEls, crankSpin };
-}
-
-// =========================================================================
-// BUILD TOP-DOWN CYLINDER MAP (RIGHT HALF OF BOTTOM PANEL)
-// =========================================================================
-function buildTopView() {
-  const E = ENGINES[S.engId];
-  const host = $('topView');
-  host.innerHTML = '';
-
-  const blockX = 710, blockW = 510;
-  const centerY = 614;
-  const cols = E.cylinders / E.rows;
-
-  // Engine block outline (sized to keep exhaust pipes cleanly inside y: 518..710)
-  const blockH = E.rows === 1 ? 82 : (E.rows === 2 ? 116 : 136);
-  el('rect', {
-    x: blockX, y: centerY - blockH / 2, width: blockW, height: blockH, rx: 18,
-    fill: '#e2e8f0', stroke: '#475569', 'stroke-width': 3
-  }, host);
-
-  // Draw exhaust collector manifold pipe(s) along the outer edge(s) heading right -> exit
-  const pipeExitX = 1528;
-  const bankCollectorY = E.realPaths === 1
-    ? [centerY - blockH / 2 - 26]
-    : [centerY - blockH / 2 - 18, centerY + blockH / 2 + 18];
-
-  bankCollectorY.forEach((py, b) => {
-    const pts = [[blockX + 36, py], [blockX + blockW + 46, py], [pipeExitX, py]];
-    drawPipePath(pts, BANK_COL[b], BANK_DARK[b], host, 12, S.highlightBank === b);
-    const label = E.realPaths === 1 ? '1 exhaust pipe →' : (b === 0 ? 'Left exhaust pipe →' : 'Right exhaust pipe →');
-    // Place label inward toward centerY so it never collides with panel header or bottom border
-    const labelY = E.realPaths === 1 ? py + 25 : (b === 0 ? py + 23 : py - 14);
-    txt({
-      x: blockX + blockW + 24, y: labelY,
-      'font-size': 14, fill: BANK_DARK[b]
-    }, label, host);
-  });
-
-  // Compute each cylinder's (x, y) position
-  const cylR = E.rows === 4 ? 15 : (E.rows === 2 ? 22 : (cols >= 6 ? 24 : 28));
-  const padX = cols >= 6 ? 54 : (cols === 4 ? 74 : 102);
-  const stepX = cols > 1 ? (blockW - padX * 2) / (cols - 1) : 0;
-
-  const rowYs = E.rows === 1
-    ? [centerY]
-    : E.rows === 2
-      ? [centerY - 28, centerY + 28]
-      : [centerY - 48, centerY - 16, centerY + 16, centerY + 48];
-
-  const cylNodes = E.cyls.map(c => {
-    // Stagger inner rows of W12 slightly so it looks like a real W12 block!
-    const stagger = E.rows === 4 && (c.row === 1 || c.row === 2) ? 26 : (E.rows === 4 ? -12 : 0);
-    const cx = blockX + padX + c.col * stepX + stagger;
-    const cy = rowYs[c.row];
-    const py = bankCollectorY[c.bankIdx];
-
-    // Manifold runner connecting this cylinder to its bank's collector pipe
-    el('line', {
-      x1: cx, y1: cy, x2: cx, y2: py,
-      stroke: BANK_DARK[c.bankIdx], 'stroke-width': 9, 'stroke-linecap': 'round'
-    }, host);
-    el('line', {
-      x1: cx, y1: cy, x2: cx, y2: py,
-      stroke: BANK_COL[c.bankIdx], 'stroke-width': 5.5, 'stroke-linecap': 'round'
-    }, host);
-
-    // Cylinder circle
-    const outer = el('circle', {
-      cx, cy, r: cylR + 3,
-      fill: '#94a3b8', stroke: '#334155', 'stroke-width': 2.5
-    }, host);
-    const fill = el('circle', {
-      cx, cy, r: cylR - 2,
-      fill: '#60a5fa', stroke: '#1e293b', 'stroke-width': 1.5
-    }, host);
-    const boomRing = el('circle', {
-      cx, cy, r: cylR + 6, fill: 'none', stroke: '#facc15', 'stroke-width': 4.5, opacity: 0
-    }, host);
-    const numTxt = txt({
-      x: cx, y: cy + (E.rows === 4 ? 5 : 6), 'text-anchor': 'middle', 'font-size': E.rows === 4 ? 13 : 17, fill: '#fff'
-    }, String(c.num), host);
-    const strokeTxt = txt({
-      x: cx, y: cy + cylR + 24, 'text-anchor': 'middle',
-      'font-size': 12, fill: '#475569', opacity: E.rows === 1 ? 1 : 0
-    }, '', host);
-
-    return { c, cx, cy, py, pipeExitX, outer, fill, boomRing, numTxt, strokeTxt };
-  });
-
-  topUI = { cylNodes, bankCollectorY, pipeExitX };
-}
-
-// =========================================================================
-// STROKE HELPER & MESSAGE ENGINE
-// =========================================================================
-// Returns { idx: 0..3, local: 0..180, name, fill }
-function getStroke(crankDeg, phaseDeg) {
-  const a = wrap(crankDeg - phaseDeg, 720);
-  if (a < 180) return { idx: 0, local: a, name: 'BOOM!', fill: '#f97316' };
-  if (a < 360) return { idx: 1, local: a - 180, name: 'puff', fill: '#94a3b8' };
-  if (a < 540) return { idx: 2, local: a - 360, name: 'air in', fill: '#60a5fa' };
-  return { idx: 3, local: a - 540, name: 'squeeze', fill: '#fbbf24' };
-}
-
-let lastMsgKey = '';
-function updateMessage() {
-  const E = ENGINES[S.engId];
-  const spec = getExhaustSpec();
-  let emo = '🚗', text = E.desc, border = E.color;
-
-  if (S.highlightBank === 2 && spec.hasFake) {
-    emo = '🎭';
-    text = '<b>BUSTED! That tailpipe is FAKE!</b> There is no pipe behind it—car designers sometimes add a shiny extra tip just so the bumper looks sporty and symmetrical!';
-    border = '#f59e0b';
-  } else if (S.highlightBank === 0 || S.highlightBank === 1) {
-    const bName = E.realPaths === 1 ? 'the <b>single row</b>' : (S.highlightBank === 0 ? 'the <b>orange left bank</b>' : 'the <b>blue right bank</b>');
-    emo = '🔍';
-    text = `<b>TRACING THAT TAILPIPE:</b> Follow the glowing pipe forward! Every puff from this tip comes from ${bName} of cylinders in the <b>${E.name}</b> engine.`;
-    border = BANK_COL[S.highlightBank];
-  } else if (S.tipMode === 'fake') {
-    emo = '🎭';
-    text = `<b>FAKE TIP TRICK!</b> This ${E.name} has <b>${spec.paths} real exhaust ${spec.paths === 1 ? 'path' : 'paths'}</b>, but the bumper shows <b>${spec.tipsCount} tips</b>! Tap the X-marked tips to see they aren’t even hooked up!`;
-    border = '#f59e0b';
-  } else if (S.tipMode === 'split') {
-    emo = '🔀';
-    text = `<b>Y-SPLIT TIPS!</b> Even with <b>${spec.paths} exhaust ${spec.paths === 1 ? 'path' : 'paths'}</b> leaving the ${E.name}, a Y-shaped splitter at the back splits ${spec.paths === 1 ? 'it into 2' : 'each into 2 (4 total!)'} real puffing tailpipes!`;
-    border = '#8b5cf6';
-  } else if (getRpm() < 320) {
-    emo = '🐢';
-    text = `<b>SUPER SLOW-MO (${getRpm()} RPM):</b> Watch the 4 steps in each cylinder—<b>1. Air in</b> (blue), <b>2. Squeeze</b> (yellow), <b>3. BOOM!</b> (orange flash), <b>4. Exhaust puff</b> shooting out into the pipe!`;
-    border = '#16a34a';
-  }
-
-  const key = emo + text + border;
-  if (key !== lastMsgKey) {
-    $('msgEmo').textContent = emo;
-    $('msgText').innerHTML = text;
-    $('msg').style.borderColor = border;
-    lastMsgKey = key;
-  }
-}
-
-// =========================================================================
-// PUFF SPAWNERS & PARTICLE POOLS
-// =========================================================================
-function spawnUnderPuff(bankIdx) {
-  const candidates = underPaths.filter(p => p.bankIdx === bankIdx);
-  if (!candidates.length) return;
-  candidates.forEach(p => {
-    if (S.underPuffs.length > 42) return;
-    const node = el('circle', { r: 6, fill: '#64748b', stroke: '#fff', 'stroke-width': 1.5, opacity: 0.9 }, $('underbodyPuffs'));
-    S.underPuffs.push({ path: p, t: 0, node, bankIdx });
-  });
-}
-
-function spawnRearPuff(tipIdx) {
-  const tc = rearTipCoords[tipIdx];
-  if (!tc || tc.isFake || S.rearPuffs.length > 44) return;
-  const node = el('circle', {
-    cx: tc.x, cy: tc.y, r: 7,
-    fill: '#cbd5e1', stroke: '#64748b', 'stroke-width': 1.5, opacity: 0.85
-  }, $('rearPuffs'));
-  S.rearPuffs.push({
-    x: tc.x, y: tc.y,
-    vx: (Math.random() - 0.5) * 28,
-    vy: 20 + Math.random() * 24,
-    r: 7, life: 0, maxLife: 0.75, node
-  });
-}
-
-function spawnCrossPuff(be) {
-  if (S.crossPuffs.length > 30) return;
-  const node = el('circle', {
-    cx: be.portWorldX, cy: be.portWorldY, r: 6.5,
-    fill: BANK_LIGHT[be.bank.bankIdx], stroke: BANK_COL[be.bank.bankIdx], 'stroke-width': 2, opacity: 0.9
-  }, $('crossPuffs'));
-  S.crossPuffs.push({
-    x: be.portWorldX, y: be.portWorldY,
-    vx: be.dirX * 56 + (Math.random() - 0.5) * 14,
-    vy: be.dirY * 56 - 12 + (Math.random() - 0.5) * 10,
-    r: 6.5, life: 0, maxLife: 0.65, node
-  });
-}
-
-function spawnTopPuff(cn) {
-  if (S.topPuffs.length > 48) return;
-  const node = el('circle', {
-    cx: cn.cx, cy: cn.py, r: 5.5,
-    fill: '#f1f5f9', stroke: BANK_DARK[cn.c.bankIdx], 'stroke-width': 1.5, opacity: 0.95
-  }, $('topPuffs'));
-  S.topPuffs.push({
-    x: cn.cx, y: cn.py, exitX: cn.pipeExitX,
-    speed: 220 + (getRpm() / 6000) * 260, node
-  });
-}
-
-function spawnBeat(bankIdx, cylNum) {
-  if (S.beats.length > 36) {
-    const old = S.beats.shift();
-    old.node.remove();
-  }
-  const g = el('g', {}, $('beatTrack'));
-  el('rect', { x: -10, y: 740, width: 20, height: 32, rx: 6, fill: BANK_COL[bankIdx], stroke: '#fef08a', 'stroke-width': 2 }, g);
-  txt({ x: 0, y: 761, 'text-anchor': 'middle', 'font-size': 12, fill: '#fff' }, String(cylNum), g);
-  S.beats.push({ x: 772, node: g });
-}
-
-function clearParticles() {
-  ['underbodyPuffs', 'rearPuffs', 'crossPuffs', 'topPuffs', 'beatTrack'].forEach(id => $(id).innerHTML = '');
-  S.underPuffs = [];
-  S.rearPuffs = [];
-  S.crossPuffs = [];
-  S.topPuffs = [];
-  S.beats = [];
-}
-
-// =========================================================================
-// SELECTION & CONTROLS
-// =========================================================================
-function selectEngine(id) {
-  S.engId = id;
-  S.highlightBank = -1;
-  S.highlightTimer = 0;
-  S.prevStrokes = ENGINES[id].cyls.map(() => -1);
-  clearParticles();
-  updateEngineButtons();
-  buildUnderbodyAndRear();
-  buildCrossSection();
-  buildTopView();
-  updateMessage();
-  AudioEng.update();
-}
-
-function setTipMode(mode) {
-  S.tipMode = mode;
-  S.highlightBank = -1;
-  S.highlightTimer = 0;
-  clearParticles();
-  updateTipButtons();
-  buildUnderbodyAndRear();
-  updateMessage();
-}
-
-function updateRpmUI() {
-  const rpm = getRpm();
-  const x = 1094 + S.rpmNorm * 432;
-  $('rpmFill').setAttribute('width', Math.max(8, S.rpmNorm * 432).toFixed(1));
-  $('rpmKnob').setAttribute('transform', `translate(${x.toFixed(1)} 300)`);
-  const mood = rpm < 320 ? '🐢 super slow' : (rpm < 1200 ? '🚗 idling' : (rpm < 3400 ? '💨 cruising' : '🏎️ zooming!'));
-  $('rpmReadout').textContent = `${rpm} RPM · ${mood}`;
-  AudioEng.update();
-  updateMessage();
-}
-
-function updateControlButtons() {
-  $('soundRect').setAttribute('fill', S.soundOn ? '#0ea5e9' : '#e2e8f0');
-  $('soundRect').setAttribute('stroke', S.soundOn ? '#0369a1' : '#94a3b8');
-  $('soundText').setAttribute('fill', S.soundOn ? '#fff' : '#334155');
-  $('soundText').textContent = S.soundOn ? '🔊 SOUND: ON' : '🔇 SOUND: OFF';
-
-  $('pauseRect').setAttribute('fill', S.paused ? '#f59e0b' : '#22c55e');
-  $('pauseRect').setAttribute('stroke', S.paused ? '#b45309' : '#15803d');
-  $('pauseText').textContent = S.paused ? '▶ PLAY' : '⏸ PAUSE';
-}
-
-// =========================================================================
-// ANIMATION LOOP
-// =========================================================================
+/* ================= STEP ================= */
 function step(dt) {
-  const E = ENGINES[S.engId];
+  if (S.litFor > 0 && (S.litFor -= dt) <= 0) light(-1);
+  if (S.paused) return;
+  const E = engine();
+  S.crank = wrap(S.crank + turnSpeed() * dt, 720);
+  E.cyls.forEach((c, i) => {
+    const s = stroke(S.crank, c.phase).i, was = S.prev[i]; S.prev[i] = s;
+    if (was === undefined || was === s) return;
+    if (s === 0) S.beats.push({ age: 0, bank: c.bank });
+    if (s === 1 && V.ok) for (const path of P.routes[i]) if (S.puffs.length < 110) S.puffs.push({ path, d: 0 });
+  });
+  for (const b of S.beats) b.age += dt;
+  while (S.beats.length && S.beats[0].age > 5) S.beats.shift();
+  const v = 7 + rpm() / 6000 * 14;
+  S.puffs = S.puffs.filter(p => { p.d += v * dt; if (p.d < p.path.total) return true; if (S.clouds.length < 40) S.clouds.push({ z: p.path.tipZ, age: 0, dz: (Math.random() - .5) * .5, dy: Math.random() * .25 }); return false; });
+  S.clouds = S.clouds.filter(c => (c.age += dt) < .9);
+}
 
-  if (S.highlightTimer > 0) {
-    S.highlightTimer -= dt;
-    if (S.highlightTimer <= 0) {
-      S.highlightBank = -1;
-      buildUnderbodyAndRear();
-      buildTopView();
-      updateMessage();
-    }
+/* ================= 3D ================= */
+const P = {}, CRANK_Y = .2, FRONT = -5.25, FLOOR = -.95, PIPE_Y = -.5, WHEEL_X = [-4.2, 4.3];
+const BANK = [0xf07a1c, 0x2f74ee];
+const CAR = { x: [-6.5, 6.75], y: [FLOOR, 3.2], z: [-2.3, 2.3] };
+function frame() {                                  // room = space for the view buttons along the top
+  const room = 1 + 74 / V0.size.h;
+  if (S.view === 'back') return [{ x: [6.2, 6.9], y: [FLOOR - .6, FLOOR - .6 + 4.65 * room], z: [-2.5, 2.5] }];
+  if (S.view === 'car') return [{ x: [-6.6, 7.7], y: [FLOOR, 2.1], z: [-1.9, 1.9] }, { x: [-1.5, 3.4], y: [2, 3.5], z: [-1.6, 1.6] }];
+  const E = engine(), z = E.rows === 1 ? .8 : 1.45, low = CRANK_Y - .55;
+  return [{ x: [FRONT - .7, FRONT + E.len + 1.1], y: [low, low + (.55 + E.top * (E.id === 'V8' ? .85 : .95) + (E.rows === 1 ? .5 : .35)) * room], z: [-z * (E.rows === 1 ? .6 : 1), z] }];
+}
+function setView(v) {
+  S.view = v; V.cam.zoom = 1; document.querySelector('.hint').hidden = v === 'back' || !V.ok;
+  const tall = V.size.w / V.size.h < 1.35;
+  [V.cam.az, V.cam.el] = { engine: [-.6, engine().rows > 1 ? .27 : .33], car: [tall ? .72 : .42, .42], back: [Math.PI / 2, .14] }[v];
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === v));
+}
+const vec = (x, y, z) => new THREE.Vector3(x, y, z);
+const texture = (w, h, paint) => { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+
+let V0;
+const V = Kit.stage({
+  az: .42, el: .42, azLim: [-3.4, 3.4], elLim: [-.05, 1.45], zoomLim: [.8, 4], shadow: 8.5, frame, sorry: 'This browser can’t show the 3D car. The rhythm strip, buttons and explanations still work.',
+  build(V) {
+    const { scene } = V; V0 = V;
+    P.m = {
+      steel: metal(0x8a96a3, .8, .32), crank: metal(0x5c6977, .75, .36), silver: metal(0xd3dae1, .7, .3), alu: metal(0xb9c4ce, .45, .55), cut: metal(0xc5372c, .05, .6), dark: matte(0x23282e, .8),
+      sleeve: glass(0xcfe2ee, .2), chrome: metal(0xeef2f5, .95, .16), bore: matte(0x0b1016, .9), amber: metal(0xf0a400, .3, .4), air: metal(0x4fb4d8, .4, .4),
+      bank: BANK.map(c => metal(c, .3, .4)),
+      pipe: BANK.map(c => new THREE.MeshStandardMaterial({ color: c, metalness: .25, roughness: .28, transparent: true, opacity: .58, depthWrite: false })),
+    };
+    car(scene);
+    P.puffs = Kit.dots(scene, 120, new THREE.SphereGeometry(.105, 14, 10), matte(0xffffff, .9));
+    P.clouds = Array.from({ length: 40 }, () => { const m = mesh(new THREE.SphereGeometry(.2, 16, 12), new THREE.MeshStandardMaterial({ color: 0xe9edf1, roughness: 1, transparent: true, depthWrite: false }), scene); m.receiveShadow = false; m.visible = false; m.renderOrder = 8; return m; });
+    V.floor(FLOOR, .2);
+    V.onTap = n => { if (n.startsWith('tip')) tapTip(+n.slice(3)); };
+    const T = (text, at, color, where) => { const t = V.tag('part', text, at, color); t.where = where; return t; };
+    const seen = n => { const cs = engine().cyls, c = cs.filter(q => q.side < 0 && (!q.outer || q.outer > 0))[n] || cs[n]; return [c, linkage(engine(), c, S.crank * RAD)]; };
+    P.names = [
+      T('Crankshaft', () => vec(FRONT - .55, CRANK_Y - .1, .3), '#5c6977', 'engine'),
+      T('Piston', () => { const [c, k] = seen(0); return vec(FRONT + c.x, CRANK_Y + k.wy, k.wz + .2); }, 'var(--silver)', 'engine'),
+      T('Rod', () => { const [c, k] = seen(1); return vec(FRONT + c.x, CRANK_Y + lerp(k.py, k.wy, .5), lerp(k.pz, k.wz, .5)); }, 'var(--silver)', 'engine'),
+      T('Spark plug', () => { const E = engine(), c = E.cyls[E.cyls.length - 1]; return vec(FRONT + E.len, CRANK_Y + Math.cos(c.b) * (E.top + .5), Math.sin(c.b) * (E.top + .5)); }, 'var(--red)', 'engine'),
+      T('Exhaust pipe', () => P.collar[0], 'var(--orange)', 'engine'),
+      T('Engine', () => vec(FRONT + engine().len / 2, CRANK_Y + engine().top + .55, 0), '#5c6977', 'car'),
+      T('Muffler', () => P.muff[P.muff.length - 1], '#5c6977', 'car'),
+      T('Tailpipe', () => vec(6.75, PIPE_Y - .1, tipPlan().tips.find(t => t.bank >= 0).at * -TIP_Z), 'var(--orange)', 'car'),
+    ];
+  },
+});
+const TIP_Z = 2.35;
+
+/* ---------- the see-through car: outline sections joined from nose to tail ---------- */
+function car(scene) {
+  const C = P.car = group(scene), at = (tab, x) => { let i = 1; while (i < tab.length - 1 && x > tab[i][0]) i++; const [a, b] = [tab[i - 1], tab[i]], t = clamp((x - a[0]) / (b[0] - a[0]), 0, 1); return lerp(a[1], b[1], t * t * (3 - 2 * t) * .5 + t * .5); };
+  const top = [[-6.5, 1.25], [-6.2, 1.75], [-4, 2.18], [-2.3, 2.36], [-.7, 3.36], [.4, 3.5], [1.8, 3.42], [4.4, 2.52], [6.2, 2.4], [6.5, 2.2]];
+  const belt = [[-6.5, 1.05], [-6.2, 1.5], [-4, 1.95], [-2.3, 2.1], [1.8, 2.25], [4.4, 2.3], [6.2, 2.2], [6.5, 1.95]];
+  const wide = [[-6.5, 1.65], [-6.1, 2.1], [-4, 2.36], [0, 2.42], [4, 2.38], [6.2, 2.2], [6.5, 2.05]];
+  const roof = [[-6.5, .85], [-2.3, .84], [-.6, .7], [1.8, .7], [4.4, .8], [6.5, .86]];
+  const sill = x => { let y = -.4; for (const w of WHEEL_X) { const d = Math.abs(x - w); if (d < 1.12) y = Math.max(y, Math.sqrt(1.12 * 1.12 - d * d)); } return y; };
+  const N = 130, xs = Array.from({ length: N + 1 }, (_, i) => lerp(-6.5, 6.5, i / N));
+  const sec = x => { const w = at(wide, x), b = at(belt, x), t = at(top, x), s = sill(x), r = w * at(roof, x); return [[s, w * .96], [lerp(s, b, .45), w], [lerp(s, b, .85), w * .995], [b, w * .96], [lerp(b, t, .92), r], [t, r * .86], [t + .05, 0]]; };
+  const shell = (from, to, mat, order) => {
+    const pos = [], idx = [], M = to - from + 1;
+    for (const s of [1, -1]) { const base = pos.length / 3; xs.forEach(x => { for (const [y, z] of sec(x).slice(from, to + 1)) pos.push(x, y, z * s); }); for (let i = 0; i < N; i++) for (let j = 0; j < M - 1; j++) { const a = base + i * M + j; idx.push(a, a + 1, a + M, a + 1, a + M + 1, a + M); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const m = mesh(g, mat, C); m.castShadow = m.receiveShadow = false; m.renderOrder = order; return m;
+  };
+  const ghost = (color, o, side = THREE.DoubleSide) => { const m = new THREE.MeshStandardMaterial({ color, metalness: .1, roughness: .25, transparent: true, opacity: o, side, depthWrite: false }); m.userData.full = o; P.fade.push(m); return m; };
+  P.fade = [];
+  shell(0, 3, ghost(0x9fc0dc, .2), 5); shell(3, 6, ghost(0x9fc0dc, .16), 6);
+  const line = matte(0x44576a, .6); line.transparent = true; line.userData.full = 1; P.fade.push(line);
+  const wire = (pts, r = .026) => { const m = mesh(pipe(curve(pts, .1), r, Math.max(8, pts.length * 2), 6), line, C); m.castShadow = false; m.renderOrder = 7; };
+  const run = (j, s, a = -6.5, b = 6.5) => xs.filter(x => x >= a && x <= b).map(x => { const [y, z] = sec(x)[j]; return [x, y, z * s]; });
+  for (const s of [1, -1]) {
+    wire(run(0, s)); wire(run(3, s)); wire(run(4, s, -2.3, 4.4));
+    for (const x of [-1.9, .7, 3.1]) wire([3, 4].map(j => { const q = sec(x)[j]; return [x, q[0], q[1] * s]; }).reduce((a, b) => [a, b, []]).filter(q => q.length));
+    wire([[-1.9, -.4, sec(-1.9)[0][1] * s], [-1.9, sec(-1.9)[1][0], sec(-1.9)[1][1] * s], [-1.9, sec(-1.9)[3][0], sec(-1.9)[3][1] * s]]);
+    wire([[.7, -.4, sec(.7)[0][1] * s], [.7, sec(.7)[1][0], sec(.7)[1][1] * s], [.7, sec(.7)[3][0], sec(.7)[3][1] * s]]);
   }
-
-  if (!S.paused) {
-    const degPerSec = getVisualDegPerSec();
-    S.crankDeg = wrap(S.crankDeg + degPerSec * dt, 720);
-
-    // 1. Update Top-View Cylinders & trigger firing/exhaust events
-    topUI.cylNodes.forEach((cn, i) => {
-      const st = getStroke(S.crankDeg, cn.c.phaseDeg);
-      const prev = S.prevStrokes[i];
-      if (prev !== st.idx) {
-        if (st.idx === 0 && prev !== -1) {
-          // BOOM started!
-          spawnBeat(cn.c.bankIdx, cn.c.num);
-        }
-        if (st.idx === 1 && prev !== -1) {
-          // Exhaust started!
-          spawnTopPuff(cn);
-          spawnUnderPuff(cn.c.bankIdx);
-        }
-        S.prevStrokes[i] = st.idx;
-      }
-
-      cn.fill.setAttribute('fill', st.fill);
-      const boomFlash = st.idx === 0 ? clamp(1 - st.local / 90, 0, 1) : 0;
-      cn.boomRing.setAttribute('opacity', boomFlash.toFixed(2));
-      if (E.rows === 1) cn.strokeTxt.textContent = st.name;
-    });
-
-    // 2. Update End-On Cross-Section Pistons, Rods, Valves, Sparks
-    const { R, ROD, PISTON_H, SLEEVE_TOP, bankEls, crankSpin } = crossUI;
-    crankSpin.setAttribute('transform', `rotate(${S.crankDeg.toFixed(1)})`);
-
-    bankEls.forEach(be => {
-      const cyl = E.cyls[be.bank.cylIdx];
-      const st = getStroke(S.crankDeg, cyl.phaseDeg);
-      // Crank angle relative to this cylinder's TDC (0 = TDC, 180 = BDC)
-      const phiDeg = wrap(S.crankDeg - cyl.phaseDeg, 360);
-      const phi = phiDeg * RAD;
-
-      // Crankpin position in local cylinder coordinates (up is -y)
-      const px = R * Math.sin(phi);
-      const py = -R * Math.cos(phi);
-
-      // True slider-crank wrist-pin distance up the cylinder axis
-      const wristDist = R * Math.cos(phi) + Math.sqrt(Math.max(1, ROD * ROD - px * px));
-      const wristY = -wristDist;
-      const pistonTopY = wristY - PISTON_H * 0.62;
-
-      be.pistonG.setAttribute('transform', `translate(0 ${pistonTopY.toFixed(1)})`);
-      be.rod.setAttribute('x1', px.toFixed(1));
-      be.rod.setAttribute('y1', py.toFixed(1));
-      be.rod.setAttribute('x2', '0');
-      be.rod.setAttribute('y2', wristY.toFixed(1));
-
-      // Combustion chamber height & color
-      const chH = Math.max(4, (pistonTopY) - (-SLEEVE_TOP + 1));
-      be.chamber.setAttribute('height', chH.toFixed(1));
-      be.chamber.setAttribute('fill', st.fill);
-      const chOp = st.idx === 0 ? 0.92 : (st.idx === 3 ? 0.55 + (st.local / 180) * 0.35 : 0.55);
-      be.chamber.setAttribute('opacity', chOp.toFixed(2));
-
-      // Spark flash right at TDC firing
-      const spOp = st.idx === 0 ? clamp(1 - st.local / 65, 0, 1) : 0;
-      be.spark.setAttribute('opacity', spOp.toFixed(2));
-
-      // Valves open smoothly on intake (idx 2) and exhaust (idx 1)
-      const exOpen = st.idx === 1 ? Math.sin((st.local / 180) * Math.PI) * 8 : 0;
-      const inOpen = st.idx === 2 ? Math.sin((st.local / 180) * Math.PI) * 8 : 0;
-      be.exValve.setAttribute('y2', (-SLEEVE_TOP + 6 + exOpen).toFixed(1));
-      be.inValve.setAttribute('y2', (-SLEEVE_TOP + 6 + inOpen).toFixed(1));
-
-      // Spawn cross-section exhaust puff mid-exhaust stroke
-      if (st.idx === 1 && st.local > 20 && st.local < 45 && !be._puffed) {
-        spawnCrossPuff(be);
-        be._puffed = true;
-      } else if (st.idx !== 1) {
-        be._puffed = false;
-      }
-    });
-
-    // 3. Advance Underbody Pipe Puffs -> spawn Rear Tailpipe Clouds when they exit!
-    const pipeSpeed = 0.72 + (getRpm() / 6000) * 1.1;
-    for (let i = S.underPuffs.length - 1; i >= 0; i--) {
-      const p = S.underPuffs[i];
-      p.t += pipeSpeed * dt;
-      if (p.t >= 1) {
-        spawnRearPuff(p.path.tipIdx);
-        p.node.remove();
-        S.underPuffs.splice(i, 1);
-      } else {
-        const [x, y] = polylineAt(p.path.pts, p.t);
-        p.node.setAttribute('cx', x.toFixed(1));
-        p.node.setAttribute('cy', y.toFixed(1));
-      }
-    }
-
-    // 4. Advance Rear Bumper Exhaust Clouds
-    for (let i = S.rearPuffs.length - 1; i >= 0; i--) {
-      const p = S.rearPuffs[i];
-      p.life += dt;
-      if (p.life >= p.maxLife) {
-        p.node.remove();
-        S.rearPuffs.splice(i, 1);
-      } else {
-        const f = p.life / p.maxLife;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.node.setAttribute('cx', p.x.toFixed(1));
-        p.node.setAttribute('cy', p.y.toFixed(1));
-        p.node.setAttribute('r', (p.r + f * 13).toFixed(1));
-        p.node.setAttribute('opacity', ((1 - f) * 0.75).toFixed(2));
-      }
-    }
-
-    // 5. Advance Cross-Section Exhaust Puffs
-    for (let i = S.crossPuffs.length - 1; i >= 0; i--) {
-      const p = S.crossPuffs[i];
-      p.life += dt;
-      if (p.life >= p.maxLife) {
-        p.node.remove();
-        S.crossPuffs.splice(i, 1);
-      } else {
-        const f = p.life / p.maxLife;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.node.setAttribute('cx', p.x.toFixed(1));
-        p.node.setAttribute('cy', p.y.toFixed(1));
-        p.node.setAttribute('r', (p.r + f * 9).toFixed(1));
-        p.node.setAttribute('opacity', ((1 - f) * 0.85).toFixed(2));
-      }
-    }
-
-    // 6. Advance Top-View Manifold Puffs
-    for (let i = S.topPuffs.length - 1; i >= 0; i--) {
-      const p = S.topPuffs[i];
-      p.x += p.speed * dt;
-      if (p.x >= p.exitX) {
-        p.node.remove();
-        S.topPuffs.splice(i, 1);
-      } else {
-        p.node.setAttribute('cx', p.x.toFixed(1));
-      }
-    }
-
-    // 7. Scroll Firing Rhythm Beats rightward across the bar
-    const beatSpeed = 140; // constant px/sec so kids directly compare beat spacing across engines & RPM!
-    for (let i = S.beats.length - 1; i >= 0; i--) {
-      const b = S.beats[i];
-      b.x += beatSpeed * dt;
-      if (b.x > 1395) {
-        b.node.remove();
-        S.beats.splice(i, 1);
-      } else {
-        b.node.setAttribute('transform', `translate(${b.x.toFixed(1)} 0)`);
-      }
-    }
+  for (const x of [-6.5, -2.3, 4.4, 6.5]) { const q = sec(x), ps = [...q.slice(3).map(a => [x, a[0], a[1]]), ...q.slice(3, 6).reverse().map(a => [x, a[0], -a[1]])]; wire(ps); }
+  // bumpers, lamps, number plate
+  let tailPaint; const paint = metal(0x8fb0c9, .25, .35), fade = m => { m.transparent = true; m.userData.full = 1; P.fade.push(m); return m; };
+  fade(paint);
+  mesh(roundBox(.42, .62, 4.2, .16), paint, C, -6.45, .1);
+  const lamp = fade(new THREE.MeshStandardMaterial({ color: 0xfff6dc, emissive: 0x8a7a44, roughness: .2 })), red = fade(new THREE.MeshStandardMaterial({ color: 0xd8261c, emissive: 0x5a0a06, roughness: .25 }));
+  for (const s of [1, -1]) { mesh(roundBox(.25, .32, .75, .1), lamp, C, -6.4, 1.05, s * 1.35); mesh(roundBox(.2, .4, .95, .1), red, C, 6.46, 1.62, s * 1.48); mesh(roundBox(.06, .12, .3, .03, 2), lamp, C, 6.56, 1.62, s * 1.2); }
+  const skirt = fade(matte(0x2b3742, .7)); tailPaint = fade(metal(0x8fb0c9, .25, .35));
+  mesh(roundBox(.3, 1.7, 4.12, .14), tailPaint, C, 6.36, 1.3);
+  mesh(roundBox(.5, .5, 4.5, .2), tailPaint, C, 6.44, .4); mesh(roundBox(.42, .3, 4.1, .1), skirt, C, 6.4, .08);
+  P.plate = mesh(box(.04, .46, 1.7), [...Array(6)].map((_, i) => i ? fade(matte(0xffffff, .5)) : fade(new THREE.MeshStandardMaterial({ roughness: .5 }))), C, 6.52, 1.12);
+  // wheels: see-through tyres so the front ones don't hide the engine
+  const tyre = ghost(0x1c2228, .5, THREE.FrontSide), rim = fade(metal(0xc9d2da, .7, .3)); tyre.metalness = 0; tyre.roughness = .8;
+  P.tyre = tyre;
+  const prof = [[.6, -.26], [.86, -.3], [.94, -.22], [.95, 0], [.94, .22], [.86, .3], [.6, .26], [.6, -.26]];
+  for (const x of WHEEL_X) for (const s of [1, -1]) {
+    const w = group(C, x, 0, s * 2.02); mesh(lathe(prof, 56).rotateX(Math.PI / 2), tyre, w).renderOrder = 4;
+    mesh(ring(.62, .54, .42, 'z'), rim, w); mesh(cyl(.13, .3, 'z'), rim, w, 0, 0, s * .06);
+    for (let i = 0; i < 5; i++) { const a = i * TAU / 5, m = mesh(roundBox(.1, .5, .08, .03, 2), rim, w, -.32 * Math.sin(a), .32 * Math.cos(a), s * .1); m.rotation.z = a; }
   }
+  mesh(cyl(.07, 3.7, 'z', 20), fade(metal(0x8a96a3, .8, .35)), C, WHEEL_X[1], 0);
+  C.traverse(m => { m.userData.solid = m.isMesh && m.castShadow && m.material !== line; });
+  for (const s of [1, -1]) { const seat = ghost(0x6d8094, .3); mesh(roundBox(1.15, .3, 1, .12), seat, C, .1, .55, s * 1.05).renderOrder = 4; const b = mesh(roundBox(.28, 1.35, 1, .12), seat, C, .78, 1.2, s * 1.05); b.rotation.z = -.2; b.renderOrder = 4; }
 }
 
-// =========================================================================
-// INPUT HANDLING (Pointer + Keyboard)
-// =========================================================================
-const svg = $('svg');
-function svgPt(e) {
-  const p = svg.createSVGPoint();
-  p.x = e.clientX; p.y = e.clientY;
-  return p.matrixTransform(svg.getScreenCTM().inverse());
+/* ---------- engine and exhaust, rebuilt from the data above ---------- */
+function clear(g) { if (!g) return; g.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.userData.own) { for (const q of [].concat(m.material)) { if (q.map) q.map.dispose(); q.dispose(); } } }); g.removeFromParent(); }
+const along = (c, h, l) => [CRANK_Y + h * Math.cos(c) - l * Math.sin(c), h * Math.sin(c) + l * Math.cos(c)];       // h up a line tilted by c, l sideways from it
+
+function buildEngine() {
+  clear(P.engine);
+  const E = engine(), G = P.engine = group(V.scene, FRONT, 0, 0), M = P.m, B = E.bore, x1 = E.len;
+  // crank: every cylinder has its own pin, throws are joined by webs
+  const K = P.crank = group(G, 0, CRANK_Y, 0), pr = .085, wT = E.rows === 4 ? .05 : .085, half = (E.paths === 2 ? E.rodT * 2 + .05 : E.rodT + .04) / 2;
+  const web = (x, a) => { const w = mesh(roundBox(wT, E.r * 2 + .32, .32, .1, 3), M.crank, K, x, .02 * Math.cos(a), .02 * Math.sin(a)); w.rotation.x = a; const q = mesh(cyl(E.r + .13, wT, 'x', 32), M.crank, K, x, -.1 * Math.cos(a), -.1 * Math.sin(a)); q.scale.set(1, .85, .85); };
+  for (let k = 0; k <= Math.round(x1 / E.gap); k++) {
+    const cs = E.cyls.filter(c => c.k === k).sort((a, b) => a.x - b.x), x = k * E.gap;
+    web(x - half - wT / 2, cs[0].pin); web(x + half + wT / 2, cs[cs.length - 1].pin);
+    for (const c of cs) mesh(cyl(pr, E.rodT + .04, 'x', 24), M.silver, K, c.x, E.r * Math.cos(c.pin), E.r * Math.sin(c.pin));
+    if (cs[1] && Math.abs(Math.sin((cs[0].pin - cs[1].pin) / 2)) > .02) {      // pins at different angles need a thin link between them
+      const [a, b] = cs.map(c => [E.r * Math.cos(c.pin), E.r * Math.sin(c.pin)]), l = mesh(box(.022, Math.hypot(a[0] - b[0], a[1] - b[1]) + .16, .16), M.crank, K, x, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); l.rotation.x = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    }
+    if (k) { const a = x - E.gap + half + wT, b = x - half - wT; mesh(cyl(.12, b - a + .02, 'x', 24), M.silver, K, (a + b) / 2); }
+  }
+  const e0 = -half - wT, e1 = x1 + half + wT;
+  mesh(cyl(.12, .42, 'x', 24), M.silver, K, e0 - .2); mesh(cyl(.12, .3, 'x', 24), M.silver, K, e1 + .14);
+  mesh(ring(.36, .1, .14, 'x'), M.dark, K, e0 - .34); mesh(ring(.24, .1, .18, 'x'), M.steel, K, e0 - .34);
+  mesh(ring(.62, .1, .1, 'x', 64), M.steel, K, e1 + .3); for (let i = 0; i < 36; i++) { const a = i * TAU / 36, t = mesh(box(.08, .05, .05), M.steel, K, e1 + .3, .635 * Math.cos(a), .635 * Math.sin(a)); t.rotation.x = a; }
+  // crankcase tray, cut open so the crank shows. Red paint marks the cut, like the engines in a museum
+  const wall = .06, zb = .62, yb = CRANK_Y - .52, len = e1 - e0 + .12, mx = (e0 + e1) / 2;
+  mesh(roundBox(len, wall, zb * 2, .03, 2), M.alu, G, mx, yb);
+  for (const s of [1, -1]) { mesh(box(len, .2, wall), M.alu, G, mx, yb + .1, s * (zb - .03)); mesh(box(len, .02, wall), M.cut, G, mx, yb + .205, s * (zb - .03)); }
+  for (const x of [e0 - .05, e1 + .05]) { mesh(box(.05, .42, zb * 2), M.alu, G, x, yb + .2); mesh(box(.05, .02, zb * 2), M.cut, G, x, yb + .415); mesh(ring(.19, .125, .08, 'x'), M.steel, G, x, CRANK_Y); }
+
+  // cylinders
+  const H = E.top, low = E.L - E.r - .24 + (E.rows === 4 ? .06 : .02);
+  P.cyl = E.cyls.map(c => {
+    const o = group(G, c.x, CRANK_Y, 0), dy = Math.cos(c.b), dz = Math.sin(c.b); o.position.y -= c.off * dz; o.position.z += c.off * dy; o.rotation.x = c.b;      // y runs up this cylinder
+    const sleeve = mesh(new THREE.CylinderGeometry(B / 2 + .03, B / 2 + .03, H - low, 40, 1, true), M.sleeve, o, 0, (H + low) / 2); sleeve.renderOrder = 3; sleeve.castShadow = false;
+    mesh(ring(B / 2 + .045, B / 2 + .005, .05), M.alu, o, 0, low);
+    mesh(cyl(B / 2 + .05, .1), M.alu, o, 0, H + .05); mesh(ring(B / 2 + .055, B / 2 - .05, .09), M.bank[c.bank], o, 0, H + .15);
+    const capM = new THREE.MeshBasicMaterial({ toneMapped: false }); capM.map = texture(128, 128, (g, w) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, w); g.fillStyle = '#16283b'; g.font = '700 74px Lexend, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(c.num, 64, 70); });
+    const cap = mesh(new THREE.CircleGeometry(B / 2 - .045, 32).rotateX(-Math.PI / 2), capM, o, 0, H + .17); cap.userData.own = true;
+    // spark plug, tucked in at the back of the number
+    const plug = group(o, B * .36, H + .2, -c.side * B * .3); mesh(cyl(.035, .16, 'y', 14), M.silver, plug, 0, .06); mesh(cyl(.022, .1, 'y', 12), matte(0xc5372c, .5), plug, 0, .18);
+    const valve = (l, mat) => { const v = group(o, 0, H, l); mesh(cyl(.016, .24, 'y', 10), mat, v, 0, .08); mesh(cyl(.075, .025, 'y', 20, .05), mat, v, 0, -.012); return v; };
+    const ex = valve(c.side * B * .24, M.bank[c.bank]), inn = valve(-c.side * B * .24, M.air);
+    const gasM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6, envMapIntensity: .35, transparent: true, opacity: .7, depthWrite: false, emissive: 0x000000 });
+    const gas = mesh(new THREE.CylinderGeometry(B / 2 - .004, B / 2 - .004, 1, 32), gasM, o); gas.userData.own = true; gas.renderOrder = 2; gas.receiveShadow = false;
+    const flash = mesh(new THREE.SphereGeometry(B * .42, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, depthWrite: false, toneMapped: false }), o, 0, H - .1); flash.scale.y = .5; flash.userData.own = true; flash.renderOrder = 4;
+    const head = group(o); mesh(cyl(B / 2 - .012, .34), M.silver, head, 0, -.01); for (const y of [.06, .115]) mesh(ring(B / 2 - .004, B / 2 - .03, .022), M.crank, head, 0, y);
+    const rod = group(G, c.x), t = E.rodT, L = E.L;
+    mesh(ring(.135, .085, t, 'x', 28), M.steel, rod); mesh(ring(.085, .04, t, 'x', 24), M.steel, rod, 0, L); mesh(roundBox(t * .62, L - .2, .11, .03, 2), M.steel, rod, 0, L / 2 + .02);
+    return { c, capM, gas, gasM, flash, head, rod, ex, inn };
+  });
+  // intake pipes on the inside of each row, short and open
+  for (const c of E.cyls) { const l = -c.side, a = along(c.b, H + .06, c.off + l * (B / 2 + .02)), m = mesh(ring(.075, .055, .2, 'z', 20), M.air, G, c.x, a[0], a[1]); m.rotation.x = -c.b; if (E.rows === 4 && c.outer > 0) m.visible = false; }
+  buildPipes();
 }
 
-let draggingRpm = false;
-const rpmGroup = $('rpmSliderGroup');
-function setRpmFromEvent(e) {
-  const pt = svgPt(e);
-  S.rpmNorm = clamp((pt.x - 1094) / 432, 0, 1);
-  updateRpmUI();
+// one joined-up list of points with distances, for a puff to ride along
+function route(parts, tipZ) { const pts = []; for (const p of parts) for (const q of p) { const e = pts[pts.length - 1]; if (!e || e.distanceTo(q) > 1e-3) pts.push(q); } const ds = [0]; for (let i = 1; i < pts.length; i++) ds.push(ds[i - 1] + pts[i].distanceTo(pts[i - 1])); return { pts, ds, total: ds[ds.length - 1], tipZ }; }
+function ride(path, d) { let a = 0, b = path.ds.length - 1; while (b - a > 1) { const m = (a + b) >> 1; path.ds[m] <= d ? a = m : b = m; } return path.pts[a].clone().lerp(path.pts[b], (d - path.ds[a]) / (path.ds[b] - path.ds[a])); }
+
+function buildPipes() {
+  clear(P.pipes); S.puffs = []; S.clouds = [];
+  const E = engine(), G = P.pipes = group(V.scene), M = P.m, plan = tipPlan(), rear = FRONT + E.len;
+  const tube = (c, r, mat, n = 60) => { const m = mesh(pipe(c, r, n, 18), mat, G); m.renderOrder = 1; m.castShadow = true; return m; };
+  const trunk = [], join = []; P.collar = []; P.muff = []; P.notes = P.notes || [];
+  for (const n of P.notes) { n.el.remove(); V.tags.splice(V.tags.indexOf(n), 1); } P.notes = [];
+  const note = (t, at) => { const n = V.tag('note', t, () => at); P.notes.push(n); };
+  for (let b = 0; b < E.paths; b++) {
+    const cs = E.cyls.filter(c => c.bank === b), side = cs[0].side, tilt = E.rows === 4 ? side * 36 * RAD : cs[0].b;
+    const out = E.rows === 4 ? .78 : E.bore / 2 + .4, [cy, cz] = along(tilt, E.top + .02, side * out), x0 = FRONT + Math.min(...cs.map(c => c.x)) + .12;
+    const own = plan.tips.map((t, i) => ({ ...t, i, z: -t.at * TIP_Z })).filter(t => t.bank === b), two = own.length === 2;
+    const mz = E.paths === 2 ? side * .98 : two ? 0 : -.62, zz = side * Math.max(1, Math.abs(cz) * .8);
+    const main = curve([[x0, cy, cz], [rear + .1, cy, cz], [rear + .5, cy - .08, cz], [rear + .95, (cy + PIPE_Y) / 2, (cz + zz) / 2], [rear + 1.45, PIPE_Y + .02, zz], [rear + 1.9, PIPE_Y, zz], [1.1, PIPE_Y, lerp(zz, mz, .9)], [1.7, PIPE_Y, mz], [3.3, PIPE_Y, mz]], .4);
+    tube(main, .15, M.pipe[b], 160); mesh(new THREE.SphereGeometry(.15, 18, 12), M.pipe[b], G, x0, cy, cz).renderOrder = 1;
+    P.collar[b] = vec(rear - .1, cy + .05, cz + side * .1);
+    trunk[b] = main.getSpacedPoints(150); join[b] = { x0, cy, cz };
+    const m = mesh(cyl(.36, 1.15, 'x', 48), M.alu, G, 2.2, PIPE_Y, mz); m.scale.set(1, .72, 1.25); for (const x of [1.62, 2.78]) { const q = mesh(ring(.375, .3, .06, 'x'), M.steel, G, x, PIPE_Y, mz); q.scale.set(1, .72, 1.25); }
+    P.muff[b] = vec(2.2, PIPE_Y + .1, mz);
+    if (two) { mesh(roundBox(.34, .3, .5, .1), M.amber, G, 3.35, PIPE_Y, mz); if (!b) note('Y-splitter', vec(3.4, PIPE_Y - .42, mz)); }
+    for (const t of own) {
+      const near = two ? mz + Math.sign(t.z - mz) * .2 : mz, z4 = E.paths === 1 && two ? t.z * .62 : near;
+      t.c = curve([[3.3, PIPE_Y, two ? mz + Math.sign(t.z - mz) * .12 : mz], [3.75, PIPE_Y, near], [5, PIPE_Y, z4], [5.9, PIPE_Y, t.z], [6.55, PIPE_Y, t.z]], .4);
+      tube(t.c, two ? .115 : .15, M.pipe[b]);
+    }
+    trunk[b].ends = own;
+  }
+  // tips under the bumper
+  P.tips = plan.tips.map((t, i) => {
+    const z = -t.at * TIP_Z, g = group(G, 6.55, PIPE_Y, z), fake = t.bank < 0;
+    mesh(ring(.215, .165, .5, 'x'), M.chrome, g); mesh(ring(.235, .2, .07, 'x'), fake ? M.amber : M.bank[t.bank], g, .22);
+    if (fake) { mesh(cyl(.166, .04, 'x'), M.crank, g, .16); for (const a of [.785, -.785]) mesh(box(.02, .25, .045), M.amber, g, .185).rotation.x = a; note('No pipe here!', vec(5.7, PIPE_Y + .15, z)); }
+    else mesh(cyl(.166, .02, 'x'), M.bore, g, .02);
+    const halo = mesh(ring(.31, .25, .06, 'x'), glow(0xffc928), g, .24); halo.visible = false; halo.castShadow = false;
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(.42, 10, 8), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); g.add(hit); V.part(g, 'tip' + i);
+    return { bank: t.bank, halo, z };
+  });
+  for (const t of P.tipTags || []) { t.el.remove(); V.tags.splice(V.tags.indexOf(t), 1); }
+  P.tipTags = plan.tips.map((t, i) => { const z = -t.at * TIP_Z, word = t.bank < 0 ? 'Fake' : E.paths === 1 ? 'Real' : t.bank ? 'Right' : 'Left', q = V.tag('tip', word, () => vec(6.8, PIPE_Y - .52, z), t.bank < 0 ? '#c98a00' : t.bank ? 'var(--blue)' : 'var(--orange)', () => tapTip(i)); q.el.setAttribute('aria-label', word + ' tailpipe. Where does it come from?'); return q; });
+  // each cylinder's own little pipe, and the whole trip to each tip
+  P.routes = E.cyls.map(c => {
+    const j = join[c.bank], T = trunk[c.bank], jx = FRONT + c.x + .14, p0 = along(c.b, E.top + .08, c.off + c.side * (E.bore / 2 + .03)), p1 = along(c.b, E.top + .1, c.off + c.side * (E.bore / 2 + .16));
+    const r = curve([[FRONT + c.x, ...p0], [FRONT + c.x + .02, ...p1], [jx, j.cy, j.cz]], .5); tube(r, .085, M.pipe[c.bank], 20);
+    return T.ends.map(t => route([r.getSpacedPoints(12), T.filter(q => q.x > jx + .05), t.c.getSpacedPoints(50), [vec(6.8, PIPE_Y, t.z)]], t.z));
+  });
 }
-// pinch-zoom works everywhere except on the control a finger is dragging
-document.addEventListener('touchmove', e => {
-  if (e.touches.length === 1 && e.target.closest && e.target.closest('#rpmSliderGroup')) e.preventDefault();
-}, { passive: false });
-rpmGroup.addEventListener('pointerdown', e => {
-  draggingRpm = true;
-  rpmGroup.setPointerCapture(e.pointerId);
-  setRpmFromEvent(e);
-  e.preventDefault();
-});
-rpmGroup.addEventListener('pointermove', e => {
-  if (draggingRpm) setRpmFromEvent(e);
-});
-const stopRpmDrag = () => { draggingRpm = false; };
-rpmGroup.addEventListener('pointerup', stopRpmDrag);
-rpmGroup.addEventListener('pointercancel', stopRpmDrag);
 
-document.querySelectorAll('[data-tipmode]').forEach(btn => {
-  btn.addEventListener('click', () => setTipMode(btn.dataset.tipmode));
-});
+/* ================= DRAW ================= */
+const tmpC = Kit.has3 ? new THREE.Color() : null;
+function draw(dt) {
+  strip();
+  if (!V.ok) return;
+  const E = engine(), turn = S.crank * RAD;
+  P.crank.rotation.x = turn;
+  for (const q of P.cyl) {
+    const c = q.c, k = linkage(E, c, turn), s = stroke(S.crank, c.phase), col = STROKES[s.i].color;
+    q.rod.position.set(c.x, CRANK_Y + k.py, k.pz); q.rod.rotation.x = Math.atan2(k.wz - k.pz, k.wy - k.py);
+    q.head.position.y = k.up;
+    const lo = k.up + .16, h = E.top - lo; q.gas.position.y = lo + h / 2; q.gas.scale.y = h;
+    const boom = s.i ? 0 : clamp(1 - s.t / .45, 0, 1);
+    tmpC.set(col); q.gasM.color.copy(tmpC); q.gasM.emissive.copy(tmpC).multiplyScalar(s.i ? .4 : .5 + boom * .6); q.gasM.opacity = [.9, .62, .62, .62 + s.t * .3][s.i];
+    q.capM.color.copy(tmpC);
+    q.flash.visible = boom > 0; q.flash.material.opacity = boom; q.flash.scale.set(.5 + boom * .5, .22 + boom * .1, .5 + boom * .5); q.flash.position.y = E.top - .06;
+    const open = Math.sin(s.t * Math.PI) * .1; q.ex.position.y = E.top - (s.i === 1 ? open : 0); q.inn.position.y = E.top - (s.i === 2 ? open : 0);
+  }
+  P.puffs.begin(); for (const p of S.puffs) { const q = ride(p.path, p.d); P.puffs.add(q.x, q.y, q.z, clamp(.6 + p.d * .5, 0, 1)); } P.puffs.end();
+  P.clouds.forEach((m, i) => { const c = S.clouds[i]; m.visible = !!c; if (!c) return; const f = c.age / .9; m.position.set(6.85 + f * 1.1, PIPE_Y + f * f * c.dy * 1.6, c.z + c.dz * f); m.scale.setScalar(.6 + f * 1.5); m.material.opacity = .75 * (1 - f); });
+  // the car body fades out of the way when you look at the engine
+  const want = S.view === 'engine' ? 0 : 1; P.body = P.body === undefined ? want : P.body + (want - P.body) * Math.min(1, dt * 6);
+  for (const m of P.fade) { m.opacity = m.userData.full * P.body; m.depthWrite = m.userData.full === 1 && P.body > .98; }
+  P.car.visible = P.body > .02; P.car.traverse(m => { if (m.isMesh && m.userData.solid) m.castShadow = P.body > .5; });
+  // light up a traced pipe
+  [0, 1].forEach(b => { const on = S.lit === b, m = P.m.pipe[b]; m.emissive.set(on ? 0xffb300 : 0); m.emissiveIntensity = on ? .55 + .25 * Math.sin(performance.now() / 140) : 0; m.opacity = on ? .85 : .58; });
+  P.tips.forEach((t, i) => { const on = S.lit >= 0 && (S.lit === 2 ? t.bank < 0 : t.bank === S.lit); t.halo.visible = on; P.tipTags[i].el.classList.toggle('on', on); P.tipTags[i].show = S.view === 'back'; });
+  for (const n of P.names) n.show = n.where === S.view;
+  for (const n of P.notes) n.show = S.view === 'car';
+  V.render(dt);
+}
+const cv = $('strip'), g2 = cv.getContext('2d');
+function strip() {                                 // one bar per boom, orange above, blue below. Newest at the left
+  const k = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight, E = engine();
+  if (cv.width !== Math.round(w * k) || cv.height !== Math.round(h * k)) { cv.width = Math.round(w * k); cv.height = Math.round(h * k); }
+  g2.setTransform(k, 0, 0, k, 0, 0); g2.clearRect(0, 0, w, h);
+  const gap = E.every / turnSpeed() * 80, bw = clamp(gap * .62, 2, 13), lane = E.paths === 2 ? (h - 12) / 2 : h - 8;
+  for (const b of S.beats) { const x = 14 + b.age * 80; if (x > w + 14) continue; g2.fillStyle = b.bank ? '#4b8bff' : '#f58a2f'; g2.globalAlpha = clamp((w - x) / 50, 0, 1); g2.beginPath(); g2.roundRect ? g2.roundRect(x - bw / 2, 4 + b.bank * (lane + 4), bw, lane, Math.min(4, bw / 2)) : g2.rect(x - bw / 2, 4 + b.bank * (lane + 4), bw, lane); g2.fill(); }
+  g2.globalAlpha = 1; g2.fillStyle = '#ffc928'; g2.fillRect(13, 0, 2, h);
+  E.firing.forEach((c, i) => { const s = stroke(S.crank, c.phase), on = s.i === 0 && s.t * 180 < Math.min(E.every, 100); if (orderEls[i] && orderEls[i].on !== on) { orderEls[i].on = on; orderEls[i].li.classList.toggle('on', on); } });
+}
 
-$('soundBtn').addEventListener('click', () => {
-  AudioEng.toggle();
-  updateControlButtons();
-});
-
-$('pauseBtn').addEventListener('click', () => {
-  S.paused = !S.paused;
-  updateControlButtons();
-  AudioEng.update();
-});
-
+/* ================= WORDS AND CONTROLS ================= */
+let orderEls = [];
+function words() {
+  const E = engine(), plan = tipPlan(), n = plan.tips.length, p = `<b>${E.paths} real exhaust ${E.paths === 1 ? 'path' : 'paths'}</b>`;
+  if (S.lit === 2) return say('Busted! That tailpipe is fake', 'There is <b>no pipe behind it</b>. Car designers sometimes add a shiny extra tip just so the bumper looks sporty and the same on both sides.');
+  if (S.lit >= 0) return say('Tracing that tailpipe', `Follow the <b>glowing pipe</b> forward. Every puff from this tip comes from ${E.paths === 1 ? 'the <b>single row</b>' : S.lit ? 'the <b class="b">blue right row</b>' : 'the <b class="o">orange left row</b>'} of cylinders in the ${E.name} engine.`);
+  if (S.tip === 'fake') return say('The fake tip trick', `This ${E.name} has ${p}, but the bumper shows <b>${n} tips</b>. Tap a tip marked with an X and you’ll see it isn’t joined to anything.`);
+  if (S.tip === 'split') return say('Y-split tips', `The ${E.name} has ${p}. A <b style="white-space:nowrap">Y-shaped splitter</b> near the back splits ${E.paths === 1 ? 'it into 2' : 'each one into 2, so there are 4'}. These tailpipes are real, and they all puff.`);
+  if (rpm() < 320) return say(`Super slow motion: ${rpm()} RPM`, 'Watch the 4 steps in each cylinder. <b>1. Air in</b> (pale blue). <b>2. Squeeze</b> (yellow). <b>3. Boom!</b> (red flash). <b>4. Puff out</b> (grey), when the old gas shoots into the pipe.');
+  say(E.title, E.text);
+}
+function light(b) { S.lit = b; S.litFor = b < 0 ? 0 : 6; words(); }
+function tapTip(i) { const t = tipPlan().tips[i]; if (!t) return; light(t.bank < 0 ? 2 : t.bank); if (t.bank >= 0 && S.view === 'back') setView('car'); }
+function panel() {
+  const E = engine(), plan = tipPlan(), n = plan.tips.length;
+  document.querySelectorAll('[data-eng]').forEach(b => b.setAttribute('aria-pressed', b.dataset.eng === S.eng));
+  document.querySelectorAll('[data-tip]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tip === S.tip));
+  put('shape', 'textContent', E.shape); put('smoothT', 'textContent', E.beat); put('smoothS', 'textContent', `1 boom every ${E.every}°`);
+  put('keyA', 'textContent', E.paths === 2 ? 'Left row’s pipes' : 'Exhaust pipe'); $('keyBox').style.visibility = E.paths === 1 ? 'hidden' : '';
+  put('nRows', 'textContent', E.rows); put('nPaths', 'textContent', E.paths); put('nTips', 'textContent', n); put('nNote', 'textContent', plan.fake ? 'some fake!' : plan.split ? 'Y-split' : 'all match');
+  $('tipsBox').className = n === E.paths ? 'same' : 'more';
+}
+function pickEngine(id) {
+  S.eng = id; S.lit = -1; S.litFor = 0; S.prev = []; S.beats = []; S.puffs = []; S.clouds = [];
+  const E = engine();
+  $('order').innerHTML = E.firing.map(c => `<li style="--c:${c.bank ? '#4b8bff' : '#f58a2f'}">${c.num}</li>`).join(''); orderEls = [...$('order').children].map(li => ({ li, on: false }));
+  if (V.ok) {
+    buildEngine();
+    const m = P.plate.material[0]; if (m.map) m.map.dispose();
+    m.map = texture(512, 140, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.strokeStyle = E.color; g.lineWidth = 12; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = '#16283b'; g.font = '700 84px Lexend, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(E.plate, w / 2, h / 2 + 6); }); m.needsUpdate = true;
+  }
+  if (V.ok && S.view === 'engine') setView('engine');
+  panel(); words(); sound.update();
+}
+function pickTips(mode) { S.tip = mode; S.lit = -1; S.litFor = 0; if (V.ok) buildPipes(); panel(); words(); }
+function setGas(v) {
+  S.gas = clamp(v, 0, 1); moveGas(S.gas); const n = rpm();
+  put('rpm', 'textContent', `${n} RPM, ${n < 320 ? 'super slow' : n < 1200 ? 'idling' : n < 3400 ? 'cruising' : 'zooming!'}`);
+  sound.update(); words();
+}
+$('picks').innerHTML = ORDER.map(id => `<button class="flat pick" data-eng="${id}"><b>${id}</b><span>${ENGINES[id].sub}</span></button>`).join('');
+document.querySelectorAll('[data-eng]').forEach(b => b.addEventListener('click', () => pickEngine(b.dataset.eng)));
+document.querySelectorAll('[data-tip]').forEach(b => b.addEventListener('click', () => pickTips(b.dataset.tip)));
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+toggle('tNames', v => { V.names = v; });
+const setSound = toggle('soundBtn', v => { put('soundBtn', 'textContent', v ? 'Sound on' : 'Sound off'); sound.set(v); });
+const setPause = toggle('pauseBtn', v => { S.paused = v; put('pauseBtn', 'textContent', v ? 'Play' : 'Pause'); sound.update(); });
+const moveGas = slider('gas', v => setGas(v));
 addEventListener('keydown', e => {
-  const k = e.key.toLowerCase();
-  if (k >= '1' && k <= '6') selectEngine(ENGINE_ORDER[Number(k) - 1]);
-  else if (k === 'm') { AudioEng.toggle(); updateControlButtons(); }
-  else if (k === ' ') { S.paused = !S.paused; updateControlButtons(); AudioEng.update(); e.preventDefault(); }
-  else if (k === 'arrowright' || k === 'arrowup') { S.rpmNorm = clamp(S.rpmNorm + 0.08, 0, 1); updateRpmUI(); e.preventDefault(); }
-  else if (k === 'arrowleft' || k === 'arrowdown') { S.rpmNorm = clamp(S.rpmNorm - 0.08, 0, 1); updateRpmUI(); e.preventDefault(); }
-  else if (k === 't') {
-    const order = ['real', 'split', 'fake'];
-    setTipMode(order[(order.indexOf(S.tipMode) + 1) % order.length]);
-  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase(), by = { arrowright: .08, arrowup: .08, arrowleft: -.08, arrowdown: -.08 }[k];
+  if (k >= '1' && k <= '6') pickEngine(ORDER[k - 1]);
+  else if (by) { setGas(S.gas + by); e.preventDefault(); }
+  else if (e.repeat) return;
+  else if (k === 'm') setSound();
+  else if (k === ' ' && !(e.target.closest && e.target.closest('button, a'))) { setPause(); e.preventDefault(); }
+  else if (k === 't') pickTips({ real: 'split', split: 'fake', fake: 'real' }[S.tip]);
 });
 
-// =========================================================================
-// BOOT
-// =========================================================================
-updateTipButtons();
-updateControlButtons();
-selectEngine('V8');
-updateRpmUI();
-
-let last = performance.now();
-function loop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
-  last = now;
-  step(dt);
-  requestAnimationFrame(loop);
-}
-requestAnimationFrame(loop);
+pickEngine('V8'); setGas(S.gas); setView('car');
+Kit.loop(step, draw);
 </script>
 </body>
 </html>
