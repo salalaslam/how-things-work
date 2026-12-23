@@ -9,7 +9,7 @@
   /* Layout: a big 3D cutaway with its caption on the left, the driver's controls on the right.
      Colour is the lesson: blue turns with the engine, green turns with the wheels,
      orange is what your hand moves, silver spins freely. */
-  @font-face { font-family: Lexend; src: url(lexend.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: Lexend; src: url(../shared/lexend.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
   :root {
     --bg: #e9eff3; --panel: #ffffff; --ink: #16283b; --muted: #536579; --line: #cfd9e2;
     --engine: #2867d6; --wheel: #16834f; --hand: #ea6f14; --free: #a9b5c1; --power: #ffc928; --stop: #c5372c;
@@ -189,7 +189,7 @@
   </div>
 </aside>
 
-<script src="three.min.js"></script>
+<script src="../shared/three.min.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -723,7 +723,7 @@ function look(cv) {                               // drag to turn, pinch or scro
 
 /* ================= GO ================= */
 let ok = true;
-try { build(); look(renderer.domElement); resize(); new ResizeObserver(resize).observe(stage); }
+try { build(); look(renderer.domElement); resize(); new ResizeObserver(() => { resize(); renderer.render(scene, camera); }).observe(stage); }
 catch (err) {
   ok = false; console.error(err);
   const d = document.createElement('p'); d.className = 'nogl'; d.textContent = 'This browser can’t show the 3D gearbox. The stick, pedals and car still work.'; stage.appendChild(d); $('hint').hidden = true;

@@ -4,298 +4,113 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How Does a Dam Make Electricity?</title>
-<meta name="description" content="Open the gate on a dam and watch falling water spin a turbine, turn the magnets in a generator and light up a whole town.">
+<meta name="description" content="Open the gate on a 3D cutaway dam and watch falling water spin a turbine, turn the magnets in a generator and light up a whole town.">
+<link rel="stylesheet" href="../shared/kit.css">
 <style>
-  html, body { margin: 0; height: 100%; background: #fdf6e3; overflow: hidden; }
-  body { font-family: "Chalkboard SE", "Comic Sans MS", "Comic Neue", system-ui, sans-serif; }
-  svg { display: block; width: 100vw; height: 100vh; touch-action: manipulation; }
-  #knob, #gateTrack { touch-action: none; }
-  text { user-select: none; -webkit-user-select: none; }
-  .btn { cursor: pointer; outline: none; }
-  .btn:hover > rect { filter: brightness(1.07); }
-  .btn:active > rect { filter: brightness(0.93); }
-  .btn:focus-visible > rect { stroke: #facc15; stroke-width: 4; }
-  .part { cursor: pointer; outline: none; }
-  .part:hover { filter: brightness(1.06); }
-  #knob { cursor: grab; }
-  #knob:active { cursor: grabbing; }
-  #gateTrack { cursor: pointer; }
-  .msg {
-    box-sizing: border-box; height: 100%; display: flex; align-items: center; gap: 18px;
-    padding: 0 24px; background: #fff; border: 5px solid #5eead4; border-radius: 20px;
-    font-size: 22px; line-height: 1.25; color: #1e293b;
+  /* Colour is the lesson: blue is water, orange is spun by the water, yellow is electricity, green is moved by you. */
+  :root { --accent: var(--green); --water: #1f86d8; }
+  .stage { background: linear-gradient(#c3e2f4, #eef7fb 62%, #dbe5ec); }
+  button.part { pointer-events: auto; cursor: pointer; line-height: 1.45; }
+  button.part::after { content: ""; position: absolute; inset: -9px -4px; }
+  button.part:hover { background: #fff; border-color: var(--ink); }
+  .pop { pointer-events: none; font-size: 15px; font-weight: 700; padding: 5px 13px; border-radius: 10px; background: var(--ink); color: #fff; z-index: 2; }
+  .badge { position: absolute; left: 14px; top: 12px; margin: 0; padding: 6px 13px; border-radius: 10px; background: rgba(255,255,255,.93); border: 1px solid var(--line); font-size: 15px; font-weight: 600; z-index: 1; max-width: calc(100% - 28px); }
+  .badge + .hint, .close .hint { display: none; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tiles button { text-align: left; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 7px 12px 8px; min-height: 58px; }
+  .tiles button:hover { border-color: var(--ink); }
+  .tiles span { display: block; font-size: 14px; line-height: 1.25; color: var(--muted); }
+  .tiles b { font-size: 22px; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .gateRow { display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; }
+  .gateRow output { color: var(--green); }
+  .slide { display: block; }
+  .steps { font-size: 14.5px; }
+  .steps li { padding: 4px 6px; transition: color .3s; }
+  .steps li::before { transition: background .3s, color .3s; }
+  .steps li.on { color: var(--ink); } .steps li.on::before { background: var(--accent); color: #fff; }
+  .steps li.wet::before { background: var(--water); }
+  @media (max-width: 520px) { .part { font-size: 12.5px; padding: 2px 7px; } button.part::after { inset: -10px -2px; } .badge { font-size: 13px; padding: 5px 9px; left: 8px; top: 8px; max-width: calc(100% - 16px); } }
+  @media (min-width: 901px) and (max-height: 860px) {
+    .body { gap: 10px; padding: 12px 16px; } .body h3 { margin-bottom: 4px; } .steps { gap: 0; font-size: 13.5px; } .steps li { padding: 2px 4px; line-height: 1.2; }
+    .slide { height: 44px; margin-block: -4px; }
   }
-  .msg .emo { font-size: 42px; flex-shrink: 0; }
+  @media (min-width: 901px) and (max-height: 760px) {
+    .body { gap: 7px; padding: 9px 14px; } .tiles { gap: 6px; } .tiles button { padding: 3px 11px 4px; min-height: 46px; } .tiles span { font-size: 13px; } .tiles b { font-size: 18px; }
+    .row { gap: 6px; } .flat { min-height: 44px; font-size: 14px; } .steps { font-size: 13px; } .steps li::before { width: 21px; height: 21px; font-size: 12px; } .steps li { line-height: 1.15; gap: 8px; }
+  }
 </style>
 </head>
 <body>
-<svg id="svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-label="Interactive page showing how a dam makes electricity">
-  <defs>
-    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#bae6fd"/><stop offset="1" stop-color="#f0f9ff"/>
-    </linearGradient>
-    <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#1d4ed8"/>
-    </linearGradient>
-    <linearGradient id="genGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff7ed"/><stop offset="1" stop-color="#ffedd5"/>
-    </linearGradient>
-    <linearGradient id="ctlGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#f0fdfa"/><stop offset="1" stop-color="#ffffff"/>
-    </linearGradient>
-    <radialGradient id="sunGrad" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#fef9c3"/><stop offset="0.4" stop-color="#fde047" stop-opacity="0.8"/>
-      <stop offset="1" stop-color="#fde047" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="glowGrad" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#fef08a"/><stop offset="0.5" stop-color="#fde047" stop-opacity="0.7"/>
-      <stop offset="1" stop-color="#fde047" stop-opacity="0"/>
-    </radialGradient>
-    <clipPath id="sceneClip"><rect x="30" y="70" width="1000" height="620" rx="22"/></clipPath>
-  </defs>
+<header>
+  <a href="../" aria-label="Back to all machines"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>How does a dam make electricity?</h1>
+  <div class="tools">
+    <button id="tNames" aria-pressed="false">Part names</button>
+    <button id="tClose" aria-pressed="false">Look closer</button>
+    <button id="tSlow" aria-pressed="false">Slow motion</button>
+  </div>
+</header>
 
-  <!-- ================= HEADER ================= -->
-  <a href="../" aria-label="Back to all machines">
-    <g class="btn">
-      <rect x="30" y="15" width="158" height="38" rx="19" fill="#fff" stroke="#94a3b8" stroke-width="2.5"/>
-      <text x="109" y="40" text-anchor="middle" font-size="17" font-weight="bold" fill="#334155">← All machines</text>
-    </g>
-  </a>
-  <text x="800" y="46" text-anchor="middle" font-size="34" font-weight="bold" fill="#1e293b">How does a DAM make electricity? ⚡</text>
+<div class="left">
+  <div class="stage">
+    <div class="view" id="view"><p class="badge" id="badge" hidden></p><p class="hint">Drag to look around, tap any part</p></div>
+    <ul class="key">
+      <li style="--c:var(--water)"><i></i>Water</li>
+      <li style="--c:var(--orange)"><i></i>Spun by the water</li>
+      <li style="--c:var(--yellow)"><i></i>Electricity</li>
+      <li style="--c:var(--green)"><i></i>Moved by you</li>
+    </ul>
+  </div>
+  <div class="say" aria-live="polite"><h2 id="sayH"></h2><p id="sayP"></p></div>
+</div>
 
-  <!-- ================= THE DAM SCENE ================= -->
-  <rect x="30" y="70" width="1000" height="620" rx="22" fill="url(#skyGrad)"/>
-  <g clip-path="url(#sceneClip)">
-    <!-- sun -->
-    <g class="part" data-part="sun" aria-label="The Sun">
-      <circle id="sunGlow" cx="484" cy="114" r="44" fill="url(#sunGrad)"/>
-      <circle id="sunDisc" cx="484" cy="114" r="22" fill="#facc15" stroke="#f59e0b" stroke-width="3"/>
-    </g>
+<aside>
+  <div class="body">
+    <div>
+      <div class="gateRow"><label for="gate">Gate</label><output id="gateTxt" for="gate">closed</output></div>
+      <input class="slide" id="gate" type="range" min="0" max="100" value="0" aria-label="Gate opening">
+      <div class="ends"><span>closed</span><span>wide open</span></div>
+    </div>
+    <div class="tiles">
+      <button data-part="height"><span>Water height</span><b id="stH"></b></button>
+      <button data-part="speed"><span>Falling speed</span><b id="stV"></b></button>
+      <button data-part="power"><span>Power</span><b id="stP"></b></button>
+      <button data-part="town"><span>Homes lit</span><b id="stN"></b></button>
+    </div>
+    <div class="row">
+      <button class="flat" id="bRain">Make it rain</button>
+      <button class="flat" id="bDry">No rain for months</button>
+      <button class="flat" id="bFull">Full power</button>
+      <button class="flat" id="bReset">Start again</button>
+    </div>
+    <div>
+      <h3>Where does the power come from?</h3>
+      <ol class="steps" id="steps">
+        <li>The Sun warms the sea. Water rises into clouds.</li>
+        <li>Rain and melting snow fill the rivers.</li>
+        <li>The dam holds the water in a big, high lake.</li>
+        <li>Water falls down a giant pipe, faster and faster.</li>
+        <li>The rushing water spins the turbine.</li>
+        <li>The turbine spins magnets in the generator.</li>
+        <li>Electricity runs along wires to our homes.</li>
+      </ol>
+    </div>
+  </div>
+</aside>
 
-    <!-- far mountains -->
-    <polygon points="30,330 110,215 160,255 245,150 330,250 395,205 470,300 540,262 620,350 620,612 30,612" fill="#c7d2fe" opacity="0.85"/>
-    <polygon points="229,173 245,150 262,175 253,170 245,179 237,170" fill="#fff"/>
-    <polygon points="383,222 395,205 408,224 401,220 395,227 389,220" fill="#fff"/>
-
-    <!-- rain clouds -->
-    <g class="part" data-part="clouds" aria-label="Clouds">
-      <g id="cloudA" fill="#fff" stroke="#cbd5e1" stroke-width="2">
-        <ellipse cx="150" cy="128" rx="44" ry="20"/><ellipse cx="128" cy="116" rx="22" ry="18"/><ellipse cx="164" cy="110" rx="26" ry="22"/>
-      </g>
-      <g id="cloudB" fill="#fff" stroke="#cbd5e1" stroke-width="2">
-        <ellipse cx="290" cy="112" rx="40" ry="18"/><ellipse cx="272" cy="102" rx="20" ry="16"/><ellipse cx="302" cy="96" rx="24" ry="20"/>
-      </g>
-    </g>
-
-    <!-- left bank, ground and the hill with the town -->
-    <polygon points="30,186 52,180 70,190 280,610 30,610" fill="#84cc16" stroke="#4d7c0f" stroke-width="3" stroke-linejoin="round"/>
-    <g fill="#15803d">
-      <polygon points="44,214 52,190 60,214"/><polygon points="62,262 72,234 82,262"/><polygon points="40,300 50,272 60,300"/>
-      <polygon points="96,340 106,312 116,340"/><polygon points="58,380 68,352 78,380"/><polygon points="120,430 130,402 140,430"/>
-    </g>
-    <rect x="30" y="610" width="1000" height="80" fill="#d6b38a"/>
-    <polygon points="690,656 745,470 790,440 835,402 1030,396 1030,656" fill="#84cc16" stroke="#4d7c0f" stroke-width="3" stroke-linejoin="round"/>
-
-    <!-- river below the dam -->
-    <g class="part" data-part="river" aria-label="River">
-      <polygon points="680,660 1030,652 1030,690 680,690" fill="url(#waterGrad)"/>
-      <path id="riverWaves" d="M700 668 q10 -5 20 0 t20 0 M800 666 q10 -5 20 0 t20 0 M900 664 q10 -5 20 0 t20 0 M980 663 q10 -5 20 0" fill="none" stroke="#e0f2fe" stroke-width="2"/>
-    </g>
-
-    <!-- the river from the mountains that fills the lake -->
-    <line id="stream" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 8"/>
-
-    <!-- the lake (reservoir) -->
-    <g class="part" data-part="lake" aria-label="Lake behind the dam">
-      <polygon id="lake" fill="url(#waterGrad)" opacity="0.95"/>
-      <line id="lakeTop" stroke="#e0f2fe" stroke-width="3" stroke-linecap="round"/>
-    </g>
-    <g id="rainG" display="none"></g>
-
-    <!-- the dam wall -->
-    <g class="part" data-part="dam" aria-label="Dam wall">
-      <polygon points="360,190 400,190 532,612 360,612" fill="#cbd5e1" stroke="#475569" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M360 260 H422 M360 330 H444 M360 400 H466 M360 470 H488" stroke="#94a3b8" stroke-width="1.5"/>
-      <path d="M357 184 H403 M362 184 V190 M380 184 V190 M398 184 V190" stroke="#475569" stroke-width="2.5"/>
-      <g id="ruler"></g>
-      <text x="452" y="575" text-anchor="middle" font-size="20" font-weight="bold" fill="#64748b">DAM</text>
-    </g>
-    <g id="spillG" display="none" pointer-events="none">
-      <polygon points="386,186 402,188 538,612 518,612" fill="#7dd3fc" opacity="0.9"/>
-      <line id="spillFoam" x1="395" y1="188" x2="528" y2="612" stroke="#fff" stroke-width="3" stroke-dasharray="12 14"/>
-    </g>
-
-    <!-- the big pipe (penstock) -->
-    <g class="part" data-part="pipe" aria-label="Penstock pipe">
-      <path d="M352 550 L505 615 Q520 632 545 632 L566 632" fill="none" stroke="#334155" stroke-width="24" stroke-linejoin="round"/>
-      <path id="pipeIn" d="M352 550 L505 615 Q520 632 545 632 L566 632" fill="none" stroke="#cbd5e1" stroke-width="15" stroke-linejoin="round"/>
-    </g>
-
-    <!-- the intake gate -->
-    <g class="part" data-part="gate" aria-label="Gate">
-      <rect x="352" y="538" width="10" height="24" fill="#1e293b"/>
-      <rect id="gate" x="347" y="537" width="13" height="26" rx="2" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>
-    </g>
-
-    <!-- the power house, cut open so you can see inside -->
-    <path d="M540 472 H690 V612 H636 V662 H548 V612 H540 Z" fill="#fff7ed" stroke="#9a3412" stroke-width="3" stroke-linejoin="round"/>
-    <polygon points="530,474 700,474 688,452 542,452" fill="#dc2626" stroke="#7f1d1d" stroke-width="3" stroke-linejoin="round"/>
-    <text x="615" y="468" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">POWER HOUSE</text>
-
-    <!-- water out to the river (tailrace) -->
-    <g class="part" data-part="river" aria-label="Water going back to the river">
-      <path d="M604 642 L700 664" fill="none" stroke="#334155" stroke-width="20" stroke-linecap="round"/>
-      <path id="tailIn" d="M604 642 L700 664" fill="none" stroke="#cbd5e1" stroke-width="12" stroke-linecap="round"/>
-    </g>
-    <path id="flowPath" d="M352 550 L505 615 Q520 632 545 632 L592 632 L604 642 L700 664 L1040 670" fill="none" stroke="none"/>
-    <g id="drops"></g>
-
-    <!-- turbine -->
-    <g class="part" data-part="turbine" aria-label="Turbine">
-      <circle cx="592" cy="632" r="29" fill="#e2e8f0" stroke="#475569" stroke-width="3"/>
-      <g id="turbRotor" transform="translate(592 632)"></g>
-      <text x="628" y="602" font-size="13" font-weight="bold" fill="#9a3412">turbine</text>
-    </g>
-
-    <!-- shaft and generator -->
-    <g class="part" data-part="gen" aria-label="Generator">
-      <rect x="588" y="554" width="8" height="52" fill="#64748b" stroke="#334155" stroke-width="1.5"/>
-      <circle cx="592" cy="522" r="33" fill="#c2410c" stroke="#7c2d12" stroke-width="3"/>
-      <circle cx="592" cy="522" r="24" fill="#1e293b"/>
-      <g id="genRotor" transform="translate(592 522)">
-        <rect x="-20" y="-8" width="20" height="16" rx="3" fill="#ef4444"/>
-        <rect x="0" y="-8" width="20" height="16" rx="3" fill="#3b82f6"/>
-        <circle r="4" fill="#e2e8f0"/>
-      </g>
-      <text x="592" y="486" text-anchor="middle" font-size="13" font-weight="bold" fill="#9a3412">generator</text>
-    </g>
-    <path d="M625 522 H666 V452" fill="none" stroke="#b45309" stroke-width="3"/>
-
-    <!-- transformer -->
-    <g class="part" data-part="tx" aria-label="Transformer">
-      <rect x="648" y="422" width="36" height="30" rx="3" fill="#94a3b8" stroke="#334155" stroke-width="2.5"/>
-      <path d="M654 428 V446 M660 428 V446 M672 428 V446 M678 428 V446" stroke="#64748b" stroke-width="2"/>
-      <text x="666" y="443" text-anchor="middle" font-size="14">⚡</text>
-    </g>
-
-    <!-- power lines -->
-    <g class="part" data-part="lines" aria-label="Power lines">
-      <g id="pylons" fill="none" stroke="#475569" stroke-width="3" stroke-linecap="round"></g>
-      <path id="wire" d="M666 422 Q700 436 730 416 Q768 394 800 329 Q828 356 848 374" fill="none" stroke="#1e293b" stroke-width="2.5"/>
-      <path id="wireZap" d="M666 422 Q700 436 730 416 Q768 394 800 329 Q828 356 848 374" fill="none" stroke="#facc15" stroke-width="4" stroke-dasharray="6 16" stroke-linecap="round" opacity="0"/>
-      <path d="M666 422 Q700 436 730 416 Q768 394 800 329 Q828 356 848 374" fill="none" stroke="transparent" stroke-width="16"/>
-      <line x1="848" y1="372" x2="848" y2="412" stroke="#78350f" stroke-width="4"/>
-    </g>
-
-    <!-- the town -->
-    <g class="part" data-part="town" aria-label="Town">
-      <g id="town"></g>
-    </g>
-
-    <g id="stats"></g>
-    <text x="1012" y="174" text-anchor="end" font-size="15" font-weight="bold" fill="#0369a1">👆 Tap any part of the picture to find out what it does</text>
-  </g>
-  <rect x="30" y="70" width="1000" height="620" rx="22" fill="none" stroke="#7dd3fc" stroke-width="3" pointer-events="none"/>
-
-  <!-- ================= CONTROLS ================= -->
-  <rect x="30" y="700" width="1000" height="100" rx="22" fill="url(#ctlGrad)" stroke="#5eead4" stroke-width="3"/>
-  <text x="50" y="736" font-size="21" font-weight="bold" fill="#134e4a">🚪 Gate</text>
-  <text id="gateTxt" x="50" y="766" font-size="16" font-weight="bold" fill="#0f766e">closed</text>
-  <g id="gateCtl"></g>
-  <g id="ctlBtns"></g>
-
-  <!-- ================= INSIDE THE GENERATOR ================= -->
-  <rect x="1050" y="70" width="520" height="370" rx="22" fill="url(#genGrad)" stroke="#fdba74" stroke-width="3"/>
-  <text x="1070" y="106" font-size="24" font-weight="bold" fill="#7c2d12">🧲 Inside the generator</text>
-  <text id="zStat" x="1070" y="134" font-size="15" font-weight="bold" fill="#9a3412"></text>
-  <path id="wireL" d="M1438 150 H1125 V232" fill="none" stroke="#b45309" stroke-width="5" stroke-linejoin="round"/>
-  <path id="wireB" d="M1125 308 V360 H1315 V308" fill="none" stroke="#b45309" stroke-width="5" stroke-linejoin="round"/>
-  <path id="wireR" d="M1315 232 V185 H1520 V150 H1482" fill="none" stroke="#b45309" stroke-width="5" stroke-linejoin="round"/>
-  <g id="electrons"></g>
-  <g id="coils"></g>
-  <rect x="1145" y="240" width="12" height="60" rx="3" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
-  <rect x="1283" y="240" width="12" height="60" rx="3" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
-  <circle cx="1220" cy="270" r="64" fill="none" stroke="#fdba74" stroke-width="2" stroke-dasharray="4 6"/>
-  <g id="zRotor" transform="translate(1220 270)">
-    <rect x="-60" y="-20" width="60" height="40" rx="6" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
-    <rect x="0" y="-20" width="60" height="40" rx="6" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2"/>
-    <text x="-32" y="8" text-anchor="middle" font-size="22" font-weight="bold" fill="#fff">N</text>
-    <text x="32" y="8" text-anchor="middle" font-size="22" font-weight="bold" fill="#fff">S</text>
-    <circle r="8" fill="#1e293b"/>
-  </g>
-  <text x="1101" y="262" text-anchor="end" font-size="12" font-weight="bold" fill="#9a3412">copper</text>
-  <text x="1101" y="279" text-anchor="end" font-size="12" font-weight="bold" fill="#9a3412">coil</text>
-  <text x="1343" y="262" font-size="13" font-weight="bold" fill="#9a3412">copper</text>
-  <text x="1343" y="279" font-size="13" font-weight="bold" fill="#9a3412">coil</text>
-  <text x="1220" y="388" text-anchor="middle" font-size="15" font-weight="bold" fill="#9a3412">🔄 magnet, turned by the turbine</text>
-  <!-- bulb -->
-  <circle id="zGlow" cx="1460" cy="150" r="30" fill="url(#glowGrad)" opacity="0"/>
-  <circle id="zGlass" cx="1460" cy="150" r="20" fill="#f8fafc" stroke="#a16207" stroke-width="2.5"/>
-  <path id="zFil" d="M1450 154 l4 -8 l4 8 l4 -8 l4 8" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round"/>
-  <rect x="1451" y="168" width="18" height="12" rx="2" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>
-  <!-- meter -->
-  <path d="M1422 318 A38 38 0 0 1 1498 318 Z" fill="#fff" stroke="#475569" stroke-width="2.5"/>
-  <text x="1432" y="312" font-size="14" font-weight="bold" fill="#2563eb">←</text>
-  <text x="1488" y="312" text-anchor="end" font-size="14" font-weight="bold" fill="#2563eb">→</text>
-  <line id="zNeedle" x1="1460" y1="318" x2="1460" y2="288" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="1460" cy="318" r="4" fill="#1e293b"/>
-  <text x="1460" y="336" text-anchor="middle" font-size="12" font-weight="bold" fill="#64748b">electron meter</text>
-  <text x="1070" y="414" font-size="13" font-weight="bold" fill="#7c2d12">A spinning magnet pushes the tiny electrons in the copper wire.</text>
-  <text x="1070" y="432" font-size="13" font-weight="bold" fill="#7c2d12">Electrons on the move = electricity! (Slowed down so you can see.)</text>
-
-  <!-- ================= ENERGY JOURNEY ================= -->
-  <rect x="1050" y="455" width="520" height="345" rx="22" fill="#f0fdfa" stroke="#5eead4" stroke-width="3"/>
-  <text x="1070" y="490" font-size="22" font-weight="bold" fill="#134e4a">🔗 Where does the power come from?</text>
-  <g id="journey"></g>
-
-  <rect id="hl" fill="none" stroke="#facc15" stroke-width="5" rx="12" opacity="0" pointer-events="none"/>
-
-  <!-- ================= BOTTOM EXPLANATION BANNER ================= -->
-  <foreignObject x="30" y="812" width="1540" height="80">
-    <div class="msg" id="msg"><span class="emo" id="msgEmo"></span><span id="msgText"></span></div>
-  </foreignObject>
-</svg>
-
+<script src="../shared/three.min.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
-const NS = 'http://www.w3.org/2000/svg';
-const $ = id => document.getElementById(id);
-function el(tag, attrs, parent) {
-  const e = document.createElementNS(NS, tag);
-  for (const k in attrs) e.setAttribute(k, attrs[k]);
-  if (parent) parent.appendChild(e);
-  return e;
-}
-function txt(attrs, text, parent) {
-  const t = el('text', { 'font-size': 15, 'font-weight': 'bold', fill: '#334155', ...attrs }, parent);
-  t.textContent = text;
-  return t;
-}
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const fmtInt = n => Math.round(n).toLocaleString('en-US');
-const ease = (dt, tau) => 1 - Math.exp(-dt / tau);
+'use strict';
+const { $, clamp, lerp, wrap, TAU, put, say, toggle, slider, box, roundBox, cyl, ring, lathe, slab, curve, pipe, metal, matte, glass, glow, mesh, group, dots } = Kit;
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const follow = (dt, tau) => 1 - Math.exp(-dt / tau);
 
-function say(emo, html) { $('msgEmo').textContent = emo; $('msgText').innerHTML = html; }
-
-// A rounded button made of a rect and a label. Works with mouse, touch and keyboard.
-function makeBtn(parent, o, onClick) {
-  const fs = o.fs || 16;
-  const g = el('g', { class: 'btn', role: 'button', tabindex: 0, transform: `translate(${o.x} ${o.y})` }, parent);
-  const r = el('rect', { width: o.w, height: o.h, rx: o.rx ?? o.h / 2, fill: o.fill || '#fff', stroke: o.stroke || '#94a3b8', 'stroke-width': 2.5 }, g);
-  const t = txt({ x: o.w / 2, y: o.h / 2 + fs * 0.36, 'text-anchor': 'middle', 'font-size': fs, fill: o.color || '#334155' }, o.label, g);
-  g.addEventListener('click', onClick);
-  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } });
-  g.setLabel = s => { t.textContent = s; };
-  g.setLook = (fill, stroke, color) => { r.setAttribute('fill', fill); r.setAttribute('stroke', stroke); t.setAttribute('fill', color); };
-  return g;
-}
-
-// =========================================================================
-// REAL NUMBERS
-// Power from falling water = water density × gravity × flow × height × efficiency
-// =========================================================================
+/* ================= REAL NUMBERS =================
+   Power from falling water = water density × gravity × flow × height × efficiency */
 const G = 9.81;          // gravity, m/s²
 const H_MAX = 120;       // a full lake: 120 m of water above the turbine
-const H_TOP = 122.5;     // the top of the spillway
+const H_TOP = 122.5;     // as high as the water gets while it pours over the spillway
 const H_INTAKE = 26;     // below this the water can't reach the gate
 const H_MIN = 8, H_START = 95, H_DRY = 34;
 const Q_MAX = 400;       // m³ of water every second with the gate wide open and a full lake
@@ -305,16 +120,13 @@ const RAIN_IN = 2400;    // extra water while it rains (time is sped up for the 
 const AREA = 600;        // how quickly the lake level moves (sped up so you can see it)
 const PMAX = G * Q_MAX * H_MAX * EFF / 1000;   // about 424 megawatts
 const HOME_KW = 1;       // a home with lights, fans and a fridge on uses about 1 kW
-
-const yOf = H => 632 - H * 3.6;                     // water height → screen y
-const bankX = y => 70 + (y - 190) / 420 * 210;      // the left bank of the lake
-const bankY = x => 190 + (x - 70) / 210 * 420;
+const N_B = 10;          // buildings in the town
 const fallKmh = H => Math.sqrt(2 * G * H) * 3.6;    // speed after falling H metres
 
 const S = {
-  H: H_START, gate: 0, Q: 0, P: 0, omega: 0, theta: 0, rain: 0, dry: false,
-  flowOff: 0, zap: 0, foam: 0, stream: 0, hl: 0,
-  wasOpen: false, starved: false, allLit: false, spilling: false,
+  H: H_START, gate: 0, Q: 0, P: 0, omega: 0, theta: 0, rain: 0, dry: false, spillQ: 0,
+  t: 0, flow: 0, zap: 0, foam: 0, dryMix: 0, rainMix: 0, pop: 0, popAt: null, gateY: 0,
+  wasOpen: false, starved: false, allLit: false, spilling: false, close: false, slow: false,
 };
 
 function flowTarget() {
@@ -322,230 +134,7 @@ function flowTarget() {
   const reach = clamp((S.H - H_INTAKE) / 4, 0, 1);   // trickles off as the water nears the gate
   return S.gate * Q_MAX * Math.sqrt(S.H / H_MAX) * reach;
 }
-
-// =========================================================================
-// BUILD THE SCENE
-// =========================================================================
-// height marks on the dam
-[40, 60, 80, 100, 120].forEach(h => {
-  const y = yOf(h);
-  el('line', { x1: 360, y1: y, x2: 367, y2: y, stroke: '#475569', 'stroke-width': 2 }, $('ruler'));
-  txt({ x: 370, y: y + 4, 'font-size': 10, fill: '#475569' }, `${h} m`, $('ruler'));
-});
-
-// turbine blades
-for (let k = 0; k < 8; k++) {
-  el('path', { d: 'M5 -3 Q16 -15 25 -5 Q16 -7 5 4 Z', fill: '#f59e0b', stroke: '#78350f', 'stroke-width': 1.5, transform: `rotate(${k * 45})` }, $('turbRotor'));
-}
-el('circle', { r: 7, fill: '#475569' }, $('turbRotor'));
-
-// pylons
-function pylon(x, base, top) {
-  el('path', { d: `M${x - 12} ${base} L${x - 3} ${top} M${x + 12} ${base} L${x + 3} ${top}` +
-    ` M${x - 10} ${base - 22} L${x + 9} ${base - 46} M${x + 10} ${base - 22} L${x - 9} ${base - 46}` +
-    ` M${x - 7} ${base - 52} L${x + 6} ${base - 78} M${x + 7} ${base - 52} L${x - 6} ${base - 78}` +
-    ` M${x - 17} ${top + 6} H${x + 17}` }, $('pylons'));
-}
-pylon(730, 521, 412);
-pylon(800, 432, 325);
-
-// the town: each building has windows that light up
-const BUILDINGS = [];
-function building(x, base, w, h, nWin, kind) {
-  const g = el('g', {}, $('town'));
-  if (kind === 'factory') {
-    el('rect', { x: x + w - 14, y: base - h - 20, width: 9, height: 22, fill: '#94a3b8', stroke: '#475569', 'stroke-width': 1.5 }, g);
-    el('rect', { x, y: base - h, width: w, height: h, fill: '#e2e8f0', stroke: '#475569', 'stroke-width': 2 }, g);
-    el('path', { d: `M${x} ${base - h} l${w / 3} -9 v9 l${w / 3} -9 v9 l${w / 3} -9 v9`, fill: '#cbd5e1', stroke: '#475569', 'stroke-width': 2, 'stroke-linejoin': 'round' }, g);
-  } else {
-    const colors = ['#fca5a5', '#fde68a', '#a5f3fc', '#c4b5fd', '#fdba74', '#bbf7d0'];
-    el('rect', { x, y: base - h, width: w, height: h, fill: colors[BUILDINGS.length % colors.length], stroke: '#475569', 'stroke-width': 2 }, g);
-    el('polygon', { points: `${x - 3},${base - h} ${x + w / 2},${base - h - w * 0.45} ${x + w + 3},${base - h}`, fill: '#b91c1c', stroke: '#7f1d1d', 'stroke-width': 2, 'stroke-linejoin': 'round' }, g);
-  }
-  const wins = [];
-  const ww = kind === 'factory' ? 10 : 8;
-  const gap = (w - nWin * ww) / (nWin + 1);
-  for (let i = 0; i < nWin; i++) {
-    wins.push(el('rect', { x: x + gap + i * (ww + gap), y: base - h + h * 0.28, width: ww, height: ww, rx: 1.5, fill: '#334155' }, g));
-  }
-  BUILDINGS.push({ wins, lit: false });
-}
-for (let i = 0; i < 6; i++) building(858 + i * 28, 414, 22, 18, 1);
-building(852, 456, 34, 26, 2);
-building(894, 456, 34, 26, 2);
-building(936, 456, 30, 24, 2);
-building(974, 456, 48, 30, 3, 'factory');
-const LIGHT_ORDER = [6, 2, 8, 0, 4, 7, 9, 1, 5, 3];   // which building lights up next
-const N_B = BUILDINGS.length;
-
-// water drops that flow through the pipe, turbine and out to the river
-const flowPath = $('flowPath');
-const FLOW_LEN = flowPath.getTotalLength();
-const N_DROPS = 96;
-const drops = [];
-for (let i = 0; i < N_DROPS; i++) {
-  drops.push({ c: el('circle', { r: 3.2, fill: '#e0f2fe', display: 'none' }, $('drops')), on: (i * 0.6180339887) % 1 });
-}
-
-// raindrops
-const rain = [];
-for (let i = 0; i < 44; i++) {
-  rain.push({ l: el('line', { stroke: '#2563eb', 'stroke-width': 2, 'stroke-linecap': 'round', opacity: 0.7 }, $('rainG')),
-    x: 100 + ((i * 0.37) % 1) * 230, ph: (i * 0.618) % 1 });
-}
-
-// stat tiles in the sky
-function stat(x, title, part) {
-  const g = el('g', { class: 'part', 'data-part': part }, $('stats'));
-  el('rect', { x, y: 84, width: 108, height: 62, rx: 12, fill: '#fff', stroke: '#7dd3fc', 'stroke-width': 2 }, g);
-  txt({ x: x + 54, y: 104, 'font-size': 12, 'text-anchor': 'middle', fill: '#0369a1' }, title, g);
-  return txt({ x: x + 54, y: 133, 'font-size': 20, 'text-anchor': 'middle', fill: '#0f172a' }, '0', g);
-}
-const stH = stat(560, '📏 Water height', 'height');
-const stV = stat(676, '🏎️ Falling speed', 'speed');
-const stP = stat(792, '⚡ Power', 'power');
-const stHomes = stat(908, '🏠 Homes lit', 'town');
-
-// generator close-up: copper coils and electrons in the wire
-[1105, 1295].forEach(x => {
-  el('rect', { x, y: 232, width: 40, height: 76, rx: 5, fill: '#c2410c', stroke: '#7c2d12', 'stroke-width': 2 }, $('coils'));
-  for (let y = 237; y < 304; y += 7) el('line', { x1: x + 2, y1: y, x2: x + 38, y2: y + 4, stroke: '#fdba74', 'stroke-width': 2 }, $('coils'));
-});
-const WIRES = ['wireL', 'wireB', 'wireR'].map(id => {
-  const p = $(id), len = p.getTotalLength(), dots = [];
-  for (let s = 6; s < len; s += 20) dots.push({ s, c: el('circle', { r: 3.5, fill: '#2563eb', stroke: '#fff', 'stroke-width': 1 }, $('electrons')) });
-  return { p, len, dots };
-});
-
-// energy journey
-const STEPS = [
-  ['☀️', 'The Sun warms the sea. Water rises into clouds.'],
-  ['🌧️', 'Rain and melting snow fill the rivers.'],
-  ['🏞️', 'The dam holds the water in a big, high lake.'],
-  ['💧', 'Water falls down a giant pipe, faster and faster.'],
-  ['🌀', 'The rushing water spins the turbine.'],
-  ['🧲', 'The turbine spins magnets in the generator.'],
-  ['💡', 'Electricity runs along wires to our homes.'],
-];
-const rows = STEPS.map(([emo, label], i) => {
-  const y = 502 + i * 42;
-  const r = el('rect', { x: 1066, y, width: 488, height: 37, rx: 12, fill: '#fff', stroke: '#e2e8f0', 'stroke-width': 2 }, $('journey'));
-  const e = txt({ x: 1088, y: y + 26, 'font-size': 20, 'text-anchor': 'middle' }, emo, $('journey'));
-  const t = txt({ x: 1110, y: y + 24, 'font-size': 15, fill: '#94a3b8' }, label, $('journey'));
-  return { r, e, t, lit: null };
-});
-
-// =========================================================================
-// TAP A PART TO LEARN WHAT IT DOES
-// =========================================================================
-const PARTS = {
-  sun: ['☀️', 'The <b>Sun</b> heats the sea and lifts water up into the sky as clouds. So really, dam power starts with the Sun!'],
-  clouds: ['☁️', 'Clouds bring <b>rain</b>, and rain fills the rivers and the lake. Press <b>Make it rain</b> to fill the lake!'],
-  lake: ['🏞️', 'The <b>lake</b> behind a dam is called a <b>reservoir</b>. It keeps lots of water up high, ready to fall and make electricity.'],
-  dam: ['🧱', 'The <b>dam</b> is a giant wall across a river. Pakistan\'s <b>Tarbela Dam</b> on the Indus River is one of the biggest dams in the world.'],
-  gate: ['🚪', 'The <b>gate</b> lets water into the big pipe. Open it more to let more water through and make more electricity.'],
-  pipe: ['🚰', 'This giant pipe is called a <b>penstock</b>. Water falls down it, getting faster and faster, like you going down a slide.'],
-  turbine: ['🌀', 'The <b>turbine</b> is a wheel with curved blades. The rushing water pushes the blades round, like blowing on a paper pinwheel.'],
-  gen: ['🧲', 'The <b>generator</b> sits on top of the turbine. The turbine spins its <b>magnets</b> inside coils of copper wire, and that makes electricity. Look inside it on the right!'],
-  tx: ['📦', 'The <b>transformer</b> gives the electricity a much stronger push (higher <b>voltage</b>), so it can travel far along the wires without losing much on the way.'],
-  lines: ['🗼', '<b>Power lines</b> on tall towers carry the electricity from the dam to towns and cities far away.'],
-  town: ['🏘️', () => `A home with lights, fans and a fridge on uses about <b>1 kilowatt</b>. With a full lake and the gate wide open, this dam can power about <b>${fmtInt(Math.round(PMAX) * 1000 / HOME_KW)} homes</b>!`],
-  river: ['🌊', 'After it spins the turbine, the water flows back into the <b>river</b>. It isn\'t used up at all! It has just lost its height.'],
-  height: ['📏', 'The <b>higher</b> the water, the harder it pushes when it falls. A full lake makes much more electricity than an almost empty one.'],
-  speed: ['🏎️', () => `Water that falls <b>${Math.round(S.H)} m</b> would be going <b>${fmtInt(fallKmh(S.H))} km/h</b>${fallKmh(S.H) > 120 ? ', faster than a car on the motorway' : ''}!`],
-  power: ['⚡', '<b>MW</b> means <b>megawatt</b>: a million watts. A ceiling fan uses about 75 watts, so 1 MW could run more than <b>13,000 fans</b>!'],
-};
-function flash(g) {
-  const b = g.getBBox();
-  const hl = $('hl');
-  hl.setAttribute('x', b.x - 6); hl.setAttribute('y', b.y - 6);
-  hl.setAttribute('width', b.width + 12); hl.setAttribute('height', b.height + 12);
-  S.hl = 1.8;
-}
-document.querySelectorAll('.part').forEach(g => {
-  g.setAttribute('role', 'button');
-  g.setAttribute('tabindex', 0);
-  const go = () => {
-    const [emo, m] = PARTS[g.dataset.part];
-    say(emo, typeof m === 'function' ? m() : m);
-    flash(g);
-  };
-  g.addEventListener('click', go);
-  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-});
-
-// =========================================================================
-// CONTROLS
-// =========================================================================
-const SL_X0 = 185, SL_X1 = 560, SL_Y = 730;
-const gc = $('gateCtl');
-el('line', { x1: SL_X0, y1: SL_Y, x2: SL_X1, y2: SL_Y, stroke: '#cbd5e1', 'stroke-width': 12, 'stroke-linecap': 'round' }, gc);
-const slFill = el('line', { x1: SL_X0, y1: SL_Y, x2: SL_X0, y2: SL_Y, stroke: '#0ea5e9', 'stroke-width': 12, 'stroke-linecap': 'round' }, gc);
-el('rect', { id: 'gateTrack', x: SL_X0 - 16, y: SL_Y - 18, width: SL_X1 - SL_X0 + 32, height: 36, fill: 'transparent' }, gc);
-txt({ x: SL_X0, y: 768, 'font-size': 14, 'text-anchor': 'middle', fill: '#64748b' }, 'closed', gc);
-txt({ x: SL_X1, y: 768, 'font-size': 14, 'text-anchor': 'middle', fill: '#64748b' }, 'wide open', gc);
-const knob = el('circle', { id: 'knob', cx: SL_X0, cy: SL_Y, r: 16, fill: '#fff', stroke: '#0284c7', 'stroke-width': 4, tabindex: 0, role: 'slider',
-  'aria-label': 'Gate opening', 'aria-valuemin': 0, 'aria-valuemax': 100 }, gc);
-
-function setGate(g) {
-  S.gate = clamp(g, 0, 1);
-  if (S.gate < 0.02) S.gate = 0;
-  const x = SL_X0 + S.gate * (SL_X1 - SL_X0);
-  knob.setAttribute('cx', x); slFill.setAttribute('x2', x);
-  knob.setAttribute('aria-valuenow', Math.round(S.gate * 100));
-  $('gateTxt').textContent = S.gate === 0 ? 'closed' : S.gate >= 0.99 ? 'wide open' : `${Math.round(S.gate * 100)}% open`;
-  $('gate').setAttribute('y', 537 - S.gate * 28);
-}
-function svgPoint(e) {
-  const pt = $('svg').createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-  return pt.matrixTransform($('svg').getScreenCTM().inverse());
-}
-let dragging = false;
-const dragTo = e => setGate((svgPoint(e).x - SL_X0) / (SL_X1 - SL_X0));
-// pinch-zoom works everywhere except on the control a finger is dragging
-document.addEventListener('touchmove', e => {
-  if (e.touches.length === 1 && e.target.closest && e.target.closest('#knob, #gateTrack')) e.preventDefault();
-}, { passive: false });
-[knob, $('gateTrack')].forEach(t => {
-  t.addEventListener('pointerdown', e => { dragging = true; t.setPointerCapture(e.pointerId); dragTo(e); });
-  t.addEventListener('pointermove', e => { if (dragging) dragTo(e); });
-  t.addEventListener('pointerup', () => { dragging = false; });
-  t.addEventListener('pointercancel', () => { dragging = false; });
-});
-knob.addEventListener('keydown', e => {
-  if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { setGate(S.gate + 0.05); e.preventDefault(); }
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { setGate(S.gate - 0.05); e.preventDefault(); }
-});
-
-const cb = $('ctlBtns');
-makeBtn(cb, { x: 606, y: 712, w: 200, h: 38, label: '🌧️ Make it rain', fs: 17, fill: '#0ea5e9', stroke: '#0369a1', color: '#fff' }, () => {
-  S.rain = 4.5; S.dry = false;
-  say('🌧️', 'Rain fills the lake behind the dam. More water up high means more electricity ready to make!');
-});
-makeBtn(cb, { x: 814, y: 712, w: 200, h: 38, label: '🏜️ No rain for months', fs: 16 }, () => {
-  S.dry = true; S.rain = 0;
-  say('🏜️', 'No rain for months, so the rivers shrink and the lake slowly gets lower…');
-});
-makeBtn(cb, { x: 606, y: 756, w: 200, h: 36, label: '⚡ Full power!', fs: 17, fill: '#facc15', stroke: '#a16207', color: '#1e293b' }, () => {
-  S.H = H_MAX; S.dry = false; setGate(1);
-  S.wasOpen = true;
-  say('⚡', `Full lake and the gate wide open! This dam can make about <b>${fmtInt(PMAX)} MW</b>, the most it can. Watch the turbine speed up.`);
-});
-makeBtn(cb, { x: 814, y: 756, w: 200, h: 36, label: '↺ Start again', fs: 16 }, reset);
-
-function reset() {
-  Object.assign(S, { H: H_START, Q: 0, P: 0, omega: 0, rain: 0, dry: false, wasOpen: false, starved: false, allLit: false, spilling: false });
-  setGate(0);
-  say('🏞️', 'This dam holds back a huge lake. Drag the <b>gate</b> open and see what the falling water does!');
-}
-
-// =========================================================================
-// SIMULATION
-// =========================================================================
-function litCount() {
-  if (S.P < 0.5) return 0;
-  return clamp(Math.round(S.P / PMAX * N_B + 0.3), 1, N_B);
-}
+const litCount = () => S.P < .5 ? 0 : clamp(Math.round(S.P / PMAX * N_B + .3), 1, N_B);
 
 function step(dt) {
   let inflow = INFLOW;
@@ -554,174 +143,494 @@ function step(dt) {
 
   // water through the turbine
   const qT = flowTarget();
-  S.Q += (qT - S.Q) * ease(dt, 0.5);
-  if (qT === 0 && S.Q < 0.5) S.Q = 0;
+  S.Q += (qT - S.Q) * follow(dt, .5);
+  if (qT === 0 && S.Q < .5) S.Q = 0;
 
   // the lake: river in, turbine and spillway out
-  const spillQ = S.H > H_MAX ? (S.H - H_MAX) * 1500 : 0;
-  S.H += (inflow - S.Q - spillQ) / AREA * dt;
+  S.spillQ = S.H > H_MAX ? (S.H - H_MAX) * 1500 : 0;
+  S.H += (inflow - S.Q - S.spillQ) / AREA * dt;
   // the drought lasts until it rains again: no river, and the lake drops fast down to H_DRY
   if (S.dry && S.H > H_DRY) {
     S.H -= 9 * dt;
     if (S.H <= H_DRY) {
       S.H = H_DRY;
-      say('🏜️', 'The lake is very low now. Low water pushes much less hard, so the dam makes much <b>less electricity</b>. Press <b>Make it rain</b> to fill it up!');
+      say('The lake is very low', 'Low water pushes much less hard, so the dam makes much <b>less electricity</b>. Press <b>Make it rain</b> to fill it up!');
     }
   }
   S.H = clamp(S.H, H_MIN, H_TOP);
 
   // the turbine and generator are heavy, so they speed up and slow down gently
-  S.omega += (1.25 * S.Q / Q_MAX - S.omega) * ease(dt, 0.9);
-  if (S.omega < 0.002) S.omega = 0;
-  S.theta += S.omega * 2 * Math.PI * dt;
+  S.omega += (1.25 * S.Q / Q_MAX - S.omega) * follow(dt, .9);
+  if (S.omega < .002) S.omega = 0;
+  S.theta += S.omega * TAU * dt;
   const pT = G * S.Q * S.H * EFF / 1000;
-  S.P += (pT - S.P) * ease(dt, 0.9);
-  if (pT === 0 && S.P < 0.3) S.P = 0;
+  S.P += (pT - S.P) * follow(dt, .9);
+  if (pT === 0 && S.P < .3) S.P = 0;
 
   // things worth telling the kids about, once each time they happen
-  const open = S.gate > 0;
-  const starved = open && S.H <= H_INTAKE + 0.3;
-  if (open && !S.wasOpen && !starved) {
-    say('💧', `Water rushes down the big pipe and spins the turbine! Falling ${Math.round(S.H)} m, it would hit <b>${fmtInt(fallKmh(S.H))} km/h</b>. Watch the town light up.`);
-  }
-  if (!open && S.wasOpen) say('🚪', 'Gate closed. No more falling water, so the turbine slows down and the town goes dark.');
-  if (starved && !S.starved) say('😟', 'The water is too low to reach the gate! No falling water means <b>no electricity</b>. We need rain!');
+  const open = S.gate > 0, starved = open && S.H <= H_INTAKE + .3;
+  if (open && !S.wasOpen && !starved) say('The gate is open', `Water rushes down the big pipe and spins the turbine! Falling ${Math.round(S.H)} m, it would hit <b>${fmt(fallKmh(S.H))} km/h</b>. Watch the town light up.`);
+  if (!open && S.wasOpen) say('Gate closed', 'No more falling water, so the turbine slows down and the town goes dark.');
+  if (starved && !S.starved) say('The water is too low', 'It can’t reach the gate! No falling water means <b>no electricity</b>. We need rain!');
   const lit = litCount();
   if (lit === N_B && !S.allLit) {
     S.allLit = true;
-    say('🎉', `The whole town is lit! The dam is making <b>${fmtInt(S.P)} MW</b>, enough for about <b>${fmtInt(Math.round(S.P) * 1000)} homes</b>.`);
+    say('The whole town is lit!', `Power is measured in <b>megawatts (MW)</b>. Each megawatt is enough for about <b>1,000 homes</b>, so watch both numbers as the lake goes down.`);
   } else if (lit < N_B - 1) S.allLit = false;
-  const spilling = spillQ > 15;
-  if (spilling && !S.spilling) say('🌊', 'The lake is full! Extra water pours over the <b>spillway</b> so the dam stays safe.');
+  const spilling = S.spillQ > 15;
+  if (spilling && !S.spilling) say('The lake is full', 'Extra water pours over the <b>spillway</b> so the dam stays safe.');
   S.wasOpen = open; S.starved = starved; S.spilling = spilling;
 
-  draw(dt, spillQ);
+  // only for the picture
+  S.t += dt;
+  if (S.Q > 1) S.flow += (.25 + 2.9 * S.Q / Q_MAX) * dt;                  // the pipe is always full, so more water means faster water
+  S.zap += 2.6 * Math.sqrt(clamp(S.P / PMAX, 0, 1)) * dt;
+  S.dryMix += ((S.dry ? 1 : 0) - S.dryMix) * follow(dt, .8);
+  S.rainMix += ((S.rain > 0 ? 1 : 0) - S.rainMix) * follow(dt, .25);
+  S.gateY += (S.gate - S.gateY) * follow(dt, .12);
 }
 
-// =========================================================================
-// DRAW
-// =========================================================================
-function draw(dt, spillQ) {
-  // lake and the river feeding it
-  const sy = yOf(S.H), xl = bankX(sy);
-  $('lake').setAttribute('points', `${xl.toFixed(1)},${sy.toFixed(1)} 360,${sy.toFixed(1)} 360,610 280,610`);
-  const top = $('lakeTop');
-  top.setAttribute('x1', xl + 3); top.setAttribute('x2', 357); top.setAttribute('y1', sy); top.setAttribute('y2', sy);
-  const st = $('stream');
-  st.setAttribute('x1', 75); st.setAttribute('y1', 196); st.setAttribute('x2', xl.toFixed(1)); st.setAttribute('y2', sy.toFixed(1));
-  st.setAttribute('display', S.dry ? 'none' : 'inline');
-  st.setAttribute('stroke-width', S.rain > 0 ? 8 : 5);
-  S.stream -= dt * (S.rain > 0 ? 120 : 40);
-  st.setAttribute('stroke-dashoffset', S.stream.toFixed(1));
+/* ================= TAP A PART TO LEARN WHAT IT DOES ================= */
+const PARTS = {
+  sun: ['The Sun', 'The <b>Sun</b> heats the sea and lifts water up into the sky as clouds. So really, dam power starts with the Sun!'],
+  clouds: ['Clouds', 'Clouds bring <b>rain</b>, and rain fills the rivers and the lake. Press <b>Make it rain</b> to fill the lake!'],
+  lake: ['Lake', 'The <b>lake</b> behind a dam is called a <b>reservoir</b>. It keeps lots of water up high, ready to fall and make electricity.'],
+  dam: ['Dam', 'The <b>dam</b> is a giant wall across a river. Pakistan’s <b>Tarbela Dam</b> on the Indus River is one of the biggest dams in the world.'],
+  spill: ['Spillway', 'The <b>spillway</b> is a low part in the top of the dam. When the lake is full, extra water pours over it so the dam stays safe.'],
+  gate: ['Gate', 'The <b>gate</b> lets water into the big pipe. Open it more to let more water through and make more electricity.'],
+  pipe: ['Big pipe', 'This giant pipe is called a <b>penstock</b>. Water falls down it, getting faster and faster, like you going down a slide.'],
+  turbine: ['Turbine', 'The <b>turbine</b> is a wheel with curved blades. The rushing water pushes the blades round, like blowing on a paper pinwheel.'],
+  gen: ['Generator', 'The <b>generator</b> sits on top of the turbine. The turbine spins its <b>magnets</b> inside coils of copper wire, and that makes electricity. Press <b>Look closer</b> to see inside it!'],
+  shaft: ['Shaft', 'One strong <b>shaft</b> joins the turbine to the generator, so when the water turns the turbine, the magnets turn too.'],
+  magnet: ['Magnets', 'The <b>magnets</b> are turned by the turbine. As each one sweeps past a coil, it pushes the tiny electrons in the copper wire.'],
+  coil: ['Copper coils', 'The <b>coils</b> are copper wire wound round and round. They stay still while the magnets spin past and push their electrons.'],
+  bulb: ['Bulb', 'Electrons on the move light the <b>bulb</b>. The faster the magnets spin, the brighter it glows.'],
+  meter: ['Electron meter', 'The needle shows which way the electrons are moving. They get pushed <b>one way, then back again</b>, over and over.'],
+  tx: ['Transformer', 'The <b>transformer</b> gives the electricity a much stronger push (higher <b>voltage</b>), so it can travel far along the wires without losing much on the way.'],
+  lines: ['Power lines', '<b>Power lines</b> on tall towers carry the electricity from the dam to towns and cities far away.'],
+  town: ['Homes', () => `A home with lights, fans and a fridge on uses about <b>1 kilowatt</b>. With a full lake and the gate wide open, this dam can power about <b>${fmt(Math.round(PMAX) * 1000 / HOME_KW)} homes</b>!`],
+  river: ['River', 'After it spins the turbine, the water flows back into the <b>river</b>. It isn’t used up at all! It has just lost its height.'],
+  height: ['Water height', 'The <b>higher</b> the water, the harder it pushes when it falls. A full lake makes much more electricity than an almost empty one.'],
+  speed: ['Falling speed', () => `Water that falls <b>${Math.round(S.H)} m</b> would be going <b>${fmt(fallKmh(S.H))} km/h</b>${fallKmh(S.H) > 120 ? ', faster than a car on the motorway' : ''}!`],
+  power: ['Power', '<b>MW</b> means <b>megawatt</b>: a million watts. A ceiling fan uses about 75 watts, so 1 MW could run more than <b>13,000 fans</b>!'],
+};
+const INSIDE = { magnet: 1, coil: 1, shaft: 1, bulb: 1, meter: 1 };     // too small to tell apart until you look closer
+function tell(name) {
+  if (INSIDE[name] && !S.close) name = 'gen';
+  const [title, m] = PARTS[name];
+  say(title, typeof m === 'function' ? m() : m);
+  if (P.at && P.at[name] && !V.names) { S.popAt = P.at[name]; S.pop = 1.8; P.pop.el.textContent = title; }
+}
 
-  // weather
-  const raining = S.rain > 0;
-  ['cloudA', 'cloudB'].forEach(id => $(id).setAttribute('fill', raining ? '#94a3b8' : '#fff'));
-  $('rainG').setAttribute('display', raining ? 'inline' : 'none');
-  if (raining) {
-    const t = performance.now() / 1000;
-    rain.forEach(d => {
-      const bottom = Math.min(sy, bankY(d.x));
-      const span = bottom - 150;
-      const y = 150 + ((t * 1.6 + d.ph) % 1) * span;
-      d.l.setAttribute('x1', d.x); d.l.setAttribute('x2', d.x - 3);
-      d.l.setAttribute('y1', y); d.l.setAttribute('y2', Math.min(bottom, y + 12));
+/* ================= 3D: a slice of a valley, cut flat at the front (z = 0) ================= */
+const K = .04;                                   // scene units per metre of water height; the turbine is at y = 0
+const D = 4.6, X0 = -7.2, X1 = 8.4, FACE = -1.6, BED = .2, RIVER = -.35;
+const bankX = y => -2.9 - (y - BED) * 3.5 / 4.9;  // where the lake meets the left bank
+const downX = y => 1.3 - (y + 1) * 2.05 / 5.3;    // the sloping back of the dam
+const PIPE = { r: .235, z: -.33, y: x => .8 - (x - FACE) * .32 };
+const AX = { x: 2.55, z: -.95 };                  // the turbine and generator share this upright shaft
+const GEN_Y = 1.6;
+const P = {};
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+function words(text, w, h, { size = 60, color = '#16283b', bg = null, paint = null } = {}) {   // a flat sign with lettering
+  const c = document.createElement('canvas'), k = 200; c.width = w * k; c.height = h * k;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const ink = () => {
+    const q = c.getContext('2d'); q.clearRect(0, 0, c.width, c.height);
+    if (bg) { q.fillStyle = bg; q.fillRect(0, 0, c.width, c.height); }
+    q.fillStyle = q.strokeStyle = color; q.font = `700 ${size}px Lexend, sans-serif`; q.textAlign = 'center'; q.textBaseline = 'middle';
+    if (paint) paint(q, c.width, c.height, k); else q.fillText(text, c.width / 2, c.height / 2 + size * .05);
+    t.needsUpdate = true;
+  };
+  ink(); document.fonts.load(`700 ${size}px Lexend`).then(ink, () => {});
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: !bg, roughness: .7 }));
+  return m;
+}
+function struts(list, r, mat, parent) {          // thin straight bars between pairs of points
+  const m = dots(parent, list.length, new THREE.CylinderGeometry(1, 1, 1, 6), mat), up = v3(0, 1, 0); m.mesh.castShadow = true; m.begin();
+  for (const [a, b] of list) {
+    const p = v3(...a), q = v3(...b), d = q.clone().sub(p), L = d.length();
+    m.addMatrix(new THREE.Matrix4().compose(p.add(q).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(up, d.normalize()), v3(r, L, r)));
+  }
+  m.end(); return m.mesh;
+}
+function shapedPipe(c, radius, seg, round, keep) {   // a pipe whose width can change, with any wall panels left out
+  const g = new THREE.TubeGeometry(c, seg, 1, round, false), p = g.attributes.position, a = v3(0, 0, 0), o = v3(0, 0, 0);
+  for (let i = 0; i <= seg; i++) {
+    c.getPointAt(i / seg, a); const r = radius(i / seg);
+    for (let j = 0; j <= round; j++) { const k = i * (round + 1) + j; o.fromBufferAttribute(p, k).sub(a).multiplyScalar(r).add(a); p.setXYZ(k, o.x, o.y, o.z); }
+  }
+  if (keep) {
+    const src = g.index.array, out = [], m = v3(0, 0, 0);
+    for (let t = 0; t < src.length; t += 6) {
+      const i = Math.floor(t / 6 / round); c.getPointAt((i + .5) / seg, a); m.set(0, 0, 0);
+      for (let q = 0; q < 6; q++) m.add(o.fromBufferAttribute(p, src[t + q])); m.divideScalar(6).sub(a);
+      if (keep((i + .5) / seg, m, a)) out.push(...src.slice(t, t + 6));
+    }
+    g.setIndex(out);
+  }
+  return g;
+}
+
+function halo(size) {                             // soft round glow that always faces you
+  const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), g = q.createRadialGradient(64, 64, 4, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,214,70,1)'); g.addColorStop(.35, 'rgba(255,206,60,.55)'); g.addColorStop(1, 'rgba(255,200,50,0)'); q.fillStyle = g; q.fillRect(0, 0, 128, 128);
+  const t = halo.map ||= new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); s.scale.setScalar(size); s.raycast = () => {}; return s;
+}
+
+function build(V) {
+  const { scene } = V;
+  const soil = matte(0xa37a55, .95), grass = matte(0x62a552, .95), grass2 = matte(0x4f9148, .95), concrete = matte(0xb4bcc4, .85), cut = matte(0xd5dadf, .85);
+  const steel = metal(0x8a96a3, .6, .38), dark = metal(0x4d5a68, .55, .45), spun = metal(0xf56a08, .3, .38), copper = metal(0xb75a24, .75, .3), hand = metal(0x0f9355, .3, .42), wall = matte(0xe9e2d6, .9);
+  const red = matte(0xc5372c, .55), pale = metal(0xdfe6ec, .35, .4);
+  const layer = (pts, z0, z1, mats, parent = scene) => mesh(slab(pts, z1 - z0), mats, parent, 0, 0, (z0 + z1) / 2);   // [x, y] outline between two depths
+
+  /* ground */
+  layer([[X0, -1.6], [X1, -1.6], [X1, -1], [FACE, -1], [FACE, BED], [-2.9, BED], [-6.4, 5.1], [X0, 5.9]], -D, 0, [soil, grass]);
+  const mud = mesh(new THREE.PlaneGeometry(Math.hypot(3.4, 4.76), D), matte(0xc2a077, 1), scene, bankX(BED + 2.38) + .012, BED + 2.38 + .01, -D / 2);
+  mud.matrixAutoUpdate = false;
+  { const u = v3(-3.5, 4.9, 0).normalize(), w = v3(0, 0, 1), n = v3(4.9, 3.5, 0).normalize(); mud.matrix.makeBasis(u, w, n).setPosition(mud.position); }
+  mud.material.side = THREE.DoubleSide; mud.castShadow = false;
+  mesh(box(1.3, .02, D), matte(0xc2a077, 1), scene, -2.25, BED + .005, -D / 2);
+  const ridge = [[X0, -1.6], [X1, -1.6], [X1, 1.75], [7.2, 2.0], [6, 1.7], [4.6, 2.2], [3.2, 2.6], [1.9, 3.4], [.7, 4.6], [-.8, 5.35], [-2.8, 5.5], [-4.2, 5.4], [-5.6, 5.85], [X0, 5.9]];
+  layer(ridge, -D - .5, -D, [grass2, grass2]);
+  layer([[4.7, -1], [X1, -1], [X1, .25], [5.05, .25], [4.7, 0]], -2.95, -1.75, [grass, grass]);
+  layer([[4.7, -1], [X1, -1], [X1, 1.15], [5.5, 1.15], [4.75, .7]], -D, -2.95, [grass, grass]);
+  const far = matte(0x9db4c9, 1), snow = matte(0xffffff, .9); snow.emissive.set(0xffffff); snow.emissiveIntensity = .3;
+  layer([[X0, 0], [X1, 0], [X1, 2.4], [7.3, 3.2], [6.4, 2.7], [5.0, 4.3], [4.0, 3.5], [2.7, 5.2], [1.3, 4.6], [-.4, 6.5], [-1.7, 5.7], [-3.1, 6.9], [-4.9, 5.9], [-6.2, 6.8], [X0, 6.2]], -D - 1.5, -D - 1.2, far);
+  for (const c of [[[5.0, 4.3], [4.55, 3.905], [4.8, 3.98], [5.0, 3.8], [5.2, 3.95], [5.4, 3.843]], [[2.7, 5.2], [2.0, 4.9], [2.4, 4.78], [2.7, 4.55], [2.95, 4.75], [3.25, 4.481]], [[-.4, 6.5], [-1.2, 6.008], [-.75, 5.95], [-.4, 5.55], [-.1, 5.85], [.35, 5.662]], [[-3.1, 6.9], [-4.0, 6.4], [-3.5, 6.3], [-3.1, 6.0], [-2.75, 6.3], [-2.3, 6.214]]]) layer(c, -D - 1.2, -D - 1.14, snow).castShadow = false;
+  const leaf = matte(0x3d8347, .9), leaf2 = matte(0x4c9a55, .9), bark = matte(0x7a5a41, .9);
+  const tree = (x, y, z, s = 1, i = 0) => { mesh(new THREE.CylinderGeometry(.035 * s, .045 * s, .2 * s, 8), bark, scene, x, y + .1 * s, z); mesh(new THREE.ConeGeometry(.19 * s, .5 * s, 12), i % 2 ? leaf : leaf2, scene, x, y + .4 * s, z); mesh(new THREE.ConeGeometry(.14 * s, .36 * s, 12), i % 2 ? leaf : leaf2, scene, x, y + .62 * s, z); };
+  [[-6.95, 5.6, -.5, 1.1], [-7, 5.65, -1.2, .8], [-6.85, 5.5, -3.7, 1.2], [-6.95, 5.6, -4.3, .9], [5.35, .25, -1.95, .8], [8.15, .25, -2.7, .9], [8.2, 1.15, -4.3, 1.1], [5.85, 1.15, -4.2, .9], [5.2, .95, -3.2, .75]].forEach((q, i) => tree(...q, i));
+
+  /* the lake: its top and cut front are redrawn as the level moves */
+  const waterTop = new THREE.MeshStandardMaterial({ color: 0x2b8fe0, metalness: .1, roughness: .2, transparent: true, opacity: .93 });
+  const waterCut = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: .45, transparent: true, opacity: .95, side: THREE.DoubleSide });
+  P.lakeTop = mesh(new THREE.PlaneGeometry(1, 1, 28, 14), waterTop, scene); P.lakeTop.frustumCulled = false;
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3)); fg.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+  fg.setAttribute('color', new THREE.Float32BufferAttribute([.05, .36, .8, .05, .36, .8, .012, .12, .42, .012, .12, .42], 3)); fg.setIndex([0, 3, 1, 1, 3, 2]);
+  P.lakeCut = mesh(fg, waterCut, scene); P.lakeCut.frustumCulled = false;
+  V.part(P.lakeTop, 'lake'); V.part(P.lakeCut, 'lake');
+
+  /* the river that fills it */
+  P.inflow = mesh(box(1, .03, 1), waterTop, scene); V.part(P.inflow, 'lake');
+  P.white = dots(scene, 260, new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .5, transparent: true, opacity: .85 }));
+
+  /* the dam, with slots for the pipe and the gate cut into the front */
+  const damG = group(scene), full = y => [[FACE, -1], [1.3, -1], [downX(4.3), 4.3], [downX(4.3), y], [FACE, y]], hw = .29, wellL = -1.5, wellR = -1.3;
+  const pt = (x, o) => [x, PIPE.y(x) + o];
+  layer(full(5.2), -2.5, -.62, [cut, concrete], damG); layer(full(5.2), -D, -4.1, [cut, concrete], damG);
+  layer([[FACE, -1], [1.3, -1], [downX(-.2), -.2], pt(.75, -hw), pt(FACE, -hw)], -.62, 0, [cut, concrete], damG);
+  layer([[FACE, 5.2], [FACE, PIPE.y(FACE) + hw], pt(wellL, hw), [wellL, 5.2]], -.62, 0, [cut, concrete], damG);
+  layer([[wellR, 5.2], pt(wellR, hw), pt(.72, hw), [downX(PIPE.y(.72) + hw), PIPE.y(.72) + hw], [downX(4.3), 4.3], [downX(4.3), 5.2]], -.62, 0, [cut, concrete], damG);
+  V.part(damG, 'dam');
+  const spillG = group(scene); layer([[FACE, -1], [1.3, -1], [downX(4.3), 4.3], [-1.0, 4.8], [FACE, 4.8]], -4.1, -2.5, [cut, concrete], spillG); V.part(spillG, 'spill');
+  const rail = []; for (const [a, b] of [[-2.45, -.1]]) for (const x of [FACE + .06, downX(4.3) - .06]) { rail.push([[x, 5.4, a], [x, 5.4, b]]); for (let z = a; z <= b + .01; z += (b - a) / 6) rail.push([[x, 5.2, z], [x, 5.4, z]]); }
+  struts(rail, .014, dark, scene);
+
+  // height marks, with a pointer at today's water level
+  const RH = 4.9, ruler = words('', .8, RH, { paint: (q, w, h, k) => {
+    q.textAlign = 'left'; q.lineWidth = 5; q.font = '600 33px Lexend, sans-serif';
+    for (let m = 30; m <= 120; m += 10) { const y = h - (m * K) * k, big = m % 20 === 0; q.beginPath(); q.moveTo(0, y); q.lineTo(big ? 34 : 18, y); q.stroke(); if (big) q.fillText(m + ' m', 43, y + 2); }
+  }, color: '#2b3e52' });
+  ruler.position.set(wellR + .06 + .4, RH / 2, .006); scene.add(ruler); V.part(ruler, 'dam');
+  P.mark = mesh(slab([[0, 0], [.2, .1], [.2, -.1]], .03), matte(0x1f86d8, .5), scene, wellR + .02, 0, .03); P.mark.castShadow = false;
+
+  /* gate, its rod and the winch on top */
+  P.gate = group(scene, (wellL + wellR) / 2, 0, PIPE.z);
+  mesh(roundBox(.1, .6, .56, .025), hand, P.gate); mesh(cyl(.032, 4.7, 'y', 12), hand, P.gate, 0, 2.6); for (const y of [-.14, .14]) mesh(box(.14, .05, .5), hand, P.gate, 0, y);
+  const winch = group(scene, (wellL + wellR) / 2, 5.2, PIPE.z); mesh(roundBox(.42, .1, .6, .03), dark, winch, 0, .05); for (const z of [-.22, .22]) mesh(box(.1, .42, .07), dark, winch, 0, .3, z); mesh(roundBox(.34, .1, .56, .03), hand, winch, 0, .54);
+  V.part(P.gate, 'gate'); V.part(winch, 'gate');
+
+  /* pipe that wraps round the turbine and gets narrower, then the wide pipe out to the river. We only draw the far wall, so it looks cut open */
+  const SCROLL = 5.5, pts = [[-2.5, .95, PIPE.z], [-2, .88, PIPE.z]];
+  for (let x = FACE; x <= .5; x += .35) pts.push([x, PIPE.y(x), PIPE.z]);
+  pts.push([.9, .055, PIPE.z], [1.35, .005, PIPE.z], [1.9, 0, PIPE.z]);
+  const scrollR = f => lerp(.62, .4, f / SCROLL), first = pts.length;
+  for (let i = 0; i <= 14; i++) { const f = SCROLL * i / 14; pts.push([AX.x + Math.sin(f) * scrollR(f), 0, AX.z + Math.cos(f) * scrollR(f)]); }
+  const cv = P.cv = curve(pts); cv.arcLengthDivisions = 600; const L = P.len = cv.getLength();
+  const at = i => { const u = i / (pts.length - 1), ls = cv.getLengths(); return ls[Math.round(u * 600)] / L; };   // how far along the pipe is point i?
+  P.uIn = at(2); P.uScroll = at(first);
+  const rad = P.rad = u => u < P.uScroll ? PIPE.r : lerp(PIPE.r, .07, (u - P.uScroll) / (1 - P.uScroll));
+  const inner = (u, off, a) => { if (u < P.uIn) return false; if (u < P.uScroll) return true; const dx = AX.x - a.x, dz = AX.z - a.z; return (off.x * dx + off.z * dz) / (off.length() * Math.hypot(dx, dz)) < .25; };
+  const lining = metal(0x9fb0c0, .5, .42); lining.side = THREE.BackSide;
+  const skin = metal(0x5d6c7c, .6, .4);
+  const tube = mesh(shapedPipe(cv, rad, 260, 28, inner), lining, scene); V.part(tube, 'pipe');
+  P.wet = new THREE.MeshStandardMaterial({ color: 0x1f86d8, roughness: .2, transparent: true, opacity: .6, depthWrite: false });
+  P.water = mesh(shapedPipe(cv, u => rad(u) * .9, 260, 20, inner), P.wet, scene); P.water.castShadow = false; P.water.renderOrder = 2; V.part(P.water, 'pipe');
+  for (const x of [.98, 1.3]) mesh(new THREE.TorusGeometry(PIPE.r + .02, .025, 10, 40).rotateY(Math.PI / 2), skin, scene, x, x > 1.2 ? .01 : .04, PIPE.z);
+  // way out: straight down from the turbine, then along to the river
+  const out = P.out = curve([[AX.x, -.2, AX.z], [AX.x, -.45, AX.z], [AX.x + .22, -.68, AX.z + .02], [AX.x + .75, -.74, AX.z + .06], [4.45, -.7, AX.z + .15]]); P.outLen = out.getLength();
+  const outR = P.outR = u => lerp(.24, .25, u);
+  V.part(mesh(shapedPipe(out, outR, 70, 28), lining, scene), 'river');
+  P.waterOut = mesh(shapedPipe(out, u => outR(u) * .9, 70, 20), P.wet, scene); P.waterOut.castShadow = false; P.waterOut.renderOrder = 2;
+
+  /* turbine and shaft */
+  P.spin = group(scene, AX.x, 0, AX.z);
+  const runner = group(P.spin), blade = [], back = [];
+  for (let i = 0; i <= 10; i++) { const f = i / 10, r = lerp(.11, .36, f), a = f * f * .95; blade.push([r * Math.cos(a), r * Math.sin(a)]); back.unshift([(r + .004) * Math.cos(a + .035 / r), (r + .004) * Math.sin(a + .035 / r)]); }
+  const bladeGeo = slab([...blade, ...back], .27).rotateX(-Math.PI / 2);
+  for (let i = 0; i < 11; i++) mesh(bladeGeo, spun, runner).rotation.y = i * TAU / 11;
+  mesh(ring(.37, .3, .03), spun, runner, 0, -.145); mesh(cyl(.34, .03), spun, runner, 0, .15); mesh(new THREE.ConeGeometry(.12, .3, 24).rotateX(Math.PI), spun, runner, 0, -.05);
+  V.part(runner, 'turbine');
+  V.part(mesh(cyl(.075, 2.2, 'y', 24), spun, P.spin, 0, 1.1), 'shaft');
+  mesh(ring(.13, .075, .16), steel, scene, AX.x, .52, AX.z);
+  const stripe = mesh(box(.02, .5, .05), matte(0xffffff, .5), P.spin, 0, .82, .074); stripe.castShadow = false;
+
+  /* generator: magnets spin inside coils that stay still. The coils nearest you are left out so you can see in */
+  const rotor = group(P.spin, 0, GEN_Y); mesh(cyl(.27, .42), spun, rotor);
+  for (let i = 0; i < 4; i++) {
+    const q = group(rotor); q.rotation.y = i * TAU / 4; const n = i % 2 === 0;
+    V.part(mesh(roundBox(.44, .52, .24, .05), n ? red : pale, q, 0, 0, .39), 'magnet');
+    const l = words(n ? 'N' : 'S', .34, .4, { size: 66, color: n ? '#ffffff' : '#16283b' }); l.position.z = .512; q.add(l); V.part(l, 'magnet');
+  }
+  const stator = group(scene, AX.x, GEN_Y, AX.z);
+  for (const deg of [67.5, 112.5, 157.5, 202.5, 247.5, 292.5]) {
+    const q = group(stator); q.rotation.y = deg * TAU / 360; mesh(box(.26, .66, .16), dark, q, 0, 0, .68);
+    for (let j = 0; j < 9; j++) mesh(roundBox(.42, .058, .25, .026, 2), copper, q, 0, -.248 + j * .062, .68); V.part(q, 'coil');
+  }
+  const shell = metal(0x9aa7b4, .5, .45); shell.side = THREE.DoubleSide;
+  for (const y of [-.36, .36]) V.part(mesh(lathe([[.56, -.03], [.9, -.03], [.9, .03], [.56, .03], [.56, -.03]], 60, .85, TAU - 1.7), shell, stator, 0, y), 'gen');
+  V.part(mesh(lathe([[.86, -.36], [.9, -.36], [.9, .36], [.86, .36], [.86, -.36]], 60, 1.5, TAU - 3), shell, stator), 'gen');
+  mesh(roundBox(1.9, .09, .16, .03), dark, scene, AX.x, 2.12, AX.z); mesh(cyl(.15, .15), dark, scene, AX.x, 2.2, AX.z);
+  for (const s of [-1, 1]) mesh(box(.09, 1.3, .16), dark, scene, AX.x + s * .93, 1.5, AX.z - .02);
+
+  /* power house, front wall and half the roof cut away */
+  const B0 = 1.4, B1 = 4.35, bw = B1 - B0, bm = (B0 + B1) / 2, TOP = 2.72;
+  mesh(box(bw, 3.7, .1), wall, scene, bm, TOP - 1.85, -1.9); mesh(box(.1, 3.7, .95), wall, scene, B1 - .05, TOP - 1.85, -1.4);
+  mesh(box(.1, 2.3, .95), wall, scene, B0 + .05, TOP - 1.15, -1.4); mesh(box(.1, .7, .95), wall, scene, B0 + .05, -.65, -1.4);
+  mesh(box(bw, .1, 1.95), concrete, scene, bm, -.95, -.97); mesh(box(bw, .08, .6), concrete, scene, bm, .86, -1.6);
+  mesh(box(bw + .14, .1, 1.05), red, scene, bm, TOP + .02, -1.45);
+  for (const x of [B0 + .05, B1 - .05]) mesh(box(.1, 3.7, .1), wall, scene, x, TOP - 1.85, -.05);
+  mesh(box(bw + .04, .3, .08), red, scene, bm, TOP - .08, -.04);
+  const sign = words('POWER HOUSE', 1.9, .26, { size: 36, color: '#ffffff' }); sign.position.set(bm, TOP - .085, .004); scene.add(sign);
+
+  /* a little test circuit: the coils push electrons through a bulb and a meter */
+  mesh(roundBox(.74, 1.5, .05, .02), matte(0xf7f4ec, .8), scene, 3.88, 1.62, -.88);
+  P.loop = curve([[1.82, 1.98, -.78], [1.98, 2.06, -1.4], [2.55, 2.08, -1.75], [3.1, 2.06, -1.4], [3.28, 2.0, -.78], [3.5, 1.86, -.66], [3.72, 1.72, -.66], [4.02, 1.72, -.66], [4.17, 1.62, -.66], [4.18, 1.2, -.66], [4.06, 1.0, -.66], [3.7, .97, -.62], [3.3, 1.1, -.42], [2.95, 1.07, -.2], [2.55, 1.05, -.12], [2.12, 1.07, -.22], [1.85, 1.2, -.55], [1.79, 1.55, -.62]], .5, true); P.loopLen = P.loop.getLength();
+  V.part(mesh(pipe(P.loop, .024, 220, 10), copper, scene), 'coil');
+  const bulb = group(scene, 3.87, 1.78, -.66); mesh(cyl(.075, .15, 'y', 24), steel, bulb, 0, 0); mesh(cyl(.05, .05, 'y', 20), dark, bulb, 0, -.09);
+  P.glassy = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .1, transparent: true, opacity: .45, emissive: 0xffc928, emissiveIntensity: 0 });
+  mesh(new THREE.SphereGeometry(.185, 28, 20), P.glassy, bulb, 0, .24);
+  P.fil = glow(0x8d99a5); struts([[[-.05, .06, 0], [-.07, .24, 0]], [[-.07, .24, 0], [-.025, .29, 0]], [[-.025, .29, 0], [.025, .22, 0]], [[.025, .22, 0], [.07, .29, 0]], [[.07, .29, 0], [.05, .06, 0]]], .009, P.fil, bulb);
+  P.shine = halo(1.3); P.shine.position.set(0, .24, .05); bulb.add(P.shine); V.part(bulb, 'bulb');
+  const meter = group(scene, 3.87, 1.27, -.72); mesh(cyl(.27, .1, 'z', 48), dark, meter);
+  const dial = words('', .48, .48, { color: '#16283b', bg: '#ffffff', paint: (q, w) => { q.lineWidth = 3; for (let a = -60; a <= 60; a += 15) { const t = a * TAU / 360, c = w / 2, y = w * .68, r0 = w * .36, r1 = w * (a % 60 ? .4 : .43); q.beginPath(); q.moveTo(c + Math.sin(t) * r0, y - Math.cos(t) * r0); q.lineTo(c + Math.sin(t) * r1, y - Math.cos(t) * r1); q.stroke(); } } });
+  dial.geometry = new THREE.CircleGeometry(.235, 40); dial.position.z = .055; meter.add(dial);
+  P.needle = group(meter, 0, -.085, .066); mesh(box(.016, .19, .01), red, P.needle, 0, .095); mesh(cyl(.03, .02, 'z', 20), dark, P.needle); V.part(meter, 'meter');
+
+  /* transformer on the roof, towers, wires and the town */
+  const tx = group(scene, 3.7, TOP + .07, -1.5); mesh(roundBox(.62, .5, .46, .04), dark, tx, 0, .27); for (let i = 0; i < 6; i++) mesh(box(.04, .36, .56), steel, tx, -.24 + i * .096, .27);
+  for (const x of [-.18, 0, .18]) { mesh(cyl(.035, .26, 'y', 14), pale, tx, x, .63); for (const y of [.57, .65, .73]) mesh(cyl(.06, .025, 'y', 16), pale, tx, x, y); } V.part(tx, 'tx');
+  const zapMark = mesh(slab([[-.02, .13], [.07, .13], [.02, .02], [.08, .02], [-.05, -.15], [-.01, -.02], [-.07, -.02]], .01), matte(0xffc928, .5), tx, 0, .27, .29); zapMark.castShadow = false;
+  const tower = (x, y, z, h) => {
+    const l = [], w = .26, t = .07, c = [[-1, -1], [1, -1], [1, 1], [-1, 1]], at = (i, f) => { const q = c[i % 4], k = lerp(w, t, f); return [x + q[0] * k, y + h * f, z + q[1] * k]; };
+    for (let i = 0; i < 4; i++) { l.push([at(i, 0), at(i, 1)]); for (const [a, b] of [[0, .28], [.28, .52], [.52, .74], [.74, 1]]) l.push([at(i, a), at(i + 1, b)], [at(i + 1, a), at(i, b)]); }
+    for (const f of [.82, 1]) l.push([[x, y + h * f, z - .42], [x, y + h * f, z + .42]]);
+    const g = group(scene); struts(l, .017, dark, g); const hit = mesh(box(.6, h, .8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), g, x, y + h / 2, z); hit.castShadow = false; V.part(g, 'lines');
+  };
+  tower(5.15, .85, -3.6, 2.7); tower(6.85, 1.15, -4.15, 2.75);
+  const sag = (a, b, d) => { const m = a.map((q, i) => (q + b[i]) / 2); m[1] -= d; const p = f => a.map((q, i) => q * (1 - f) * (1 - f) + 2 * f * (1 - f) * (2 * m[i] - (q + b[i]) / 2) + b[i] * f * f); return [0, .25, .5, .75, 1].map(p); };
+  const wire = matte(0x26343f, .6); P.lines = [];
+  for (const s of [-1, 1]) {
+    const T0 = [3.7 + s * .18, TOP + .87, -1.5], T1 = [5.15, 3.55, -3.6 + s * .4], T2 = [6.85, 3.9, -4.15 + s * .4], T3 = [7.35, 2.0, -3.4];
+    const c = curve([...sag(T0, T1, .16), ...sag(T1, T2, .2).slice(1), ...sag(T2, T3, .15).slice(1)]); V.part(mesh(pipe(c, .012, 90, 6), wire, scene), 'lines'); P.lines.push({ c, len: c.getLength() });
+  }
+  const town = group(scene), wallC = [0xf2a7a0, 0xf6d98a, 0x9fd8e2, 0xbfb3ea, 0xf5b98a, 0xb7e0b4], roof = matte(0xa63a2e, .8); P.win = [];
+  const house = (x, y, z, w, h, n) => {
+    const d = .42, m = matte(wallC[P.win.length % 6], .8), g = group(town, x, y, z), win = new THREE.MeshStandardMaterial({ color: 0x33475a, roughness: .3, emissive: 0xffae00, emissiveIntensity: 0 });
+    mesh(box(w, h, d), m, g, 0, h / 2); mesh(slab([[-w / 2 - .05, 0], [w / 2 + .05, 0], [0, w * .48]], d + .08), roof, g, 0, h);
+    for (let i = 0; i < n; i++) { const q = mesh(box(.15, .17, .02), win, g, (i + .5) * w / n - w / 2, h * .52, d / 2 + .005); q.castShadow = false; }
+    const q = mesh(box(.02, .14, .14), win, g, w / 2 + .005, h * .56, 0); q.castShadow = false; win.userData.halo = halo(.75); win.userData.halo.position.set(0, h * .52, d / 2 + .06); g.add(win.userData.halo); P.win.push(win);
+  };
+  for (let i = 0; i < 6; i++) house(6.02 + i * .42 + (i > 1 ? .08 : 0), 1.15, -3.25 - (i % 2) * .42, .34, .38 + (i % 3) * .05, 1);
+  house(5.55, .25, -2.3, .52, .42, 2); house(6.22, .25, -2.25, .52, .42, 2); house(6.86, .25, -2.35, .48, .4, 2);
+  { const g = group(town, 7.62, .25, -2.3), win = new THREE.MeshStandardMaterial({ color: 0x33475a, roughness: .3, emissive: 0xffae00, emissiveIntensity: 0 });   // factory
+    mesh(box(.8, .46, .5), matte(0xdfe5ea, .8), g, 0, .23); for (let i = 0; i < 3; i++) mesh(slab([[0, 0], [.267, 0], [.267, .17]], .5), matte(0x93a1af, .8), g, -.4 + i * .267, .46); mesh(cyl(.06, .75, 'y', 20), concrete, g, .3, .6, -.32);
+    for (let i = 0; i < 3; i++) mesh(box(.15, .15, .02), win, g, -.26 + i * .26, .26, .255).castShadow = false; mesh(box(.02, .15, .22), win, g, .405, .26, 0).castShadow = false; win.userData.halo = halo(1); win.userData.halo.position.set(0, .26, .32); g.add(win.userData.halo); P.win.push(win); }
+  V.part(town, 'town');
+
+  /* river below the dam. It runs on to the sea */
+  const river = group(scene), top = (w, d, x, z) => mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), waterTop, river, x, RIVER, z);
+  top(3.7, D - 1.75, 2.85, -(D + 1.75) / 2); top(X1 - B1, 1.75, (X1 + B1) / 2, -.875);
+  const cutM = waterCut.clone(); cutM.vertexColors = false; cutM.color.set(0x1767b0); cutM.opacity = .8;
+  mesh(new THREE.PlaneGeometry(X1 - B1, .65), cutM, river, (X1 + B1) / 2, -.675, 0); mesh(new THREE.PlaneGeometry(1.75, .65).rotateY(Math.PI / 2), cutM, river, X1, -.675, -.875); V.part(river, 'river');
+
+  /* water spilling over the top */
+  const sheet = [[-1.55, 4.86], [-1.0, 4.87], [-.74, 4.5], ...[3.6, 2.4, 1.2, 0, RIVER].map(y => [downX(y) + .06, y])]; P.sheet = curve(sheet.map(q => [q[0], q[1], -3.3]));
+  { const N = 60, g = new THREE.PlaneGeometry(1.5, 1, 1, N), p = g.attributes.position; for (let i = 0; i <= N; i++) { const q = P.sheet.getPointAt(i / N); for (let j = 0; j < 2; j++) p.setXYZ(i * 2 + j, q.x, q.y, j ? -2.55 : -4.05); } g.computeVertexNormals(); const m = waterTop.clone(); m.side = THREE.DoubleSide; P.spill = mesh(g, m, scene); V.part(P.spill, 'spill'); }
+
+  /* moving water, electricity, rain and rising mist */
+  P.drops = dots(scene, 190, new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ color: 0xe6f6ff, roughness: .3, emissive: 0x6fbdf2, emissiveIntensity: .35 })); P.seed = [];
+  for (let i = 0; i < 190; i++) { const r = Math.sqrt((i * .7548776662) % 1), a = (i * .5698402909) % 1 * TAU; P.seed.push({ r: r * .74, a, exit: P.uScroll + (1 - P.uScroll) * (.12 + .86 * ((i * .3819660113) % 1)), go: (i * .6180339887) % 1, w: (i * .2360679775) % 1 }); }
+  P.zaps = dots(scene, 60, new THREE.SphereGeometry(.052, 12, 10), glow(0xffd02e));
+  P.elec = dots(scene, 80, new THREE.SphereGeometry(.035, 12, 10), glow(0xffd02e));
+  P.rain = dots(scene, 150, new THREE.CylinderGeometry(.018, .018, .26, 5), glow(0x2f7fc4, .75));
+  P.mist = dots(scene, 40, new THREE.SphereGeometry(.05, 10, 8), glow(0xffffff, .75));
+
+  /* sky */
+  P.sun = group(scene, 7.2, 6.05, -4.2); mesh(new THREE.SphereGeometry(.48, 32, 24), glow(0xffc928), P.sun).castShadow = false;
+  P.halo = mesh(new THREE.SphereGeometry(.68, 32, 24), glow(0xffe08a, .35), P.sun); P.halo.castShadow = false; V.part(P.sun, 'sun');
+  P.cloudM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xffffff, emissiveIntensity: .3 });
+  P.clouds = [[-4.9, 6.75, -1.7, 1.05], [-2.7, 6.95, -3, .9], [2.2, 6.3, -4, .7]].map(([x, y, z, s]) => {
+    const g = group(scene, x, y, z); g.userData = { x, s };
+    for (const [a, b, c, r] of [[0, 0, 0, .46], [-.5, -.1, .05, .33], [.5, -.08, 0, .36], [.18, .2, -.1, .36], [-.25, .14, .1, .33], [.85, -.18, .05, .22], [-.82, -.2, 0, .2]]) mesh(new THREE.SphereGeometry(r, 24, 16), P.cloudM, g, a, b, c).castShadow = false;
+    return V.part(g, 'clouds');
+  });
+
+  /* labels. They are buttons, so every part can also be reached from the keyboard */
+  const small = () => V.size.w < 520;              // phones: spread the labels out so they don’t cover each other
+  P.at = {
+    sun: () => small() ? v3(6.3, 6.1, -4) : P.sun.position, clouds: () => P.clouds[0].position, lake: () => v3((bankX(S.H * K) + FACE) / 2, Math.max(S.H * K * .55, .6), .02), dam: () => v3(-.45, 3.05, .02), spill: () => v3(-.85, 4.9, -3.2),
+    gate: () => v3(-1.4, .45 + S.gateY * .56, .02), pipe: () => small() ? v3(-.75, -.15, .02) : v3(.1, .12, .02), turbine: () => small() ? v3(AX.x, -.45, AX.z + .5) : v3(AX.x, -.12, AX.z + .5), gen: () => v3(AX.x, GEN_Y, AX.z + .6), tx: () => small() ? v3(3.3, 3.0, -1.2) : v3(3.7, 3.25, -1.2), lines: () => small() ? v3(5.7, 4.3, -3.6) : v3(5.15, 3.5, -3.6), town: () => v3(6.6, .95, -2), river: () => v3(6.3, -.7, .02),
+    magnet: () => v3(AX.x + .04, GEN_Y - .33, AX.z + .55), coil: () => v3(1.95, GEN_Y + .22, -.6), shaft: () => v3(AX.x, .62, AX.z + .1), bulb: () => v3(3.87, 1.86, -.55), meter: () => v3(3.87, 1.02, -.6),
+  };
+  const tint = { lake: 'water', pipe: 'water', river: 'water', spill: 'water', gate: 'green', turbine: 'orange', shaft: 'orange', magnet: 'orange', lines: 'yellow', town: 'yellow', bulb: 'yellow', meter: 'yellow', tx: 'yellow', sun: 'yellow' };
+  P.tags = {}; for (const k in P.at) { P.tags[k] = V.tag('part', PARTS[k][0], P.at[k], tint[k] && `var(--${tint[k]})`, () => tell(k)); }
+  P.pop = V.tag('pop', '', () => S.popAt ? S.popAt() : v3(0, 0, 0)); P.pop.show = false;
+  /* bigger, unseen areas so small parts are easy to tap */
+  const unseen = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
+  const hit = (name, geo, x, y, z, parent = scene) => { const m = mesh(geo, unseen, parent, x, y, z); m.receiveShadow = false; m.userData.part = name; return m; };
+  hit('gate', box(.44, .8, .1), 0, .02, .36, P.gate); hit('gate', box(.6, .8, .7), -1.4, 5.55, PIPE.z);
+  hit('pipe', box(2.7, .62, .02), -.2, PIPE.y(-.2), .012).rotation.z = -Math.atan(.32); hit('pipe', box(.9, .56, .1), 1.45, 0, .02);
+  hit('turbine', box(.95, .62, .1), AX.x, -.02, .02); hit('river', box(1.6, .55, .1), 3.4, -.72, .02);
+  hit('gen', box(bw, 1.6, .02), bm, 1.7, -1.8); hit('town', box(2.75, .5, .1), 6.95, .5, -1.95); hit('town', box(2.6, .55, .1), 7.1, 1.45, -3);
+  hit('spill', box(1.1, .5, 1.5), -1.05, 5.0, -3.3);
+  V.floor(-1.62, .14);
+  V.onTap = tell;
+}
+
+const V = Kit.stage({
+  az: .3, el: .2, shadow: 11, azLim: [-.9, 1.1], elLim: [-.02, 1.1], zoomLim: [.8, 4],
+  frame: () => S.close ? [{ x: [1.62, 4.25], y: [.8, 2.35], z: [-1.3, -.3] }] : [{ x: [X0, X1], y: [-1.6, 6], z: [-D, 0] }, { x: [-5.6, 7.5], y: [6, 7.1], z: [-4, -2] }],
+  sorry: 'This browser can’t show the 3D dam. The gate, the numbers and the explanations still work.',
+  build,
+});
+
+/* ================= DRAW ================= */
+const tmp = V.ok ? { p: v3(0, 0, 0), t: v3(0, 0, 0), m: new THREE.Matrix4(), white: new THREE.Color(0xffffff), grey: new THREE.Color(0x7d8a97), off: new THREE.Color(0x8d99a5), on: new THREE.Color(0xfff0a8) } : null;
+function drawLake() {
+  const y = S.H * K, xl = bankX(y), p = P.lakeTop.geometry.attributes.position, nx = 28, nz = 14;
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+    const x = lerp(xl, FACE, i / nx), z = -D + D * j / nz, edge = Math.min(1, (nz - j) / 3, i / 3, (nx - i) / 2);
+    p.setXYZ(j * (nx + 1) + i, x, y + edge * (.018 * Math.sin(x * 3.1 + S.t * 1.7) + .014 * Math.sin(z * 4.3 - S.t * 2.1 + x)), z);
+  }
+  p.needsUpdate = true; P.lakeTop.geometry.computeVertexNormals(); P.lakeTop.geometry.boundingSphere = null;
+  const q = P.lakeCut.geometry.attributes.position; q.setXYZ(0, xl, y, 0); q.setXYZ(1, FACE, y, 0); q.setXYZ(2, FACE, BED, 0); q.setXYZ(3, bankX(BED), BED, 0); q.needsUpdate = true; P.lakeCut.geometry.boundingSphere = null;
+  P.mark.position.y = y;
+  // the river running down the bank
+  const ax = -7.1, ay = 5.86, bx = -6.4, by = 5.14, u = v3(ax - bankX(y), ay - y, 0);
+  P.inflow.visible = !S.dry; const wide = lerp(.42, .95, S.rainMix), mx = (bx + xl) / 2, my = (by + y) / 2 + .03, len = Math.hypot(bx - xl, by - y);
+  P.inflow.position.set(mx, my, -2.4); P.inflow.rotation.z = Math.atan2(y - by, xl - bx); P.inflow.scale.set(len, 1, wide);
+  P.white.begin();
+  if (!S.dry) for (let i = 0; i < 50; i++) { const f = wrap(i / 50 + S.t * (S.rain > 0 ? .5 : .22), 1), z = -2.4 + (((i * .618) % 1) - .5) * wide * .85; P.white.add(lerp(bx, xl, f) + .02, lerp(by, y, f) + .055, z, .022 + .016 * ((i * .37) % 1)); }
+  // foam on the spillway
+  const spill = S.spillQ > 15; P.spill.visible = spill;
+  if (spill) for (let i = 0; i < 190; i++) { const f = Math.pow(wrap(i * .618 + S.t * .55, 1), 1.35), q = P.sheet.getPointAt(f); P.white.add(q.x + .03, q.y + .02, -3.3 + (((i * .7548) % 1) - .5) * 1.42 + (f > .97 ? (i % 5 - 2) * .06 : 0), .025 + .03 * f); }
+  P.white.end();
+}
+function drawWater() {
+  const go = clamp(S.Q / (Q_MAX * .12), 0, 1), flowing = S.Q > 1; P.wet.opacity = .58 * go; P.water.visible = P.waterOut.visible = go > .01;
+  P.drops.begin();
+  if (flowing) {
+    const up = v3(0, 1, 0), side = v3(0, 0, 0), sea = X1 - 4.45;
+    P.seed.forEach((d, i) => {
+      if (i / 190 > .25 + .75 * go) return;
+      const La = d.exit * P.len, Lb = .75, Lc = P.outLen, all = La + Lb + Lc + sea; let s = wrap(d.go * all + S.flow, all), k = .034;
+      if (s < La) {
+        const u = s / P.len, r = P.rad(u) * d.r * Kit.ease(.4 + u * 6); P.cv.getPointAt(u, tmp.p); P.cv.getTangentAt(u, tmp.t); side.crossVectors(tmp.t, up).normalize();
+        tmp.p.addScaledVector(side, Math.cos(d.a) * r); tmp.p.y += Math.sin(d.a) * r; if (u < P.uIn) k *= u / P.uIn;
+      } else if ((s -= La) < Lb) {               // through the blades, swirling in towards the middle and down
+        const f = s / Lb, a0 = 5.5 * (d.exit - P.uScroll) / (1 - P.uScroll), a = a0 + f * 1.5, r = lerp(.5, .14, f);
+        tmp.p.set(AX.x + Math.sin(a) * r, lerp(Math.sin(d.a) * .1, -.24, f * f), AX.z + Math.cos(a) * r); k = .028;
+      } else if ((s -= Lb) < Lc) {
+        const u = s / Lc, r = P.outR(u) * d.r; P.out.getPointAt(u, tmp.p); P.out.getTangentAt(u, tmp.t);
+        side.crossVectors(tmp.t, v3(0, 0, 1)).normalize(); tmp.p.addScaledVector(side, Math.cos(d.a) * r); tmp.p.z += Math.sin(d.a) * r;
+      } else { s -= Lc; const f = s / sea; tmp.p.set(4.45 + s, lerp(-.7 + Math.cos(d.a) * .15, RIVER + .005, Math.min(1, f * 2.2)), lerp(AX.z + .15, -.12 - d.w * 1.5, Math.min(1, f * 1.7))); k = .036 * (1 - f * .3); }
+      P.drops.add(tmp.p.x, tmp.p.y, tmp.p.z, k);
     });
   }
-  $('sunDisc').setAttribute('r', S.dry ? 32 : 22);
-  $('sunGlow').setAttribute('r', S.dry ? 70 : 44);
-
-  // spillway
-  $('spillG').setAttribute('display', spillQ > 15 ? 'inline' : 'none');
-  S.foam -= dt * 160;
-  $('spillFoam').setAttribute('stroke-dashoffset', S.foam.toFixed(1));
-
-  // water in the pipe
-  const flowing = S.Q > 1;
-  $('pipeIn').setAttribute('stroke', flowing ? '#3b82f6' : '#cbd5e1');
-  $('tailIn').setAttribute('stroke', flowing ? '#3b82f6' : '#cbd5e1');
-  const f = clamp(S.Q / (Q_MAX * 0.95), 0, 1);
-  S.flowOff += dt * (90 + 170 * Math.sqrt(S.H / H_MAX)) * (flowing ? 1 : 0);
-  drops.forEach((d, i) => {
-    if (d.on >= f) { d.c.setAttribute('display', 'none'); return; }
-    const p = flowPath.getPointAtLength((i / N_DROPS * FLOW_LEN + S.flowOff) % FLOW_LEN);
-    d.c.setAttribute('display', 'inline');
-    d.c.setAttribute('cx', p.x.toFixed(1)); d.c.setAttribute('cy', p.y.toFixed(1));
-  });
-
-  // turbine and generator turn together
-  const deg = (S.theta * 180 / Math.PI) % 360;
-  $('turbRotor').setAttribute('transform', `translate(592 632) rotate(${deg.toFixed(1)})`);
-  $('genRotor').setAttribute('transform', `translate(592 522) rotate(${deg.toFixed(1)})`);
-  $('zRotor').setAttribute('transform', `translate(1220 270) rotate(${deg.toFixed(1)})`);
-
-  // electricity along the power lines
-  const a = Math.sqrt(clamp(S.P / PMAX, 0, 1));
-  S.zap -= dt * 90 * a;
-  $('wireZap').setAttribute('opacity', clamp(a * 2, 0, 1));
-  $('wireZap').setAttribute('stroke-dashoffset', S.zap.toFixed(1));
-
-  // town lights
-  const n = litCount();
-  LIGHT_ORDER.forEach((b, i) => {
-    const on = i < n, B = BUILDINGS[b];
-    if (B.lit === on) return;
-    B.lit = on;
-    B.wins.forEach(w => w.setAttribute('fill', on ? '#fde047' : '#334155'));
-  });
-
-  // stat tiles
-  stH.textContent = `${Math.round(S.H)} m`;
-  stV.textContent = flowing ? `${fmtInt(fallKmh(S.H))} km/h` : '0 km/h';
-  stP.textContent = S.P > 0 && S.P < 10 ? `${S.P.toFixed(1)} MW` : `${fmtInt(S.P)} MW`;
-  stHomes.textContent = fmtInt(Math.round(S.P) * 1000 / HOME_KW);
-
-  // inside the generator: electrons wiggle back and forth (that's AC electricity)
-  const wig = 9 * a * Math.sin(S.theta);
-  WIRES.forEach(w => w.dots.forEach(d => {
-    const p = w.p.getPointAtLength(((d.s + wig) % w.len + w.len) % w.len);
-    d.c.setAttribute('cx', p.x.toFixed(1)); d.c.setAttribute('cy', p.y.toFixed(1));
-  }));
-  $('zNeedle').setAttribute('transform', `rotate(${(55 * a * Math.sin(S.theta)).toFixed(1)} 1460 318)`);
-  $('zGlow').setAttribute('opacity', (0.95 * a).toFixed(2));
-  $('zGlow').setAttribute('r', (24 + 40 * a).toFixed(1));
-  $('zGlass').setAttribute('fill', a > 0.05 ? '#fef9c3' : '#f8fafc');
-  $('zFil').setAttribute('stroke', a > 0.05 ? '#f59e0b' : '#64748b');
-  const zs = S.omega < 0.01 ? 'The magnet is still. No electricity. 😴'
-    : a < 0.55 ? 'The magnet turns slowly. The bulb glows a little.'
-    : 'The magnet spins fast. Lots of electricity! ⚡';
-  if ($('zStat').textContent !== zs) $('zStat').textContent = zs;
-
-  // energy journey
-  const act = [true, !S.dry, S.H > H_INTAKE, flowing, S.omega > 0.02, S.omega > 0.02, S.P > 1];
-  rows.forEach((r, i) => {
-    const on = act[i];
-    if (r.lit !== on) {
-      r.lit = on;
-      r.r.setAttribute('fill', on ? '#ccfbf1' : '#fff');
-      r.r.setAttribute('stroke', on ? '#14b8a6' : '#e2e8f0');
-      r.t.setAttribute('fill', on ? '#134e4a' : '#94a3b8');
-      r.e.setAttribute('opacity', on ? 1 : 0.4);
-    }
-  });
-  rows[1].r.setAttribute('stroke', raining ? (Math.sin(performance.now() / 120) > 0 ? '#0ea5e9' : '#14b8a6') : (rows[1].lit ? '#14b8a6' : '#e2e8f0'));
-
-  // fade the "you tapped this" outline
-  if (S.hl > 0) { S.hl -= dt; $('hl').setAttribute('opacity', clamp(S.hl, 0, 1)); }
+  P.drops.end();
+}
+function drawSky() {
+  const r = S.rainMix, k = lerp(1, .5, S.dryMix);
+  P.cloudM.color.copy(tmp.white).lerp(tmp.grey, r); P.cloudM.emissiveIntensity = .3 * (1 - r);
+  P.clouds.forEach((c, i) => { c.position.x = c.userData.x + Math.sin(S.t * .12 + i * 2) * .22; c.scale.setScalar(c.userData.s * k * (1 + r * .15)); });
+  P.sun.scale.setScalar(lerp(1, 1.4, S.dryMix)); P.halo.scale.setScalar(1 + .05 * Math.sin(S.t * 1.4));
+  P.rain.begin();
+  if (S.rain > 0) for (let i = 0; i < 150; i++) { const x = lerp(-6.3, -1.75, (i * .618) % 1), z = -4.4 + 4.2 * ((i * .7548) % 1), floor = Math.max(S.H * K, BED + (-2.9 - x) * 1.4), y = lerp(6.5, floor + .1, wrap(i * .377 + S.t * 1.5, 1)); P.rain.add(x, y, z); }
+  P.rain.end();
+  P.mist.begin();                                // the Sun lifts water from the sea end of the river
+  for (let i = 0; i < 26; i++) { const f = wrap(i / 26 + S.t * .045, 1), x = 8.12 + .12 * Math.sin(i * 2.4 + f * 5), z = -1.5 + ((i * .618) % 1) * 1.3; P.mist.add(x - f * .25, lerp(RIVER, 5.6, f), z, (.45 + .75 * f) * Math.min(1, f * 8, (1 - f) * 6)); }
+  P.mist.end();
+}
+function drawPower(dt) {
+  const a = Math.sqrt(clamp(S.P / PMAX, 0, 1)), turn = S.theta;
+  P.spin.rotation.y = turn % TAU;
+  P.gate.position.y = PIPE.y(-1.4) + S.gateY * .6;
+  P.zaps.begin();
+  if (S.P > 1) for (const l of P.lines) for (let s = wrap(S.zap, .42); s < l.len; s += .42) { l.c.getPointAt(s / l.len, tmp.p); P.zaps.add(tmp.p.x, tmp.p.y, tmp.p.z, clamp(a * 2, .3, 1)); }
+  P.zaps.end();
+  const n = litCount(); LIGHT_ORDER.forEach((b, i) => { const w = P.win[b], on = i < n ? 1 : 0; w.emissiveIntensity += (on * 1.5 - w.emissiveIntensity) * follow(dt, .12); w.userData.halo.material.opacity = w.emissiveIntensity * .42; });
+  // four magnets pass each coil every turn, so the electrons are pushed there and back twice (that's AC electricity)
+  const push = Math.sin(turn * 2), wig = .11 * a * push, L = P.loopLen, N = 58;
+  P.elec.begin(); for (let i = 0; i < N; i++) { P.loop.getPointAt(wrap(i / N + wig / L, 1), tmp.p); P.elec.add(tmp.p.x, tmp.p.y, tmp.p.z); } P.elec.end();
+  P.needle.rotation.z = -.96 * a * push;
+  P.glassy.emissiveIntensity = 1.1 * a; P.shine.visible = a > .03; P.shine.material.opacity = Math.min(1, .25 + a); P.shine.scale.setScalar(.5 + .9 * a); P.fil.color.copy(tmp.off).lerp(tmp.on, clamp(a * 3, 0, 1));
+}
+const LIGHT_ORDER = [6, 2, 8, 0, 4, 7, 9, 1, 5, 3];   // which building lights up next
+const stepEls = [...$('steps').children];
+function draw(dt) {
+  if (V.ok) {
+    drawLake(); drawWater(); drawSky(); drawPower(dt);
+    if (S.pop > 0) S.pop -= dt; P.pop.show = S.pop > 0 && !V.names;
+    for (const k in P.tags) P.tags[k].show = S.close ? !!INSIDE[k] : !INSIDE[k];
+    V.render(dt);
+  }
+  const flowing = S.Q > 1, a = Math.sqrt(clamp(S.P / PMAX, 0, 1));
+  put('stH', 'textContent', `${Math.round(S.H)} m`);
+  put('stV', 'textContent', `${flowing ? fmt(fallKmh(S.H)) : 0} km/h`);
+  put('stP', 'textContent', S.P > 0 && S.P < 10 ? `${S.P.toFixed(1)} MW` : `${fmt(S.P)} MW`);
+  put('stN', 'textContent', fmt(Math.round(S.P) * 1000 / HOME_KW));
+  put('gateTxt', 'textContent', S.gate === 0 ? 'closed' : S.gate >= .99 ? 'wide open' : `${Math.round(S.gate * 100)}% open`);
+  put('badge', 'hidden', !S.close || !V.ok);
+  put('badge', 'textContent', S.omega < .01 ? 'The magnets are still. No electricity.' : a < .55 ? 'The magnets turn slowly. The bulb glows a little.' : 'The magnets spin fast. Lots of electricity!');
+  const act = [true, !S.dry, S.H > H_INTAKE, flowing, S.omega > .02, S.omega > .02, S.P > 1];
+  stepEls.forEach((e, i) => { e.classList.toggle('on', act[i]); });
+  stepEls[1].classList.toggle('wet', S.rain > 0);
 }
 
-// =========================================================================
-// BOOT
-// =========================================================================
+/* ================= CONTROLS ================= */
+const moveSlider = slider('gate', v => setGate(v / 100));
+function setGate(g) {
+  S.gate = clamp(g, 0, 1); if (S.gate < .02) S.gate = 0;
+  moveSlider(Math.round(S.gate * 100)); $('gate').setAttribute('aria-valuetext', S.gate ? `${Math.round(S.gate * 100)}% open` : 'closed');
+}
+$('gate').addEventListener('keydown', e => {      // arrow keys move it in steps you can see
+  const d = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5 }[e.key]; if (!d) return;
+  e.preventDefault(); setGate((Math.round(S.gate * 100) + d) / 100);
+});
+function reset() {
+  Object.assign(S, { H: H_START, Q: 0, P: 0, omega: 0, rain: 0, dry: false, spillQ: 0, wasOpen: false, starved: false, allLit: false, spilling: false });
+  setGate(0);
+  say('A dam, cut open', 'This dam holds back a huge lake. Drag the <b>gate</b> open and see what the falling water does!');
+}
+$('bRain').addEventListener('click', () => { S.rain = 4.5; S.dry = false; say('Rain!', 'Rain fills the lake behind the dam. More water up high means more electricity ready to make!'); });
+$('bDry').addEventListener('click', () => { S.dry = true; S.rain = 0; say('No rain for months', 'The rivers shrink and the lake slowly gets lower…'); });
+$('bFull').addEventListener('click', () => { S.H = H_MAX; S.dry = false; setGate(1); S.wasOpen = true; say('Full power', `Full lake and the gate wide open! This dam can make about <b>${fmt(PMAX)} MW</b>, the most it can. Watch the turbine speed up.`); });
+$('bReset').addEventListener('click', reset);
+document.querySelectorAll('.tiles button').forEach(b => b.addEventListener('click', () => tell(b.dataset.part)));
+toggle('tNames', v => { V.names = v; });
+toggle('tClose', v => {
+  S.close = v; V.cam.zoom = 1; S.pop = 0; $('view').classList.toggle('close', v);
+  if (v) say('Inside the generator', 'A spinning <b>magnet</b> pushes the tiny <b>electrons</b> in the copper wire. Electrons on the move are electricity! It’s slowed down here so you can see it.');
+});
+toggle('tSlow', v => { S.slow = v; });
+
 reset();
-let last = performance.now();
-function loop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
-  last = now;
-  step(dt);
-  requestAnimationFrame(loop);
-}
-requestAnimationFrame(loop);
+Kit.loop(step, draw, () => S.slow ? .3 : 1);
 </script>
 </body>
 </html>
