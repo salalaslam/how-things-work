@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How Things Work</title>
-<meta name="description" content="Interactive animations for kids: a stick-shift gearbox, a hand riveter, how oxygen gets into a cylinder, car engines and exhaust pipes, how a microwave works, how fast the space station flies, how a dam makes electricity, how a car keeps its engine cool, and how eyes adjust to the dark.">
+<meta name="description" content="Interactive animations for kids: a stick-shift gearbox, a hand riveter, how oxygen gets into a cylinder, car engines and exhaust pipes, how a microwave works, how fast the space station flies, how a dam makes electricity, how a car keeps its engine cool, how eyes adjust to the dark, and how cybersecurity Capture the Flag contests work.">
 <style>
   :root {
     --bg: #fdf6e3; --ink: #1e293b; --muted: #475569; --card: #ffffff;
@@ -49,6 +49,7 @@
   .dam { --c: var(--dam); }
   .cooling { --c: var(--cool); }
   .eyes { --c: #6442be; }
+  .capture { --c: #2563eb; }
   .pupil { transform-origin: 75px 81px; animation: dilate 4s ease-in-out infinite alternate; }
   @keyframes dilate { to { transform: scale(2.1); } }
   .spin { transform-origin: 75px 75px; animation: spin 6s linear infinite; }
@@ -271,6 +272,22 @@
       </svg>
       <h2>Seeing in the dark</h2>
       <p>Switch off the lamp and find Teddy as your eyes adjust to the dark.</p>
+      <span class="go">Play ▶</span>
+    </a>
+    <a class="card capture" href="capture-the-flag/">
+      <svg viewBox="0 0 150 150" aria-hidden="true">
+        <path d="M62 106H88L94 127H56Z" fill="#94a3b8" stroke="#334155" stroke-width="4"/>
+        <rect x="42" y="125" width="66" height="9" rx="4" fill="#334155"/>
+        <rect x="5" y="14" width="140" height="99" rx="12" fill="#475569" stroke="#1e293b" stroke-width="4"/>
+        <rect x="13" y="22" width="124" height="77" rx="5" fill="#101b3d"/>
+        <circle cx="125" cy="106" r="3" fill="#5eead4"/>
+        <path d="M38 42H32V55L25 61L32 67V80H38M112 42H118V55L125 61L118 67V80H112" stroke="#5eead4" fill="none" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M56 84V36" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+        <path d="M59 37H78V42H99V68H80V63H59Z" fill="#facc15"/>
+        <path class="flow" d="M58 50H78V55H99" stroke="#f97316" stroke-width="5" stroke-dasharray="8 8" fill="none"/>
+      </svg>
+      <h2>Cybersecurity CTF</h2>
+      <p>Crack a code, find hidden flags and score points in a cybersecurity contest.</p>
       <span class="go">Play ▶</span>
     </a>
   </main>
