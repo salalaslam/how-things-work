@@ -36,20 +36,25 @@ const Kit = (() => {
   /* ---------- shapes ---------- */
   const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
   function roundBox(w, h, d, r = .08, s = 4) {
-    const n = 2 * s + 1, g = new THREE.BoxGeometry(w, h, d, n, n, n), p = g.attributes.position, q = g.attributes.normal;
+    const n = 2 * s + 1, g = new THREE.BoxGeometry(w, h, d, n, n, n), p = g.attributes.position, q = g.attributes.normal, uv = g.attributes.uv;
     r = Math.min(r, w / 2, h / 2, d / 2);
     const at = (v, L) => { const i = Math.round((v / L + .5) * n), c = k => r * (1 - Math.tan(Math.PI / 4 * (1 - k / s))); return i <= s ? -L / 2 + c(i) : L / 2 - c(n - i); };
     for (let i = 0; i < p.count; i++) {
       const v = [at(p.getX(i), w), at(p.getY(i), h), at(p.getZ(i), d)], c = [w, h, d].map((L, k) => clamp(v[k], -(L / 2 - r), L / 2 - r));
       const e = v.map((a, k) => a - c[k]), l = Math.hypot(...e) || 1;
-      p.setXYZ(i, ...c.map((a, k) => a + e[k] / l * r)); q.setXYZ(i, ...e.map(a => a / l));
+      const [x, y, z] = c.map((a, k) => a + e[k] / l * r);
+      // Project each face back into its original rectangle after moving the vertices to the bevel.
+      if (q.getX(i)) uv.setXY(i, .5 - q.getX(i) * z / d, .5 + y / h);
+      else if (q.getY(i)) uv.setXY(i, .5 + x / w, .5 - q.getY(i) * z / d);
+      else uv.setXY(i, .5 + q.getZ(i) * x / w, .5 + y / h);
+      p.setXYZ(i, x, y, z); q.setXYZ(i, ...e.map(a => a / l));
     }
     return g;
   }
   const axisTurn = (g, axis) => axis === 'x' ? g.rotateZ(-Math.PI / 2) : axis === 'z' ? g.rotateX(Math.PI / 2) : g;
   const cyl = (r, len, axis = 'y', seg = 40, r2 = r) => axisTurn(new THREE.CylinderGeometry(r2, r, len, seg), axis);           // r = start end, r2 = far end
   const ring = (ro, ri, len, axis = 'y', seg = 48) => {                                                                            // hollow tube with crisp, slightly bevelled edges
-    const c = Math.min(.025, (ro - ri) / 3), h = len / 2;
+    const c = Math.min(.025, (ro - ri) / 3, len / 3), h = len / 2;
     return axisTurn(lathe([[ri, -h], [ro - c, -h], [ro, -h + c], [ro, h - c], [ro - c, h], [ri, h], [ri, -h]], seg), axis);
   };
   // spin a [radius, height] outline round the y axis. from/sweep cut it open; keep profile counter-clockwise (outside going up)
@@ -60,6 +65,13 @@ const Kit = (() => {
   };
   const curve = (pts, tension = .5, closed = false) => new THREE.CatmullRomCurve3(pts.map(q => q.isVector3 ? q : new THREE.Vector3(...q)), closed, 'catmullrom', tension);
   const pipe = (c, r, seg = 80, round = 16) => new THREE.TubeGeometry(c.getPointAt ? c : curve(c), seg, r, round, false);
+  // One turn of wire around a rectangular iron core, in the xz plane.
+  function winding(x, z, corner, wire) {
+    const a = x - corner, b = z - corner;
+    const loop = curve([[-a, 0, -z], [a, 0, -z], [x, 0, -b], [x, 0, b],
+      [a, 0, z], [-a, 0, z], [-x, 0, b], [-x, 0, -b]], .18, true);
+    return new THREE.TubeGeometry(loop, 48, wire, 8, true);
+  }
   function creased(g, limit = .8) {       // smooth round faces, keep crisp edges
     g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals();
     const p = g.attributes.position, n = g.attributes.normal, map = new Map(), out = new Float32Array(n.count * 3);
@@ -78,7 +90,18 @@ const Kit = (() => {
   /* ---------- materials ---------- */
   const metal = (color, metalness = .55, roughness = .36) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
   const matte = (color, roughness = .7) => metal(color, 0, roughness);
-  const glass = (color = 0xbfd6e6, opacity = .28) => new THREE.MeshStandardMaterial({ color, metalness: .1, roughness: .1, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false });
+  function glass(color = 0xbfd6e6, opacity = .28) {
+    const m = new THREE.MeshStandardMaterial({ color, metalness: .1, roughness: .15, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false });
+    // More reflection at grazing angles, clear down the middle so you can follow the moving parts.
+    m.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        float edge = 1.0 - abs(dot(normal, normalize(vViewPosition)));
+        diffuseColor.a = min(1.0, diffuseColor.a * (0.58 + 2.1 * edge * edge));
+        #include <opaque_fragment>
+      `);
+    };
+    return m;
+  }
   const glow = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity === 1, toneMapped: false });
 
   const mesh = (geo, mat, parent, x = 0, y = 0, z = 0) => {
@@ -100,18 +123,200 @@ const Kit = (() => {
     };
   }
 
+  // Fixed copies share a single draw call. The callback places one copy in the parent's local coordinates.
+  function repeat(parent, geometry, material, count, place) {
+    const m = new THREE.InstancedMesh(geometry, material, count), o = new THREE.Object3D();
+    for (let i = 0; i < count; i++) {
+      o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1);
+      place(o, i, i * TAU / count); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
+    }
+    m.receiveShadow = true; parent.add(m); return m;
+  }
+
+  function texture(w, h, paint, repeat = [1, 1]) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    paint(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat);
+    return t;
+  }
+
+  // Engineering section lines in model units. They stay the same width on thin and thick cuts.
+  function section(color, pitch) {
+    const mat = metal(color, .22, .46);
+    mat.map = texture(64, 64, c => {
+      c.fillStyle = '#fff'; c.fillRect(0, 0, 64, 64);
+      c.strokeStyle = '#c3cbd1'; c.lineWidth = 5;
+      for (const x of [-64, 0, 64]) { c.beginPath(); c.moveTo(x - 1, 65); c.lineTo(x + 65, -1); c.stroke(); }
+    });
+    mat.map.repeat.set(1 / pitch, 1 / pitch);
+    mat.onBeforeCompile = shader => {
+      shader.vertexShader = shader.vertexShader.replace('#include <uv_vertex>', `
+        #include <uv_vertex>
+        vMapUv = (mapTransform * vec3(position.xy, 1.0)).xy;
+      `);
+    };
+    return mat;
+  }
+
+  // Soft light falloff at a point of contact. Keep the moving cast shadows separate.
+  function contact(parent, x, y, z, w, d, opacity = .35) {
+    const map = contact.map ||= texture(128, 128, c => {
+      const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+      for (const [t, a] of [[0, 1], [.28, .8], [.6, .32], [.85, .06], [1, 0]]) g.addColorStop(t, 'rgba(255,255,255,' + a + ')');
+      c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+    });
+    const m = mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map, color: 0x182b40, opacity, transparent: true, depthWrite: false, toneMapped: false }), parent, x, y, z);
+    m.receiveShadow = false; m.renderOrder = -1; m.raycast = () => {};
+    return m;
+  }
+
+  // An axial fan spins around x. Pitch decreases from the hub towards the faster moving tip.
+  function fanBlade(radius) {
+    const g = roundBox(.065, .9, .6, .031, 3), p = g.attributes.position, scale = radius / 1.1;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), t = y / .9 + .5, z = p.getZ(i) * (.48 + .62 * t), a = .8 - .46 * t;
+      p.setXYZ(i, x * Math.cos(a) + z * Math.sin(a) + .46 * z * z,
+        y + .65 - .58 * z * z, z * Math.cos(a) - x * Math.sin(a) - .21 * t * t);
+    }
+    g.computeVertexNormals();
+    return g.scale(scale, scale, scale);
+  }
+
+  // Tyre, cast rim and lug nuts, with the outside face pointing along +z.
+  function wheel(parent, radius, tyre, alloy, hub) {
+    const w = group(parent); w.scale.setScalar(radius);
+    const profile = [[.59, -.22], [.66, -.26], [.83, -.265], [.92, -.24], [.972, -.19], [.985, -.12],
+      [.985, .12], [.972, .19], [.92, .24], [.83, .265], [.66, .26], [.59, .22], [.59, -.22]];
+    mesh(lathe(profile, 64).rotateX(Math.PI / 2), tyre, w).renderOrder = 4;
+    // Offset the two tread rows by half a pitch.
+    repeat(w, box(.117, .028, .17), tyre, 80, (o, i, a) => {
+      const side = i % 2 ? 1 : -1;
+      o.position.set(-.98 * Math.sin(a), .98 * Math.cos(a), side * .095);
+      o.rotation.set(0, side * .28, a, 'ZXY');
+    }).renderOrder = 4;
+    for (const r of [.705, .86]) mesh(new THREE.TorusGeometry(r, .011, 6, 64), tyre, w, 0, 0, .265).renderOrder = 4;
+    mesh(ring(.633, .54, .45, 'z'), alloy, w);
+    mesh(ring(.65, .59, .045, 'z'), alloy, w, 0, 0, .236);
+    repeat(w, roundBox(.099, .47, .097, .025, 2), alloy, 10, (o, i) => {
+      const a = Math.floor(i / 2) * TAU / 5, s = i % 2 ? 1 : -1;
+      o.position.set(-.36 * Math.sin(a) + .072 * s * Math.cos(a), .36 * Math.cos(a) + .072 * s * Math.sin(a), .153);
+      o.rotation.set(-.13, 0, a - s * .21, 'ZXY');
+    });
+    mesh(cyl(.185, .4, 'z'), alloy, w, 0, 0, .02);
+    mesh(cyl(.088, .045, 'z'), hub, w, 0, 0, .235);
+    repeat(w, cyl(.029, .04, 'z', 6), hub, 5, (o, i, a) => o.position.set(.132 * Math.sin(a), .132 * Math.cos(a), .233));
+    return w;
+  }
+
+  // Keep names near the projected parts as the camera turns. Leave space for the
+  // other visible names, and connect a displaced label back to its part.
+  function placeTags(tags, camera, { w, h }, names) {
+    const placed = [], visible = [], row = [];
+    for (const q of tags) {
+      const show = q.show && (q.cls !== 'part' || names);
+      const p = show && q.at().clone().project(camera);
+      const fit = /^(part|place|always|tip|pill)$/.test(q.cls);
+      const hide = !show || (fit && (Math.abs(p.x) > 1.04 || Math.abs(p.y) > 1.04 || Math.abs(p.z) > 1));
+      if (q.el.hidden !== hide) q.el.hidden = hide;
+      if (hide) { if (q.line && !q.line.hidden) q.line.hidden = true; continue; }
+      visible.push({ q, fit, x: (1 + p.x) * w / 2, y: (1 - p.y) * h / 2 });
+    }
+    // Batch the size reads before writing transforms. Text and font sizes can change.
+    for (const t of visible) if (t.fit) {
+      t.a = t.q.el.offsetWidth / 2; t.b = t.q.el.offsetHeight / 2;
+      if (t.q.cls === 'pill') row.push(t);
+    }
+    // Keep the order of a row of buttons even when viewed nearly end-on.
+    if (row.length > 1) {
+      const pitch = 2 * Math.max(...row.map(t => t.a)) + 5, half = row.length * pitch / 2;
+      if (half < w / 2 && row.some((t, i) => i && t.x - row[i - 1].x < pitch)) {
+        const mid = clamp((row[0].x + row[row.length - 1].x) / 2, half, w - half);
+        row.forEach((t, i) => { t.x = mid - half + (i + .5) * pitch; });
+      }
+    }
+    for (const t of visible) {
+      const { q, a, b } = t;
+      let { x, y } = t;
+      if (t.fit) {
+        const gap = 4, left = a + gap, top = b + gap;
+        if (q.side) x += q.side * (a + Math.min(24, h * .044));
+        x = clamp(x, left, w - left); y = clamp(y, top, h - top);
+        const free = (u, v) => !placed.some(r => Math.abs(r.x - u) < a + r.a + gap && Math.abs(r.y - v) < b + r.b + gap);
+        if (!free(x, y)) {
+          // The nearest opening along either axis starts at another label's edge.
+          const cx = x, cy = y;
+          let best = Infinity;
+          const tryAt = (u, v) => {
+            const d = (u - cx) ** 2 + (v - cy) ** 2;
+            if (d < best && u >= left && u <= w - left && v >= top && v <= h - top && free(u, v)) {
+              x = u; y = v; best = d;
+            }
+          };
+          for (const r of placed) {
+            tryAt(cx, r.y - r.b - top); tryAt(cx, r.y + r.b + top);
+            tryAt(r.x - r.a - left, cy); tryAt(r.x + r.a + left, cy);
+          }
+        }
+        placed.push({ x, y, a, b });
+        if (q.cls === 'part') {
+          const dx = t.x - x, dy = t.y - y, len = Math.hypot(dx, dy);
+          const draw = Math.abs(dx) > a + 4 || Math.abs(dy) > b + 4;
+          if (draw) {
+            if (!q.line) {
+              q.line = document.createElement('span');
+              q.line.style.cssText = 'position:absolute;left:0;top:0;height:1.5px;background:#40566e;box-shadow:0 0 0 1px #fff9;transform-origin:left center;pointer-events:none';
+              q.el.parentNode.querySelector('.tag').before(q.line);
+            }
+            q.line.style.width = len.toFixed(1) + 'px';
+            q.line.style.transform = `translate(${x}px,${y}px) rotate(${Math.atan2(dy, dx)}rad)`;
+          }
+          if (q.line && q.line.hidden !== !draw) q.line.hidden = !draw;
+        }
+      }
+      q.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
+    }
+  }
+
   /* ---------- the 3D view ----------
      const V = Kit.stage({ view: 'view', az, el, azLim, elLim, zoomLim, fov, frame: () => boxes, shadow, build(V) { ... } });
      frame() returns the boxes that must stay visible, [{ x: [a, b], y: [a, b], z: [a, b] }]; return a smaller box to move in closer.
      If WebGL is missing, V.ok is false, build() is skipped and V.render() does nothing, so guard 3D-only updates with V.ok. */
-  function studio(renderer) {             // soft light boxes for shiny things to reflect
-    const s = new THREE.Scene(); s.background = new THREE.Color(0x8795a3);
-    const lamp = (c, i, w, h, x, y, z) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide }));
-      m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m);
+  function studio(renderer, scene, span, rim = true) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;  // PCF respects the light's filter radius
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    // Bright strips against a grey surround define both edges of curved metal and glass.
+    const room = new THREE.Scene(); room.background = new THREE.Color(0x555f70);
+    const lamp = (color, power, w, h, x, y, z) => {
+      const panel = mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({
+        color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide
+      }), room, x, y, z);
+      panel.lookAt(0, 0, 0);
     };
-    lamp(0xffffff, 7, 12, 5, 0, 9, 3); lamp(0xfff4e4, 3.2, 4, 9, -9, 2, 6); lamp(0xe6f2ff, 3.4, 4, 9, 9, 2, 6); lamp(0x43505e, 1, 20, 20, 0, -9, 0);
-    const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(s, .03).texture; pm.dispose(); return t;
+    lamp(0xfff6eb, 6, 13, 6, -3, 9, 3);
+    lamp(0xe2f2ff, 4, 3, 12, 9, 2, 5);
+    lamp(0xf3f9ff, 2.4, 5, 8, -9, 1, 5);
+    lamp(0xe0f1ff, 5, 14, 3, 1, 4, -9);
+    lamp(0x455465, 1, 22, 20, 0, -9, 0);
+    const pm = new THREE.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(room, .025).texture; pm.dispose();
+    for (const m of room.children) { m.geometry.dispose(); m.material.dispose(); }
+
+    const sun = new THREE.DirectionalLight(0xfff7eb, 2.15);
+    sun.position.set(-5, 10, 7).multiplyScalar(span / 8); sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 2.4;
+    sun.shadow.bias = -.00025; sun.shadow.normalBias = span * .002;
+    Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: .1, far: span * 4 });
+    scene.add(sun);
+    if (rim) {
+      const edge = new THREE.DirectionalLight(0xc2dfff, 1.05);
+      edge.position.set(5, 4, -7); scene.add(edge);
+    }
+    return sun;
   }
   function stage(o) {
     const el = $(o.view || 'view'), hint = el.querySelector('.hint'), tags = [];
@@ -153,10 +358,17 @@ const Kit = (() => {
     function look(cv) {                   // drag to turn, pinch or scroll to zoom, tap a part
       const pts = new Map(), ray = new THREE.Raycaster(); let gap = 0, travel = 0, many = false;
       const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+      const pointer = new THREE.Vector2(), targets = [], hits = [];
+      const collectPart = m => { if (m.userData.part) targets.push(m); };
       const under = e => {
-        const r = cv.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), V.camera);
-        const seen = m => { for (; m; m = m.parent) if (!m.visible) return false; return true; };
-        const h = ray.intersectObjects(V.scene.children, true).find(q => q.object.userData.part && seen(q.object)); return h && { name: h.object.userData.part, point: h.point };
+        const r = cv.getBoundingClientRect();
+        pointer.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2);
+        ray.setFromCamera(pointer, V.camera);
+        // Parts can appear or be rebuilt. Skip hidden assemblies and decorative geometry before raycasting.
+        V.scene.traverseVisible(collectPart);
+        const h = ray.intersectObjects(targets, false, hits)[0];
+        targets.length = hits.length = 0;
+        return h && { name: h.object.userData.part, point: h.point };
       };
       cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) { travel = 0; many = false; } if (pts.size === 2) { gap = spread(); many = true; } });
       cv.addEventListener('pointermove', e => {
@@ -175,23 +387,16 @@ const Kit = (() => {
     try {
       const r = V.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-      r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
-      r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1;
       el.prepend(r.domElement);
-      V.scene = new THREE.Scene(); V.scene.environment = studio(r);
+      V.scene = new THREE.Scene();
+      V.sun = studio(r, V.scene, o.shadow || 8, o.rim);
       V.camera = new THREE.PerspectiveCamera(o.fov || 26, 1, o.near || 1, o.far || 100);
-      const s = o.shadow || 8, sun = V.sun = new THREE.DirectionalLight(0xffffff, 1.9);     // shadow = half the width the sun's shadow must cover
-      sun.position.set(3, 9, 9).multiplyScalar(s / 8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
-      Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: .1, far: s * 4 }); V.scene.add(sun);
-      o.build(V); look(r.domElement); resize(); new ResizeObserver(() => { resize(); V.render(0); }).observe(el);   // a new size wipes the canvas, so repaint at once
+      o.build(V);
+      look(r.domElement); resize(); new ResizeObserver(() => { resize(); V.render(0); }).observe(el);   // a new size wipes the canvas, so repaint at once
       V.ok = true;
       V.render = dt => {
         aim(dt); r.render(V.scene, V.camera);
-        for (const q of tags) {
-          const show = q.show && (q.cls !== 'part' || V.names); q.el.hidden = !show; if (!show) continue;
-          const p = q.at().clone().project(V.camera);
-          q.el.style.transform = `translate(${((p.x + 1) / 2 * V.size.w).toFixed(1)}px, ${((1 - p.y) / 2 * V.size.h).toFixed(1)}px) translate(-50%, -50%)`;
-        }
+        placeTags(tags, V.camera, V.size, V.names);
       };
       V.sharp = k => { r.setPixelRatio(k); resize(); V.render(0); };
     } catch (err) {
@@ -216,5 +421,5 @@ const Kit = (() => {
     requestAnimationFrame(frame);
   }
 
-  return { $, clamp, lerp, ease, wrap, TAU, has3, calm, put, say, toggle, hold, slider, box, roundBox, cyl, ring, lathe, slab, curve, pipe, creased, metal, matte, glass, glow, mesh, group, dots, stage, loop };
+  return { $, clamp, lerp, ease, wrap, TAU, has3, calm, put, say, toggle, hold, slider, box, roundBox, cyl, ring, lathe, slab, curve, pipe, winding, creased, metal, matte, glass, glow, mesh, group, dots, repeat, texture, section, contact, fanBlade, wheel, studio, placeTags, stage, loop };
 })();

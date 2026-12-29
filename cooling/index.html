@@ -101,7 +101,7 @@
 <script src="../shared/kit.js"></script>
 <script>
 'use strict';
-const { $, clamp, lerp, wrap, TAU, put, say, box, roundBox, cyl, ring, lathe, slab, pipe, curve, metal, matte, glass, glow, mesh, group } = Kit;
+const { $, clamp, lerp, wrap, TAU, put, say, box, roundBox, cyl, ring, lathe, slab, pipe, curve, metal, matte, glass, glow, mesh, group, repeat } = Kit;
 const fmtInt = n => Math.round(n).toLocaleString('en-US');
 const ease = (dt, tau) => 1 - Math.exp(-dt / tau);
 
@@ -195,6 +195,7 @@ function overheat() {
 }
 
 const WHEEL_R = .95;
+const AXLES = [-1.95, 6.58];
 function step(dt) {
   physics(dt);
   // things that turn and flow (slowed down so you can see them)
@@ -293,10 +294,11 @@ const HOSE_TOP = [[-2.0, HY, 0], [-2.5, HY + .16, .2], [-3.4, 1.62, .8], [RX + .
 const HOSE_BOT = [[RX + .1, -1.64, .95], [-3.5, -1.68, .95], [-2.75, -1.62, .9], [-2.35, -1.0, .6], [-2.2, -.2, .3], [-1.75, .2, .12], [-1.35, .25, .08]];
 
 const V = Kit.stage({
-  az: .5, el: .17, azLim: [-1.3, 1.35], elLim: [-.05, 1.2], fov: 24, far: 160, shadow: 10,
+  az: .48, el: .19, azLim: [-1.3, 1.35], elLim: [-.05, 1.2], fov: 24, far: 160, shadow: 10,
   sorry: 'This browser can’t show the 3D car. The gauge, buttons and explanations still work.',
-  frame: () => S.close ? [{ x: [-5, -.3], y: [-1.75, 2.05], z: [-.7, 1] }]
-    : [{ x: [S.jam ? -7.9 : -6.3, 4.6], y: [-3.5, 2.1], z: [-1, 1.2] }, { x: [5, 7.6], y: [-2, 4.05], z: [-2, .4] }],
+  frame: () => S.close ? [{ x: [-5, -.3], y: [-1.95, 2.36], z: [-.9, 1.1] }]
+    : [{ x: [S.jam ? -7.9 : -6.3, 4.6], y: [-3.5, 2.1], z: [-1, 1.2] }, { x: [5, 8.02], y: [-2.4, 4.36], z: [-2.25, .4] },
+       { x: [5.6, 7.55], y: [-3.48 - 7 * S.tilt, -1.4], z: [-2.25, 2.34] }, { x: [.6, 1.8], y: [3.1, 4.6], z: [-2.2, -2.1] }],
   build(V) {
     const { scene } = V, W = P.world = group(scene), v3 = q => new THREE.Vector3(...q);
     V.sun.position.set(6, 12, 13);
@@ -310,6 +312,15 @@ const V = Kit.stage({
 
     /* ----- road, posts and the back of the car in front ----- */
     mesh(roundBox(19, .3, 7, .08), M.road, W, .3, -3.6);
+    M.road.map = Kit.texture(256, 256, (g, w, h) => {
+      g.fillStyle = '#c3cbd2'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 6900; i++) {
+        g.fillStyle = i % 2 ? '#a6aeb9' : '#d8dfeb';
+        g.fillRect((i * .41321 % 1) * w, (i * .61607 % 1) * h, 1.6, .85);
+      }
+    }, [5, 2]);
+    mesh(box(19, .018, .064), M.white, W, .3, -3.445, -2.7).castShadow = false;
+    Kit.contact(W, 1, -3.437, -.44, 16, 5.2, .3);
     P.dash = [0, 1, 2, 3, 4, 5, 6, 7].map(() => { const m = mesh(box(1.1, .02, .14), M.white, W, 0, -3.44, 2.95); m.castShadow = false; return m; });
     P.posts = [0, 1, 2, 3].map(() => { const g = group(W, 0, -3.45, -3.1); mesh(cyl(.06, 1.1), M.white, g, 0, .55); mesh(cyl(.065, .2), M.red, g, 0, .9); return g; });
     P.ahead = group(W, -8.6, 0, 0);
@@ -318,34 +329,93 @@ const V = Kit.stage({
     mesh(cyl(.09, .5, 'x'), M.steel, P.ahead, .95, -2.6, 1);
 
     /* ----- the car's shell. The near side is taken off ----- */
-    const roof = [[-5.2, 1.2], [-5.05, 1.85], [-4.6, 2.3], [0, 2.62], [4.9, 2.85], [6.3, 4.1], [6.8, 4.22], [8, 4.25]], arch = [];
-    for (let i = 0; i <= 14; i++) { const a = Math.PI * i / 14; arch.push([-1.95 + 1.25 * Math.cos(a), -2.35 + 1.25 * Math.sin(a)]); }
-    mesh(slab([...roof, [8, -2.3], ...arch, [-4.95, -2.3], [-5.2, -1.7]], .1, [[[5.15, 2.9], [6.4, 3.92], [7.7, 3.98], [7.7, 2.9]]]), M.wall, W, 0, 0, -2.2);
+    const roof = [[-5.2, 1.2], [-5.05, 1.85], [-4.6, 2.3], [0, 2.62], [4.9, 2.85], [6.3, 4.1], [6.8, 4.22], [8, 4.25]];
+    const arch = x => Array.from({ length: 25 }, (_, i) => {
+      const a = Math.PI * i / 24;
+      return [x + 1.19 * Math.cos(a), -2.3 + 1.13 * Math.sin(a)];
+    });
+    const rearArch = arch(AXLES[1]);
+    mesh(slab([...roof, [8, -2.3], ...rearArch, ...arch(AXLES[0]), [-4.95, -2.3], [-5.2, -1.7]], .1, [[[5.15, 2.9], [6.4, 3.92], [7.7, 3.98], [7.7, 2.9]]]), M.wall, W, 0, 0, -2.2);
+    // Both chassis rails sit below the return hose, with a crossmember under the radiator.
+    const railZ = 1.38, railY = -2.12, axleY = -3.45 + WHEEL_R;
+    repeat(W, roundBox(13, .25, .28, .06, 2), M.body, 2, (o, i) => o.position.set(1.42, railY, i ? railZ : -railZ));
+    mesh(roundBox(.38, .27, 3.3, .052, 2), M.body, W, -5.09, railY);
+    mesh(roundBox(.36, .23, 3.26, .04, 2), M.dark, W, RX, -1.935);
+    repeat(W, cyl(.048, .04, 'z', 6), M.bright, 8, (o, i) => o.position.set(-4.95 + i * 1.37, railY, railZ + .144));
+    // The rear wheel well bridges the cut edge of the cab and the far side panel.
+    mesh(slab([[5, -.89], [8, -.89], [8, -2.3], ...rearArch, [5, -2.3]], 4.28), M.body, W);
+    mesh(pipe(rearArch.map(([x, y]) => [x, y, 2.14]), .045, 36, 8), M.bright, W);
+    mesh(roundBox(3, .125, 4.48, .05, 2), M.body, W, 6.5, -.94);
+    mesh(roundBox(.14, .33, 1.2, .064, 2), M.red, W, 8, -1.4, 1.3);
+    repeat(W, cyl(.048, .024, 'z', 6), M.bright, 6, (o, i) => o.position.set(5.16 + .54 * i, -1.06, 2.146));
+    mesh(roundBox(2.96, .17, 2.32, .05, 2), M.seat, W, 6.52, -.85, -1.03);
+    mesh(roundBox(2.95, .09, .13, .04, 2), M.cut, W, 6.52, -.82, .08);
+    mesh(roundBox(.22, 5.09, 2.25, .07, 2), M.body, W, 7.9, 1.62, -1.05);
+    mesh(pipe([[4.92, 2.81, -.03], [5.63, 3.45, -.03], [6.32, 4.07, -.03]], .074, 14, 8), M.body, W);
+    mesh(roundBox(2.75, .11, .13, .04, 2), M.body, W, 6.49, 2.87, -2.1);
+    for (const x of [1.2, 4.3]) mesh(roundBox(.26, .36, .53, .045, 2), M.steel, W, x, -1.86, -1.09);
     const band = pts => [...pts, ...pts.map(q => [q[0] + (q[0] < -4.9 ? .1 : .02), q[1] - .11]).reverse()];
     mesh(slab(band(roof.slice(0, 5)), 1), M.body, W, 0, 0, -1.65); mesh(slab(band(roof.slice(5)), 2.3), M.body, W, 0, 0, -1.05);
     mesh(slab(band(roof.slice(0, 5)), 3), M.shell, W, 0, 0, .35).castShadow = false;
     mesh(slab(band(roof.slice(4, 6)), 2.2), M.shell, W, 0, 0, -1.1).castShadow = false;
     mesh(box(.1, 4.4, 2.1), M.dark, W, 5.0, .55, -1.1); mesh(box(.02, 4.4, .03), M.cut, W, 5.0, .55, -.04);
     mesh(roundBox(.42, .62, 4.2, .16), M.body, W, -5.25, -1.72);
-    for (const z of [-1.85, 1.85]) { mesh(cyl(.27, .22, 'x'), M.bright, W, -5.05, 1.2, z); mesh(new THREE.SphereGeometry(.25, 24, 16), matte(0xfff0b8, .2), W, -5.12, 1.2, z).scale.x = .4; }
-    tap('grille', g => { for (let i = 0; i < 9; i++) mesh(roundBox(.12, .055, 3.1, .025, 2), M.dark, g, -5.2, -1.1 + i * .27); for (const z of [-1.55, 1.55]) mesh(roundBox(.14, 2.34, .1, .04, 2), M.dark, g, -5.2, -.02, z); });
-
-    P.wheels = [-2.0, 2.05].map(z => {
-      const g = group(W, -1.95, -2.5, z); mesh(lathe([[.58, -.22], [.88, -.24], [.95, -.14], [.95, .14], [.88, .24], [.58, .22], [.58, -.22]]).rotateX(Math.PI / 2), M.rubber, g); mesh(ring(.6, .5, .4, 'z'), M.bright, g); mesh(cyl(.17, .4, 'z'), M.steel, g);
-      for (let i = 0; i < 5; i++) { const a = i * TAU / 5, s = mesh(box(.13, .46, .12), M.bright, g, .31 * Math.sin(a), .31 * Math.cos(a), .08); s.rotation.z = -a; }
-      return g;
+    for (const z of [-1.85, 1.85]) {
+      mesh(cyl(.27, .29, 'x', 32, .18), M.body, W, -5.045, 1.2, z);
+      mesh(ring(.284, .215, .07, 'x'), M.bright, W, -5.18, 1.2, z);
+      mesh(new THREE.SphereGeometry(.24, 24, 16), matte(0xfff0b8, .2), W, -5.18, 1.2, z).scale.x = .4;
+    }
+    tap('grille', g => {
+      repeat(g, roundBox(.12, .055, 3.1, .025, 2), M.dark, 9, (o, i) => o.position.set(-5.2, -1.1 + i * .27, 0));
+      for (const z of [-1.55, 1.55]) mesh(roundBox(.14, 2.76, .135, .04, 2), M.dark, g, -5.2, -.08, z);
+      mesh(roundBox(.14, .115, 3.74, .04, 2), M.body, g, -5.16, 1.22);
     });
-    mesh(cyl(.09, 3.8, 'z'), M.steel, W, -1.95, -2.5);
+
+    P.wheels = [];
+    for (const x of AXLES) {
+      const axle = group(W, x, axleY);
+      mesh(cyl(.09, 3.93, 'z'), M.steel, axle);
+      for (const side of [-1, 1]) {
+        const z = side * railZ, g = group(axle, 0, 0, side * 2.03);
+        mesh(cyl(.14, .55, 'z'), M.steel, axle, 0, 0, z);
+        const rise = railY - axleY, run = .53;
+        for (const d of [-1, 1]) {
+          const arm = mesh(roundBox(.145, Math.hypot(run, rise), .18, .045, 2), M.steel, axle, d * run / 2, rise / 2, z);
+          arm.rotation.z = -Math.atan2(d * run, rise);
+        }
+        const wheel = Kit.wheel(g, WHEEL_R, M.rubber, M.bright, M.dark);
+        if (side < 0) wheel.rotation.y = Math.PI;
+        Kit.contact(W, x, -3.435, g.position.z, 2.25, 1.1, .67);
+        P.wheels.push(g);
+      }
+    }
 
     /* ----- driver ----- */
     tap('driver', g => {
+      mesh(roundBox(.42, 1.23, .84, .1), M.dark, g, 7, -.23, -.61);
+      mesh(roundBox(1.5, .15, 1.18, .045), M.steel, g, 6.94, -.68, -.6);
+      mesh(roundBox(.35, .66, 1.1, .14), M.seat, g, 7.72, 2.63, -.6);
+      mesh(cyl(.065, .78, 'x'), M.steel, g, 5.67, 1.53, -.55);
+      mesh(cyl(.15, .1, 'x'), M.dark, g, 5.95, 1.55, -.55);
+      repeat(g, box(.035, .42, .06), M.dark, 3, (o, i, a) => {
+        o.position.set(5.95, 1.55 + .2 * Math.cos(a), -.55 + .2 * Math.sin(a)); o.rotation.x = a;
+      });
       mesh(roundBox(1.5, .35, 1.2, .14), M.seat, g, 6.95, .45, -.6); const back = mesh(roundBox(.35, 2.1, 1.2, .16), M.seat, g, 7.65, 1.45, -.6); back.rotation.z = -.12;
       mesh(roundBox(.75, 1.25, .9, .3), M.shirt, g, 7.05, 1.25, -.6); mesh(cyl(.13, .3), M.skin, g, 7.0, 1.95, -.6);
-      const leg = mesh(roundBox(1.35, .34, .34, .15), M.dark, g, 6.45, .78, -.35); leg.rotation.z = .05;
-      const arm = mesh(cyl(.11, 1.05, 'x'), M.shirt, g, 6.55, 1.5, -.15); arm.rotation.z = -.12; mesh(new THREE.SphereGeometry(.14, 16, 12), M.skin, g, 6.0, 1.58, -.15);
+      for (const side of [-1, 1]) {
+        const z = -.6 + side * .24, hand = -.55 + side * .4;
+        mesh(roundBox(1.35, .34, .34, .15), M.dark, g, 6.45, .78, z).rotation.z = .05;
+        mesh(roundBox(.29, 1.22, .34, .13), M.dark, g, 5.72, .27, z).rotation.z = -.25;
+        mesh(roundBox(.62, .23, .37, .105), M.rubber, g, 5.47, -.32, z);
+        mesh(pipe([[7.05, 1.64, hand], [6.53, 1.43, hand], [5.98, 1.64, hand]], .116, 14, 10), M.shirt, g);
+        mesh(new THREE.SphereGeometry(.14, 16, 12), M.skin, g, 5.98, 1.64, hand);
+      }
       const wheel = mesh(new THREE.TorusGeometry(.42, .05, 10, 36), M.rubber, g, 5.95, 1.55, -.55); wheel.rotation.set(0, Math.PI / 2, 0); wheel.rotation.x = .35; mesh(roundBox(.7, .7, 2, .15), M.dark, g, 5.4, 1.75, -1.1);
       const h = P.head = group(g, 6.98, 2.52, -.6); h.rotation.y = .38; h.scale.setScalar(1.05);
       mesh(new THREE.SphereGeometry(.46, 32, 24), M.skin, h); const hair = mesh(new THREE.SphereGeometry(.485, 32, 16, 0, TAU, 0, 1.25), M.hair, h, 0, .01, -.03); hair.rotation.x = -.35;
+      for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(.09, 16, 10), M.skin, h, s * .438, -.025, .045);
+      mesh(new THREE.SphereGeometry(.047, 12, 8), M.skin, h, 0, -.06, .455);
+      mesh(pipe([[7.34, 1.77, -.21], [7.21, 1.47, -.134], [6.78, .86, -.185]], .063, 16, 8), M.dark, g);
       P.eyes = [-.16, .16].map(x => { const e = mesh(new THREE.SphereGeometry(.052, 12, 10), M.hair, h, x, .05, .43); e.castShadow = false; return e; });
       P.brows = [-1, 1].map(s => { const b = mesh(roundBox(.16, .03, .03, .012, 2), M.hair, h, s * .17, .19, .42); b.castShadow = false; return b; });
       P.mouth = [mesh(new THREE.TorusGeometry(.14, .022, 8, 20, Math.PI).rotateZ(Math.PI), M.brown, h, 0, -.12, .42), mesh(new THREE.TorusGeometry(.12, .022, 8, 20, Math.PI), M.brown, h, 0, -.26, .4), mesh(new THREE.SphereGeometry(.1, 16, 12), M.brown, h, 0, -.19, .39)];
@@ -360,18 +430,31 @@ const V = Kit.stage({
       const tubes = Kit.dots(g, 14, box(.25, 3.0, .1), new THREE.MeshStandardMaterial({ map: P.radTex, roughness: .35 })), fins = Kit.dots(g, 60, box(.2, .012, 3.05), M.bright);
       tubes.begin(); for (const z of TUBES) tubes.add(RX, 0, z); tubes.end(); fins.begin(); for (let i = 0; i < 46; i++) fins.add(RX, -1.46 + i * 2.92 / 45, 0); fins.end();
       tubes.mesh.castShadow = true;
+      for (const y of [-1.65, 1.65]) {
+        repeat(g, cyl(.045, .04, 'x', 6), M.bright, 5, (o, i) => o.position.set(RX + .257, y, -1.42 + i * .71));
+        mesh(roundBox(.065, .055, 3.18, .02, 2), M.steel, g, RX + .235, y * .92);
+      }
       for (const y of [1.66, -1.66]) mesh(roundBox(.5, .36, 3.3, .1), M.dark, g, RX, y); for (const z of [-1.58, 1.58]) mesh(box(.3, 3.05, .06), M.dark, g, RX, 0, z);
       for (const y of [1.62, -1.64]) mesh(ring(.25, .17, .2, 'x'), M.steel, g, RX + .3, y, .95);
     });
     tap('cap', g => { mesh(cyl(.13, .12), M.steel, g, RX, 1.88, .35); mesh(cyl(.21, .11), M.brass, g, RX, 1.97, .35); mesh(roundBox(.5, .07, .13, .03, 2), M.brass, g, RX, 2.04, .35); });
 
     /* ----- fan ----- */
-    const blade = slab([[-.1, .2], [-.2, .55], [-.3, .95], [-.12, 1.09], [.2, 1.06], [.26, .8], [.14, .45], [.1, .2]], .045).rotateY(Math.PI / 2 + .6);
+    const blade = Kit.fanBlade(1.1);
     P.fanMat = M.green.clone();
     tap('fan', g => {
+      // Stand the fan off the radiator tanks so the blades turn clear of the fins.
+      for (const d of [-1, 1]) {
+        const dx = FX - (RX + .21), dy = 1.65 - 1.195;
+        const stay = mesh(roundBox(Math.hypot(dx, dy) + .08, .105, .16, .035, 2), M.dark, g, FX - dx / 2, d * (1.65 - dy / 2));
+        stay.rotation.z = -d * Math.atan2(dy, dx);
+      }
       mesh(ring(1.24, 1.17, .26, 'x'), M.dark, g, FX); for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + .78, s = mesh(box(.06, 1.2, .07), M.dark, g, FX - .16, .62 * Math.cos(a), .62 * Math.sin(a)); s.rotation.x = a; }
       mesh(cyl(.2, .3, 'x'), M.steel, g, FX - .16);
       P.fan = group(g, FX, 0, 0); mesh(cyl(.24, .16, 'x'), P.fanMat, P.fan); P.blades = [0, 1, 2, 3, 4].map(k => { const q = group(P.fan); q.rotation.x = k * TAU / 5; mesh(blade, P.fanMat, q); return q; });
+      mesh(ring(.245, .155, .036, 'x', 36), M.steel, P.fan, .081);
+      mesh(cyl(.105, .095, 'x', 6), M.bright, P.fan, .11);
+      mesh(ring(1.24, 1.204, .035, 'x', 64), M.steel, g, FX + .13);
       P.loose = mesh(blade, P.fanMat, g, FX + .32, -.45, .5); P.loose.rotation.set(2.2, .2, .35);
     });
 
@@ -386,6 +469,7 @@ const V = Kit.stage({
     tap('tank', g => {
       mesh(pipe([[RX, 1.92, .2], [-3.9, 2.05, .3], [-3.0, 1.95, .5], [-2.5, 1.4, .6], [-2.45, .92, .6]], .035, 60, 8), M.dark, g);
       mesh(roundBox(.62, .95, .55, .1), glass(0xffffff, .42), g, -2.45, .4, .6); mesh(cyl(.13, .12), M.dark, g, -2.45, .92, .6);
+      repeat(g, box(.1, .018, .02), M.dark, 4, (o, i) => o.position.set(-2.59, .224 + i * .124, .889));
       P.tank = mesh(box(.5, 1, .43), wet(.85), g, -2.45, 0, .6); for (const y of [.72, .1]) mesh(box(.4, .025, .02), M.dark, g, -2.45, y, .885);
     });
 
@@ -400,6 +484,8 @@ const V = Kit.stage({
       mesh(box(LEN, .1, .02), M.cut, g, XM, DECK + .05, .005); mesh(box(LEN, .1, .02), M.cut, g, XM, DECK + .67, .005);
       mesh(roundBox(LEN - .1, .34, 1.0, .12), M.dark, g, XM, DECK + .86, -.5); mesh(cyl(.17, .12), M.steel, g, 3.3, 2.18, -.5);
       mesh(roundBox(LEN - .5, .55, .95, .14), M.dark, g, XM, -1.9, -.5); mesh(box(LEN, .1, .98), M.block, g, XM, -1.65, -.48); mesh(box(LEN, .1, .02), M.cut, g, XM, -1.65, .015);
+      repeat(g, cyl(.047, .05, 'z', 6), M.bright, 12, (o, i) => o.position.set(-.53 + (i % 6) * 1.026, i < 6 ? 1.957 : -1.657, .036));
+      repeat(g, roundBox(.28, .055, .86, .022, 1), M.body, 4, (o, i) => o.position.set(CYLX[i], 2.126, -.49));
       P.crank = group(g, 0, CRY, 0); mesh(cyl(.13, X1 - PX + .1, 'x'), M.steel, P.crank, (X1 + PX) / 2 - .05); 
     });
     tap('jacket', g => {
@@ -413,7 +499,12 @@ const V = Kit.stage({
       P.cyl = CYLX.map((x, i) => {
         mesh(liner, linerMat, g, x, .42); for (const s of [-1, 1]) mesh(box(.07, 1.36, .02), M.cut, g, x + s * .465, .42, .01);
         const head = group(g, x, 0, 0); mesh(cyl(.41, .48), M.bright, head, 0, .04); for (const y of [.12, .2]) mesh(cyl(.418, .03), M.dark, head, 0, y); mesh(cyl(.09, .86, 'z'), M.steel, head, 0, -.04);
-        const rod = mesh(roundBox(.15, ROD + .1, .17, .05, 2), M.steel, g, x);
+        const rod = group(g, x);
+        mesh(roundBox(.17, ROD, .17, .05, 2), M.steel, rod);
+        mesh(roundBox(.075, ROD - .32, .012, .006, 1), M.dark, rod, 0, 0, .086);
+        mesh(ring(.2, .123, .17, 'x', 24), M.bright, rod, 0, -ROD / 2);
+        mesh(ring(.105, .07, .035, 'z', 20), M.dark, head, 0, -.04, .416);
+        mesh(cyl(.12, .079, 'y', 6), M.steel, g, x, DECK + .61, .03);
         const a = FIRE_OFF[i] * Math.PI / 180, th = q => [q * Math.cos(a), -q * Math.sin(a)];
         for (const s of [-.17, .17]) { const w = mesh(roundBox(.1, .95, .4, .08, 2), M.steel, P.crank, x + s, ...th(.12)); w.rotation.x = -a; } mesh(cyl(.12, .36, 'x'), M.bright, P.crank, x, ...th(ARM));
         mesh(cyl(.05, .62), M.white, g, x, DECK + .42, .03); mesh(cyl(.075, .16), M.steel, g, x, DECK + .06, .03);
@@ -428,7 +519,8 @@ const V = Kit.stage({
       mesh(cyl(.38, TX * -1 - .74, 'x'), M.cT, g, (TX - .74) / 2, HY);
       for (const x of [-.75, -2.0]) mesh(ring(.5, .36, .09, 'x'), M.steel, g, x, HY); mesh(ring(.43, .27, .09, 'x'), M.steel, g, TX - .04, HY);
       P.door = group(g, TX + .05, HY, 0); mesh(cyl(.33, .08, 'x'), M.brass, P.door); mesh(cyl(.11, .26, 'x'), M.brass, P.door, .16);
-      P.spring = [0, 1, 2, 3].map(() => mesh(new THREE.TorusGeometry(.2, .025, 8, 28).rotateY(Math.PI / 2), M.bright, g, 0, HY));
+      const turns = Array.from({ length: 81 }, (_, i) => [i / 80 * .6, .21 * Math.cos(i * TAU / 20), .21 * Math.sin(i * TAU / 20)]);
+      P.spring = mesh(pipe(turns, .028, 96, 8), M.bright, g, 0, HY);
       P.jamBar = mesh(roundBox(.16, .98, .12, .04, 2), M.red, g, TX + .02, HY, .44); P.jamBar.rotation.z = .5; P.jamBar2 = mesh(roundBox(.16, .98, .12, .04, 2), M.red, g, TX + .02, HY, .44); P.jamBar2.rotation.z = -.5;
     });
 
@@ -460,7 +552,8 @@ const V = Kit.stage({
     /* ----- labels ----- */
     const at = q => () => W.localToWorld(v3(q));
     P.names = {}; for (const k in AT) P.names[k] = V.tag('part', PARTS[k][0], at(AT[k]), { hoseTop: 'var(--hot)', hoseBot: 'var(--cold)', jacket: 'var(--hot)', radiator: 'var(--cold)', fan: 'var(--green)', pump: 'var(--green)', cyl: 'var(--yellow)', sun: 'var(--yellow)', grille: 'var(--air)' }[k], () => learn(k));
-    P.tapped = V.tag('tapped', '', () => at(AT[S.hlPart])());
+    P.tapped = V.tag('tapped', '', () => W.localToWorld(v3(AT[S.hlPart])));
+    P.tapped.show = false;
     P.flags = { leak: V.tag('flag', 'Leak', at([-4.0, -2.35, .95])), fanBroken: V.tag('flag', 'Broken', at([FX, 0, .3])), stuck: V.tag('flag', 'Stuck shut', at([TX, 2.1, 0])) };
     V.onTap = learn;
   },
@@ -505,7 +598,8 @@ function draw3d(dt) {
     tm.makeRotationX(-ang); tm.setPosition(PX, lerp(a[1], b[1], f), -lerp(a[0], b[0], f)); P.marks.addMatrix(tm);
   }
   P.marks.end();
-  P.door.position.x = TX + .05 + S.open * .3; P.spring.forEach((r, i) => { r.position.x = lerp(P.door.position.x + .08, -.82, (i + .5) / 4); }); P.jamBar.visible = P.jamBar2.visible = S.stuck;
+  P.door.position.x = TX + .05 + S.open * .3; P.spring.position.x = P.door.position.x + .045; P.spring.scale.x = (-.82 - P.spring.position.x) / .6;
+  P.jamBar.visible = P.jamBar2.visible = S.stuck;
   P.fan.rotation.x = S.fanAng; P.blades[0].visible = !S.fanBroken; P.loose.visible = S.fanBroken; P.fanMat.color.copy(S.fanBroken ? col.grey : col.green);
 
   // coolant colours

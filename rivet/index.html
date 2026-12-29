@@ -78,7 +78,7 @@
 <script src="../shared/kit.js"></script>
 <script>
 'use strict';
-const { $, clamp, lerp, ease, TAU, put, say, toggle, box, roundBox, cyl, ring, metal, matte, mesh, group } = Kit;
+const { $, clamp, lerp, ease, TAU, put, say, toggle, box, roundBox, cyl, ring, metal, matte, mesh, group, repeat, section } = Kit;
 
 /* ================= SIZES =================
    The rivet lies along x. x = 0 is the outside face of the front sheet, and the box is on the +x side.
@@ -224,17 +224,20 @@ function coil(r, wire, turns, len = 1) {                                      //
 const v3 = (x, y, z = 0) => new THREE.Vector3(x, y, z);
 const BOXR = 7.3, FLOOR = -7.5, TOP = 3.5, DEEP = -3.2;
 const V = Kit.stage({
-  az: .3, el: .2, far: 260, shadow: 17, zoomLim: [.8, 4],
+  az: -.29, el: .18, far: 260, shadow: 18, zoomLim: [.8, 4],
   frame: () => {
     const g = geom();
-    if (S.close) return [{ x: [Math.min(-1.3, g.ins - 1.3), Math.max(3.1, g.hx + .9)], y: [-2.3, 2.75], z: [-1, .4] }];
-    const wide = V.size.w / V.size.h > 1.15, tool = S.phase === 'toolOn' || S.phase === 'ready' || S.phase === 'snapped';
-    return [{ x: [tool ? -11 : wide ? -18.6 : -11.4, BOXR + .2], y: [FLOOR + (tool || wide ? 0 : 2.5), TOP + .95], z: [DEEP, .4] }];
+    if (S.close) return [{ x: [Math.min(-1.3, g.ins - 1.3), Math.max(3.1, g.hx + .9)], y: [-2.4, 2.98], z: [-1, .4] }];
+    // Track both handle ends as the tool slides. A tight box round the nose alone cuts
+    // off the stationary grip, particularly when the camera swings towards the sheets.
+    return [{ x: [g.toolX - 11.28, g.toolX - .44], y: [FLOOR, PH + .6], z: [-1.55, 1.86] },
+            { x: [0, BOXR + .2], y: [FLOOR, TOP + .35], z: [DEEP, .05] },
+            { x: [g.ins - .6, g.hx + .72], y: [-FLR, 4.32], z: [-1, .35] }];
   },
   build(V) {
     const { scene } = V;
-    const brass = metal(0xd9961a, .7, .32), brassCut = metal(0xf2ab22, .45, .42), steel = metal(0xb4bfca, .8, .3), steelDark = metal(0x76828e, .8, .36), steelCut = metal(0xaab6c2, .3, .5);
-    const red = metal(0xc22a20, .25, .42), redCut = metal(0xf0685c, .05, .6), orange = metal(0xf56a08, .35, .38), orangeCut = metal(0xffa04d, .1, .55), black = matte(0x23282e, .8);
+    const brass = metal(0xe3a12c, .72, .27), brassCut = section(0xffbc3b, .19), steel = metal(0xb4bfca, .8, .3), steelDark = metal(0x76828e, .8, .36), steelCut = section(0xc4cfdb, .17);
+    const red = metal(0xc22a20, .25, .42), redCut = section(0xf0685c, .17), orange = metal(0xf56a08, .35, .38), orangeCut = section(0xffa04d, .17), black = matte(0x23282e, .8);
     const dark = matte(0x2b3a4b, .9), darkEdge = metal(0x8492a0, .5, .5);
     const jawMat = metal(0xe06108, .45, .36); jawMat.side = THREE.DoubleSide;
 
@@ -244,6 +247,11 @@ const V = Kit.stage({
     for (const [w, h, x, y] of [[wide, .2, SHW + wide / 2, TOP - .1], [wide, .2, SHW + wide / 2, FLOOR + .1], [.2, tall, BOXR - .1, my]]) {
       mesh(box(w, h, -DEEP), dark, scene, x, y, mz); mesh(box(w, h, .03), darkEdge, scene, x, y, .005);
     }
+    const inside = metal(0x4d6176, .38, .62);
+    for (const x of [2.1, BOXR - .48]) mesh(roundBox(.135, tall - .54, .18, .065, 2), inside, scene, x, my, DEEP + .17);
+    for (const y of [TOP - .44, FLOOR + .44]) mesh(roundBox(wide - 1.88, .19, .16, .065, 2), inside, scene, SHW + wide / 2 + .52, y, DEEP + .17);
+    const fasteners = [[2.1, TOP - .44], [2.1, FLOOR + .44], [BOXR - .48, TOP - .44], [BOXR - .48, FLOOR + .44]];
+    repeat(scene, cyl(.128, .06, 'z', 6), darkEdge, 4, (o, i) => o.position.set(...fasteners[i], DEEP + .295));
     /* the two sheets, each with half of its hole showing */
     const sheet = (lo, hi, color, cut, parent, x) => {
       const s = new THREE.Shape(), g = group(parent, x); // drawn in (z, y), then given a thickness along x
@@ -254,14 +262,16 @@ const V = Kit.stage({
     };
     const blue = metal(0x2f74ee, .4, .38), green = metal(0x0f9355, .4, .4);
     for (const m of [blue, green]) m.side = THREE.DoubleSide;
-    sheet(FLOOR, TOP, blue, metal(0x78a8f7, .1, .55), scene, 0);
-    P.back = sheet(FLOOR + .22, 2.7, green, metal(0x5cc795, .1, .55), scene, SHW + G0);
+    sheet(FLOOR, TOP, blue, section(0x78a8f7, .23), scene, 0);
+    P.back = sheet(FLOOR + .22, 2.7, green, section(0x5cc795, .23), scene, SHW + G0);
 
     /* rivet, stem and ball */
     P.rivet = turned(rivetOutline(geom()), brass, brassCut, scene);
     P.stem = group(scene); const L = NECKX - .2 - STEMX;
     mesh(cyl(STEM, L - .1, 'x'), steel, P.stem, STEMX + .1 + (L - .1) / 2); mesh(cyl(STEM - .1, .1, 'x', 40, STEM), steel, P.stem, STEMX + .05);
     mesh(cyl(STEM, .2, 'x', 40, NECK), steel, P.stem, NECKX - .1);
+    // Fine ridges in the length of stem the jaws bite into.
+    repeat(P.stem, ring(STEM + .009, STEM - .014, .036, 'x', 24), steelDark, 21, (o, i) => o.position.x = STEMX + .18 + .135 * i);
     P.tip = mesh(cyl(NECK, .09, 'x', 7, .05), steelDark, P.stem, NECKX + .045);
     P.ball = group(scene); mesh(new THREE.SphereGeometry(BALL, 40, 28), steel, P.ball);
     P.neck = mesh(cyl(NECK, .36, 'x'), steelDark, P.ball, -.74); P.stub = mesh(cyl(.05, .09, 'x', 7, NECK), steelDark, P.ball, -.94);
@@ -272,8 +282,23 @@ const V = Kit.stage({
     turned(edges([[-9.15, .5], [-8.6, .5], [-8.6, BI], [-2.2, BI], [-2.2, .56], [-1.95, .56], [-1.95, 1.2], [-2.25, BO], [-8.95, BO], [-9.15, BO - .2]]), red, redCut, P.tool);
     turned(edges([[-2.8, .42], [HEAD, .42], [HEAD, .66], [-.62, .74], [-1.6, .82], [-1.6, 1.02], [-1.95, 1.02], [-1.95, .56], [-2.2, .56], [-2.2, .53], [-2.8, .53]]), steelDark, steelCut, P.tool);   // nose. Its tail props the jaws open at rest
     mesh(roundBox(1.15, 1.75, 1.3, .18), red, P.tool, PIVX, PH - .55, -.75);
+    // Collars sit on the far half of the barrel so the spring and jaw movement stay exposed.
+    for (const x of [-8.61, -2.57]) turned(edges([[x - .11, BO], [x + .11, BO], [x + .075, BO + .085], [x - .075, BO + .085]]), red, redCut, P.tool);
+    turned(edges([[-1.49, .79], [-1.31, .78], [-1.33, .87], [-1.48, .88]]), steel, steelCut, P.tool);
     const bar = (w, d, x0, y0, x1, y1, mat, parent, r) => { const m = mesh(roundBox(w, Math.hypot(x1 - x0, y1 - y0), d, r), mat, parent, (x0 + x1) / 2, (y0 + y1) / 2); m.rotation.z = Math.atan2(x0 - x1, y1 - y0); return m; };
-    bar(1.05, 1, -8.25, -1.1, -9.3, -3.75, red, P.tool, .2); bar(1.15, 1.25, -9.15, -3.35, -10.55, -7.05, black, P.tool, .4);
+    function grip(parent, x0, y0, x1, y1, accent) {
+      const g = group(parent, (x0 + x1) / 2, (y0 + y1) / 2);
+      g.rotation.z = Math.atan2(x1 - x0, y0 - y1);
+      const h = Math.hypot(x1 - x0, y1 - y0), rubber = matte(0x3c4755, .83);
+      mesh(roundBox(1.15, h, 1.25, .38), black, g);
+      mesh(roundBox(1.22, .22, 1.32, .1, 2), accent, g, 0, h / 2 - .28);
+      repeat(g, roundBox(1.2, .116, 1.29, .055, 2), rubber, 8, (o, i) => {
+        o.position.y = (i / 7 - .5) * (h - 1.3) - .08; o.rotation.z = -.115;
+      });
+      mesh(roundBox(.44, .11, .04, .02, 2), accent, g, 0, -h / 2 + .38, .62);
+    }
+    bar(1.05, 1, -8.25, -1.1, -9.3, -3.75, red, P.tool, .2);
+    grip(P.tool, -9.15, -3.35, -10.55, -7.05, red);
 
     /* everything the handles move is orange: lever, jaw case and jaws */
     P.case = group(P.tool);
@@ -287,22 +312,30 @@ const V = Kit.stage({
     P.spring = mesh(coil(.72, .09, 6), steel, P.tool, -8.6);
     P.lever = group(P.tool, PIVX, PH);
     for (const z of [-1.62, 1.62]) { mesh(roundBox(.8, 5.1, .2, .1), orange, P.lever, 0, -2.05, z); }
-    mesh(roundBox(.95, .7, 3.44, .15), orange, P.lever, 0, -4.4); mesh(roundBox(1.15, 5, 1.25, .4), black, P.lever, 0, -6.95);
+    mesh(roundBox(.95, .7, 3.44, .15), orange, P.lever, 0, -4.4); grip(P.lever, 0, -4.45, 0, -9.45, orange);
     mesh(cyl(.27, 3.6, 'z'), steelDark, P.tool, PIVX, PH); mesh(cyl(.42, .12, 'z'), steel, P.tool, PIVX, PH, 1.78);
     for (const s of [-1, 1]) mesh(cyl(.24, .72, 'z'), steelDark, P.case, PIN, 0, s * 1.45);                       // pull pins, joined to the case
     mesh(cyl(.36, .1, 'z'), steel, P.case, PIN, 0, 1.79);
+    for (const [parent, x, y, r] of [[P.tool, PIVX, PH, .42], [P.case, PIN, 0, .36]]) {
+      mesh(ring(r * .79, r * .56, .04, 'z'), steelDark, parent, x, y, 1.84);
+      mesh(cyl(r * .52, .1, 'z', 6), steel, parent, x, y, 1.87);
+      mesh(cyl(r * .24, .03, 'z', 6), dark, parent, x, y, 1.91);
+    }
     mesh(ring(1.24, .56, .5, 'x'), orange, P.case, PIN);
     P.grab = mesh(box(2.6, 7, 2.6), matte(0), P.lever, 0, -6.6); P.grab.visible = false;                          // big invisible target for fingers
 
     P.dots = Kit.dots(scene, 60, new THREE.SphereGeometry(.13, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffd02e, toneMapped: false }), { seeThrough: true });
     P.halo = Kit.dots(scene, 60, new THREE.SphereGeometry(.19, 12, 10), new THREE.MeshBasicMaterial({ color: 0x6b2500, opacity: .55, transparent: true }), { seeThrough: true }); P.halo.mesh.renderOrder = 9;
-    V.floor(FLOOR - .02);
+    V.floor(FLOOR - .02, .045);
+    Kit.contact(scene, BOXR / 2, FLOOR - .01, mz, 10.9, 6.65, .47);
+    Kit.contact(P.tool, -9.98, FLOOR - .01, 0, 4, 4.4, .32);
+    P.shadow = Kit.contact(P.tool, 0, FLOOR - .01, 0, 4.6, 4.4, .26);
 
     /* words in the picture */
     const at = (x, y, z) => () => { const g = geom(); return v3(typeof x === 'function' ? x(g) : x, typeof y === 'function' ? y(g) : y, z || .4); };
     P.tIn = V.tag('note in', 'Closed box: no hand fits in here', at((SHW + G0 + SHW + BOXR) / 2 + .05, -4.6, 0));
     P.tOut = V.tag('note out', 'Outside: your hand fits here', at(-4.3, 4, 0));
-    P.pop = V.tag('pop', '', at(g => NECKX + g.dx, 2.9)); P.pop.el.innerHTML = '<span>Snap!</span>'; P.pop.show = false;
+    P.pop = V.tag('pop', '', at(g => NECKX + g.dx, () => S.close ? 2.34 : 2.9)); P.pop.el.innerHTML = '<span>Snap!</span>'; P.pop.show = false;
     const rv = 'var(--rivet)', st = 'var(--steel)', rd = 'var(--red)', or = 'var(--orange)';
     P.names = {
       head: V.tag('part', 'Rivet head', at(g => g.ins - (S.close ? .6 : S.toolT < .9 && S.snapped ? 2.8 : 1.5), 2.35), rv),
@@ -343,6 +376,7 @@ function draw3d(dt, g) {
   P.pusher.scale.x = .75 - open * LOST;
   P.spring.scale.x = 2.7 - slide;
   P.lever.rotation.z = -Math.atan(tan);
+  P.shadow.position.x = PIVX - 9.1 * Math.sin(Math.atan(tan));
 
   // dots show the squeeze travelling: hand, lever, jaws, stem, ball
   P.dots.begin(); P.halo.begin();
@@ -356,7 +390,7 @@ function draw3d(dt, g) {
   P.pop.show = S.snapT > 0;
   if (S.snapT > 0) { const e = P.pop.el.firstChild; e.style.opacity = Math.min(1, S.snapT * 2.2); e.style.fontSize = Kit.calm.matches ? '' : (24 + 16 * (1 - Math.pow(S.snapT, 4))) + 'px'; }
   const n = P.names, bulb = g.B > .24, inPlace = S.insertT >= 1, toolSeen = S.toolT > .02 || !S.close, near = S.toolT > .98;
-  P.tIn.show = !S.close && !V.names; P.tOut.show = !S.close && !V.names;
+  P.tIn.show = P.tOut.show = !S.close && !V.names && V.size.w > 600;
   n.bulb.show = bulb; n.tail.show = !bulb; n.gap.show = g.gap > .1 && (!S.close); n.stem.show = !S.snapped && S.toolT < .3 || S.snapped && S.close === false && S.toolT > .98;
   n.stem.at = S.snapped ? () => v3(g.toolX + g.dx + 1 - S.stemExtra - 2.9, -.75, .4) : () => v3(g.ins - 2.7, .8, .4);
   n.neck.show = inPlace; put2(n.neck.el, S.snapped ? 'It broke here' : 'Neck: the weak spot');

@@ -49,6 +49,7 @@
   .key li { display: flex; align-items: center; gap: 8px; }
   .key i { width: 13px; height: 13px; border-radius: 4px; background: var(--c); }
   .hint { position: absolute; right: 16px; top: 12px; margin: 0; font-size: 14px; color: var(--muted); pointer-events: none; transition: opacity .5s; }
+  .view:has(.part:not([hidden])) .hint { opacity: 0; }
   .nogl { position: absolute; inset: 0; display: grid; place-items: center; padding: 30px; text-align: center; }
   [hidden] { display: none !important; }
 
@@ -104,6 +105,10 @@
     .hint { font-size: 13px; }
   }
   @media (max-width: 520px) { .pill { width: 34px; height: 34px; font-size: 16px; } .tools { width: 100%; } .tools button { flex: 1; padding: 0 8px; font-size: 14px; } h1 { min-width: 0; } }
+  @media (max-width: 650px) {
+    .part { font-size: 12px; padding: 2px 7px; }
+    .hint { left: 8px; top: auto; right: auto; bottom: 6px; background: #fff9; padding: 2px 6px; border-radius: 6px; }
+  }
   @media (prefers-reduced-motion: reduce) { .pedal, .bar i, .pill, .hint { transition: none; } }
 </style>
 </head>
@@ -190,6 +195,7 @@
 </aside>
 
 <script src="../shared/three.min.js"></script>
+<script src="../shared/kit.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -302,7 +308,6 @@ function step(dt) {
 /* ================= 3D ================= */
 const stage = $('view');
 let renderer, scene, camera, P = {}, mats = {}, tags = [];
-const AX = { u: 0 };
 
 function gearGeo(N, width, twistDir, bore) {
   // one closed tooth outline, swept along the shaft with a gentle twist (helical teeth)
@@ -323,68 +328,34 @@ function gearGeo(N, width, twistDir, bore) {
     pos.push(...pt(bore, A[1], x), ...pt(A[0], A[1], x, true), ...pt(B[0], aB, x, true), ...pt(bore, aB, x));
     s > 0 ? idx.push(base, base + 1, base + 2, base, base + 2, base + 3) : idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
   }
+  // The rim also has an inside wall, visible through the lightening holes in the web.
+  for (let i = 0; i < n; i++) {
+    const a = prof[i][1], b = prof[(i + 1) % n][1], k = pos.length / 3;
+    pos.push(...pt(bore, a, -hw), ...pt(bore, a, hw), ...pt(bore, b, -hw), ...pt(bore, b, hw));
+    idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
+  }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setIndex(idx); geo.computeVertexNormals();
   return geo;
 }
-function tubeGeo(ro, ri, len, seg = 48) {        // a ring lying along the shaft
-  const c = Math.min(0.025, (ro - ri) / 3), h = len / 2;
-  const g = new THREE.LatheGeometry([[ri, -h], [ro - c, -h], [ro, -h + c], [ro, h - c], [ro - c, h], [ri, h], [ri, -h]].map(q => new THREE.Vector2(q[0], q[1])), seg);
-  g.rotateZ(-Math.PI / 2);
-  const f = g.toNonIndexed(); f.computeVertexNormals();
-  return creased(f);
-}
-function creased(g) {                            // smooth round faces, keep crisp edges
-  const p = g.attributes.position, n = g.attributes.normal, map = new Map(), out = new Float32Array(n.count * 3);
-  const key = i => `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
-  for (let i = 0; i < p.count; i++) { const k = key(i); (map.get(k) || map.set(k, []).get(k)).push(i); }
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), s = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) {
-    a.fromBufferAttribute(n, i); s.set(0, 0, 0);
-    for (const j of map.get(key(i))) { b.fromBufferAttribute(n, j); if (a.dot(b) > 0.8) s.add(b); }
-    s.normalize(); out.set([s.x, s.y, s.z], i * 3);
-  }
-  g.setAttribute('normal', new THREE.BufferAttribute(out, 3));
-  return g;
-}
-const mesh = (geo, mat, parent, x = 0, y = 0, z = 0) => {
-  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m;
-};
-const cyl = (r, len, seg = 40) => new THREE.CylinderGeometry(r, r, len, seg).rotateZ(-Math.PI / 2);
-const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
-
-function studio() {                              // soft light boxes for the metal to reflect
-  const s = new THREE.Scene();
-  s.background = new THREE.Color(0x8795a3);
-  const lamp = (c, i, w, h, x, y, z) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide }));
-    m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m);
-  };
-  lamp(0xffffff, 7, 12, 5, 0, 9, 3); lamp(0xfff4e4, 3.2, 4, 9, -9, 2, 6); lamp(0xe6f2ff, 3.4, 4, 9, 9, 2, 6); lamp(0x43505e, 1, 20, 20, 0, -9, 0);
-  const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(s, 0.03).texture; pm.dispose();
-  return t;
-}
+const tubeGeo = (ro, ri, len, seg) => Kit.ring(ro, ri, len, 'x', seg);
+const cyl = (r, len, seg) => Kit.cyl(r, len, 'x', seg);
+const { box, mesh, metal, group, repeat, roundBox } = Kit;
 
 function build() {
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   stage.prepend(renderer.domElement);
-  scene = new THREE.Scene(); scene.environment = studio();
+  scene = new THREE.Scene();
+  Kit.studio(renderer, scene, 8);
   camera = new THREE.PerspectiveCamera(26, 1, 1, 100);
-  const sun = new THREE.DirectionalLight(0xffffff, 1.9);
-  sun.position.set(3, 9, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
-  Object.assign(sun.shadow.camera, { left: -8, right: 7, top: 6, bottom: -6, near: 2, far: 24 });
-  scene.add(sun);
-
-  const metal = (color, metalness = 0.55, roughness = 0.36) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
   mats = {
+    case: metal(0x73869b, .45, .52), iron: metal(0x354355, .68, .38),
     blue: metal(0x2f74ee, .4, .38), blueDark: metal(0x1d55bd, .4, .42), silver: metal(0xc5ced7, .75, .32), green: metal(0x0f9355), orange: metal(0xf56a08, .35, .38),
     brass: metal(0xe0a326, .8, .28), alu: metal(0xb9c4ce, .45, .6), steel: metal(0x7c8895, .8, .34), red: metal(0xb8392f, .05, .6),
     rubber: metal(0x23282e, 0, .82), white: metal(0xffffff, 0, .5), lining: metal(0x6b4a33, 0, .85),
-    glass: new THREE.MeshStandardMaterial({ color: 0xbfd6e6, metalness: .1, roughness: .1, transparent: true, opacity: .28, side: THREE.DoubleSide, depthWrite: false }),
+    glass: Kit.glass(),
   };
 
   /* case, cut open at the front. Cut edges are painted red, like the display engines in a museum */
@@ -401,14 +372,24 @@ function build() {
   const [so, outer] = outline(0, FRONT), inner = outline(0.13, FRONT)[1];
   const band = new THREE.Shape([...outer, ...inner.reverse()].map(q => new THREE.Vector2(q[0], q[1])));
   const box3 = new THREE.Group(); scene.add(box3);
-  mesh(extr(band, X1 - X0), mats.alu, box3, X0, 0, 0);
+  mesh(Kit.creased(extr(band, X1 - X0)), mats.case, box3, X0, 0, 0);
+  // Transverse ribs follow the casting. Leave the front clear of the moving gears.
+  const rib = new THREE.Shape([...outline(-.075, .25)[1], ...outline(.01, .25)[1].reverse()].map(q => new THREE.Vector2(...q)));
+  repeat(box3, Kit.creased(extr(rib, .09)), mats.alu, 7, (o, i) => o.position.x = (i - 3) * 1.12 - .045);
+  const screws = [];
+  for (const y of [YI + 1.485, YO - 2.085]) for (let i = -3; i <= 3; i++) screws.push([i * 1.12, y]);
+  for (const x of [-3.58, 3.58]) for (const y of [2.55, 1.87, .48, -.4, -1.81, -3.15]) screws.push([x, y]);
+  repeat(box3, Kit.cyl(.055, .035, 'z', 6), mats.silver, screws.length, (o, i) => o.position.set(...screws[i], FRONT + .025));
+  repeat(box3, Kit.cyl(.024, .01, 'z', 6), mats.iron, screws.length, (o, i) => o.position.set(...screws[i], FRONT + .044));
   for (const x of [X0 - .16, X1]) {
     mesh(extr(so, 0.16), mats.alu, box3, x, 0, 0);
     mesh(box(0.17, C + 1.55 + 2.15, 0.02), mats.red, box3, x + .08, (YI + 1.55 + YO - 2.15) / 2, FRONT + .005);
     for (const y of [YI, YO]) { mesh(tubeGeo(0.46, 0.27, 0.3), mats.steel, box3, x + .08, y); mesh(tubeGeo(0.36, 0.3, 0.33), mats.brass, box3, x + .08, y); }
   }
   for (const y of [YI + 1.55 - .065, YO - 2.15 + .065]) mesh(box(X1 - X0, 0.13, 0.02), mats.red, box3, 0, y, FRONT + .005);
-  const flo = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.ShadowMaterial({ opacity: .16 }));
+  const flo = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.ShadowMaterial({ opacity: .065 }));
+  Kit.contact(scene, 0, YO - 2.166, -.2, 11.4, 4, .42);
+  Kit.contact(scene, 4.72, YO - 2.166, 0, 2.8, 3.8, .28);
   flo.rotation.x = -Math.PI / 2; flo.position.y = YO - 2.17; flo.receiveShadow = true; scene.add(flo);
 
   const spin = (x, y, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g); return g; };
@@ -419,14 +400,22 @@ function build() {
   mesh(cyl(0.2, 0.5), mats.blueDark, P.crank, -4.55); mesh(cyl(0.2, 0.3), mats.blueDark, P.crank, -6.55);
   P.pist = [-5.05, -6.0].map((x, i) => {
     const a = i * Math.PI, arm = 0.36;
-    for (const s of [-.2, .2]) { const w = mesh(box(0.13, 0.95, 0.42), mats.blueDark, P.crank, x + s, Math.cos(a) * .12, Math.sin(a) * .12); w.rotation.x = a; }
+    for (const s of [-.2, .2]) { const w = mesh(roundBox(.13, .95, .42, .06, 2), mats.blueDark, P.crank, x + s, Math.cos(a) * .12, Math.sin(a) * .12); w.rotation.x = a; }
     mesh(cyl(0.11, 0.4), mats.steel, P.crank, x, arm * Math.cos(a), arm * Math.sin(a));
-    const rod = mesh(box(0.13, 1.2, 0.17), mats.steel, scene), head = new THREE.Group(); scene.add(head);
+    const rod = group(scene), head = group(scene);
+    mesh(roundBox(.13, 1.14, .17, .03, 2), mats.steel, rod);
+    mesh(roundBox(.08, .84, .018, .009, 2), mats.iron, rod, 0, 0, .085);
+    mesh(tubeGeo(.195, .11, .18), mats.silver, rod, 0, -.6);
+    mesh(cyl(.07, .745), mats.steel, head);
     mesh(new THREE.CylinderGeometry(.36, .36, .42, 40), mats.silver, head, 0, .06);
     for (const y of [.12, .2]) mesh(new THREE.CylinderGeometry(.367, .367, .025, 40), mats.steel, head, 0, y);
     const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, 1.42, 40, 1, true), mats.glass); sleeve.position.set(x, YI + 1.63, 0); scene.add(sleeve);
     mesh(new THREE.CylinderGeometry(.47, .47, .12, 40), mats.alu, scene, x, YI + 2.38);
-    mesh(new THREE.CylinderGeometry(.07, .07, .3, 16), mats.white, scene, x, YI + 2.56);
+    mesh(Kit.ring(.445, .405, .08), mats.steel, scene, x, YI + .93);
+    mesh(Kit.ring(.474, .405, .045), mats.blueDark, scene, x, YI + 2.32);
+    mesh(Kit.cyl(.135, .09, 'y', 6), mats.brass, scene, x, YI + 2.48);
+    mesh(Kit.cyl(.074, .16), mats.white, scene, x, YI + 2.6);
+    mesh(Kit.cyl(.048, .08), mats.iron, scene, x, YI + 2.7);
     const spark = new THREE.Mesh(new THREE.SphereGeometry(.3, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffb21e, transparent: true, depthWrite: false })); spark.position.set(x, YI + 2.18, 0); spark.scale.y = .5; scene.add(spark);
     return { x, a, arm, rod, head, spark };
   });
@@ -444,24 +433,38 @@ function build() {
   P.output = spin(0, YO);
   mesh(cyl(0.2, 8.3), mats.green, P.output, .7);
   splines(.2, 7.9, mats.green, P.output);
-  const W = new THREE.Group(); W.position.x = 4.72; P.output.add(W);
-  const tyre = new THREE.LatheGeometry([[.92, -.34], [1.3, -.4], [1.46, -.32], [1.5, -.15], [1.5, .15], [1.46, .32], [1.3, .4], [.92, .34], [.92, -.34]].map(q => new THREE.Vector2(...q)), 64).rotateZ(-Math.PI / 2);
-  mesh(tyre, mats.rubber, W);
-  for (let i = 0; i < 26; i++) for (const s of [-1, 1]) { const a = (i + (s > 0 ? .5 : 0)) * TAU / 26, t = mesh(box(.27, .07, .2), mats.rubber, W, s * .17, 1.51 * Math.cos(a), 1.51 * Math.sin(a)); t.rotation.x = a; t.rotation.order = 'XYZ'; }
-  mesh(tubeGeo(.94, .8, .62), mats.silver, W); mesh(cyl(.26, .6), mats.green, W);
-  for (let i = 0; i < 5; i++) { const a = i * TAU / 5, t = mesh(box(.16, .72, .22), mats.silver, W, .12, .5 * Math.cos(a), .5 * Math.sin(a)); t.rotation.x = a; }
+  const W = Kit.wheel(P.output, 1.52, mats.rubber, mats.silver, mats.green);
+  W.position.x = 4.72; W.rotation.y = Math.PI / 2;
 
   /* gear pairs. Gears on the wheel shaft are free until a collar grabs them */
+  // A thinner web joins the toothed rim to the boss. The real openings make it easy to
+  // see whether the gear is spinning independently of the shaft from either side.
+  function gear(parent, x, teeth, twist, bore, mat) {
+    const outer = teeth * M / 2 - .22, hub = bore + (bore === .2 ? .13 : .22);
+    if (outer <= hub + .12) return mesh(gearGeo(teeth, WIDE, twist, bore), mat, parent, x);
+    mesh(gearGeo(teeth, WIDE, twist, outer), mat, parent, x);
+    mesh(tubeGeo(hub, bore, WIDE + .025), mat, parent, x);
+    const hole = Math.min(.22, (outer - hub) * .34), radius = (outer + hub) / 2, n = teeth >= 28 ? 8 : 6;
+    const disk = new THREE.Shape();
+    disk.absarc(0, 0, outer + .006, 0, TAU);
+    const drill = (x, y, r) => { const p = new THREE.Path(); p.absarc(x, y, r, 0, TAU, true); disk.holes.push(p); };
+    drill(0, 0, hub - .01);
+    for (let i = 0; i < n; i++) drill(radius * Math.sin(i * TAU / n), radius * Math.cos(i * TAU / n), hole);
+    const web = new THREE.ExtrudeGeometry(disk, { depth: .17, bevelSize: .014, bevelThickness: .018, bevelSegments: 1, curveSegments: 10 });
+    mesh(Kit.creased(web.translate(0, 0, -.085).rotateY(Math.PI / 2)), mat, parent, x);
+  }
   P.pair = {};
   const stripe = (parent, N, x, tw) => { const r = N * M / 2, m = mesh(box(WIDE * .97, .02, .11), mats.white, parent, x, r + .085, 0); m.rotation.y = -tw * .34; m.castShadow = false; };
   for (const k in GEARS) {
     const g = GEARS[k], tw = k === 'R' ? 0 : 1;
-    mesh(gearGeo(g.a, WIDE, tw, .2), mats.blue, P.input, g.x);
+    gear(P.input, g.x, g.a, tw, .2, mats.blue);
     const free = spin(g.x, YO), mat = mats.silver.clone();
-    mesh(gearGeo(g.b, WIDE, -tw, .27), mat, free);
+    gear(free, 0, g.b, -tw, .27, mat);
     stripe(free, g.b, 0, -tw);
     mesh(tubeGeo(.5, .27, .1), mat, free, -g.dir * .25);
-    for (let i = 0; i < 24; i++) { const a = i * TAU / 24; const t = mesh(box(.17, .1, .055), mat, free, -g.dir * .3, .46 * Math.cos(a), .46 * Math.sin(a)); t.rotation.x = a; }
+    repeat(free, box(.17, .1, .055), mat, 24, (o, i, a) => {
+      o.position.set(-g.dir * .3, .46 * Math.cos(a), .46 * Math.sin(a)); o.rotation.x = a;
+    }).castShadow = true;
     mesh(tubeGeo(.45, .27, .07), mats.brass, free, -g.dir * .42);
     P.pair[k] = { free, mat, mix: 0 };
   }
@@ -479,7 +482,10 @@ function build() {
     for (const s of [-.13, .13]) for (let j = 0; j < 2; j++) { const m = mesh(box(.1, .02, .12), mats.white, ring, s, j ? -.725 : .725, 0); m.castShadow = false; }
     const f = new THREE.TorusGeometry(.75, .065, 12, 36, Math.PI).rotateZ(Math.PI).rotateY(Math.PI / 2);
     mesh(f, mats.orange, fork); const rz = [.28, 0, -.28][i];
-    mesh(box(.12, 1.02, .2), mats.orange, fork, 0, -1.24, rz * .5); mesh(box(.42, .24, .28), mats.orange, fork, 0, -1.78, rz);
+    const arm = mesh(roundBox(.14, 1.09, .21, .045, 2), mats.orange, fork, 0, -1.24, rz * .5);
+    arm.rotation.x = -Math.atan2(rz, 1.04);
+    mesh(roundBox(.42, .26, .3, .05, 2), mats.orange, fork, 0, -1.78, rz);
+    mesh(Kit.cyl(.065, .045, 'z', 6), mats.steel, fork, 0, -1.78, rz + .16);
     mesh(cyl(.065, 6.9, 16), mats.steel, scene, 0, YO - 1.78, rz);
     return { ring, fork, x };
   });
@@ -495,7 +501,7 @@ function build() {
     const t = document.createElement(click ? 'button' : 'div'); t.className = 'tag ' + cls; t.textContent = text;
     if (color) t.style.setProperty('--c', color);
     if (click) { t.addEventListener('click', click); t.setAttribute('aria-label', text === 'R' ? 'Reverse gear' : 'Gear ' + text); }
-    stage.appendChild(t); tags.push({ t, at, cls }); return t;
+    stage.appendChild(t); tags.push({ el: t, at, cls, show: true }); return t;
   };
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   for (const k in GEARS) P.pair[k].tag = tag('pill', k, () => v3(-2.9 + 1.16 * '12345R'.indexOf(k), YI + 2.0, 0), null, () => shift(k));
@@ -510,7 +516,7 @@ function build() {
 }
 
 /* ================= CAMERA ================= */
-const cam = { az: .33, el: .24, zoom: 1, close: false, now: null, moved: false };
+const cam = { az: .42, el: .235, zoom: 1, close: false, now: null, moved: false };
 const FULL = [
   { x: [-6.75, -4], y: [YI - .6, YI + 2.75], z: [-.45, .45] }, { x: [-3.7, 3.7], y: [YO - 2.2, YI + 2.3], z: [-1, .4] }, { x: [4.3, 5.1], y: [YO - 1.55, YO + 1.55], z: [-1.5, 1.5] },
 ];
@@ -591,12 +597,8 @@ function draw3d(dt) {
   P.beads.count = P.halo.count = n; P.beads.instanceMatrix.needsUpdate = P.halo.instanceMatrix.needsUpdate = true;
 
   aim(dt); renderer.render(scene, camera);
-  for (const { t, at, cls } of tags) {
-    const show = cls === 'pill' ? !cam.close : showNames;
-    t.hidden = !show; if (!show) continue;
-    const p = at().project(camera);
-    t.style.transform = `translate(${((p.x + 1) / 2 * size.w).toFixed(1)}px, ${((1 - p.y) / 2 * size.h).toFixed(1)}px) translate(-50%, -50%)`;
-  }
+  for (const q of tags) if (q.cls === 'pill') q.show = !cam.close;
+  Kit.placeTags(tags, camera, size, showNames);
 }
 
 /* ---------- 2D: the car, the stick and the words ---------- */

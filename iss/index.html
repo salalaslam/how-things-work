@@ -114,7 +114,7 @@
 <script src="../shared/kit.js"></script>
 <script>
 'use strict';
-const { $, clamp, lerp, ease, wrap, TAU, put, say, toggle, slider, box, roundBox, cyl, lathe, metal, matte, glow, mesh, group } = Kit;
+const { $, clamp, lerp, ease, wrap, TAU, put, say, toggle, slider, box, roundBox, cyl, lathe, metal, matte, glow, mesh, group, repeat } = Kit;
 const vec = (x, y, z) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180;
 const fmtInt = n => Math.round(n).toLocaleString('en-US');
 const fmtDur = s => {   // "49 sec", "2 min 37 sec", "3 hr 8 min", "10 days"
@@ -363,9 +363,9 @@ function paintMap(w, h, [lo0, la0, lo1, la1], rings, night) {
     }
     g.globalCompositeOperation = 'destination-in'; g.fill(land, 'evenodd'); return c;
   }
-  const sea = g.createLinearGradient(0, Y(90), 0, Y(-90)); [[0, '#2f6fb0'], [.3, '#1d62b4'], [.5, '#1a6cc0'], [.7, '#1a5cab'], [1, '#2a5f98']].forEach(q => sea.addColorStop(...q));
+  const sea = g.createLinearGradient(0, Y(90), 0, Y(-90)); [[0, '#264d79'], [.3, '#0b5099'], [.5, '#0966a6'], [.7, '#134e8f'], [1, '#24476f']].forEach(q => sea.addColorStop(...q));
   g.fillStyle = sea; g.fillRect(0, 0, w, h);
-  g.strokeStyle = 'rgba(110,195,226,.09)'; for (const k of [4.5, 3.4, 2.4, 1.5, .8]) { g.lineWidth = k * ky; g.stroke(land); }   // shallow water round the coasts
+  g.strokeStyle = 'rgba(66,213,222,.12)'; for (const k of [4.5, 3.4, 2.4, 1.5, .8]) { g.lineWidth = k * ky; g.stroke(land); }   // shallow water round the coasts
   g.save(); g.clip(land, 'evenodd');
   g.fillStyle = '#74a552'; g.fillRect(0, 0, w, h);
   GROUND.forEach(blob);
@@ -379,7 +379,7 @@ function paintMap(w, h, [lo0, la0, lo1, la1], rings, night) {
   // light and dark speckle, so the ground doesn't look like plastic
   const n = document.createElement('canvas'); n.width = n.height = 256;
   const nx = n.getContext('2d'), im = nx.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const v = rnd() * 255; im.data.set([v, v, v, 255], i * 4); } nx.putImageData(im, 0, 0);
-  g.globalCompositeOperation = 'soft-light'; for (const [d, a] of ky > 40 ? [[.06, .3], [.25, .4], [1.1, .35], [4, .3]] : [[.5, .45], [2.2, .5], [7, .4]]) { g.globalAlpha = a; const e = 256 * d / 4 * ky; for (let x = 0; x < w; x += e) for (let y = 0; y < h; y += e) g.drawImage(n, x, y, e, e); }
+  g.globalCompositeOperation = 'soft-light'; for (const [d, a] of ky > 40 ? [[.06, .24], [.25, .31], [1.1, .27], [4, .18]] : [[.5, .28], [2.2, .3], [7, .19]]) { g.globalAlpha = a; const e = 256 * d / 4 * ky; for (let x = 0; x < w; x += e) for (let y = 0; y < h; y += e) g.drawImage(n, x, y, e, e); }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   for (const [wd, pts] of RIVERS) line(pts, ky > 40 ? wd * .35 : wd, '#3f8fd0', .95);
   g.fillStyle = '#f4f8fb'; g.fillRect(0, Y(-62), w, h);
@@ -392,22 +392,72 @@ function paintMap(w, h, [lo0, la0, lo1, la1], rings, night) {
 /* ================= MODELS: x is forward, y is up, z is right, about one unit long ================= */
 const P = { racer: {}, trail: {} };
 function buildISS() {                         // the truss (z) is 1 long, like the real one's 109 metres
-  const g = new THREE.Group(), c = document.createElement('canvas'); c.width = 128; c.height = 32;
-  const x = c.getContext('2d'); x.fillStyle = '#c9780f'; x.fillRect(0, 0, 128, 32); x.fillStyle = '#8a4d0c'; for (let i = 0; i < 128; i += 8) x.fillRect(i, 0, 1.5, 32); x.fillRect(0, 15, 128, 2); x.fillStyle = 'rgba(255,205,110,.45)'; for (let i = 0; i < 128; i += 16) x.fillRect(i + 2, 0, 3, 32);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const gold = new THREE.MeshStandardMaterial({ map: tex, metalness: .45, roughness: .4, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .06 }), white = metal(0xe9edf2, .2, .5), grey = metal(0x9aa6b4, .6, .4), dark = metal(0x4b5868, .5, .5), radi = matte(0xffffff, .45), foil = metal(0xc9a45c, .6, .4);
-  g.userData.mats = [gold, white, grey, dark, radi, foil];
-  mesh(box(.02, .02, 1), grey, g); for (let i = 0; i <= 24; i++) mesh(box(.032, .032, .007), i % 2 ? dark : grey, g, 0, 0, -.5 + i / 24);
-  for (const s of [-1, 1]) for (const z of [.33, .465]) {
-    mesh(cyl(.014, .05, 'x', 16), grey, g, 0, 0, s * z);
-    for (const d of [-1, 1]) { mesh(box(.33, .008, .006), grey, g, d * .18, 0, s * z); for (const k of [-1, 1]) mesh(box(.31, .004, .05), gold, g, d * .195, 0, s * z + k * .029); mesh(box(.008, .01, .115), dark, g, d * .353, 0, s * z); mesh(box(.008, .01, .115), dark, g, d * .037, 0, s * z); }
+  const g = new THREE.Group();
+  const tex = Kit.texture(512, 96, (c, w, h) => {
+    c.fillStyle = '#533124'; c.fillRect(0, 0, w, h);
+    const cells = ['#c56614', '#b85a11', '#d98118', '#cf7517', '#de8c28'];
+    for (let i = 0; i < 32; i++) for (let j = 0; j < 6; j++) {
+      c.fillStyle = cells[(i * 3 + j * 2 + i * j) % cells.length];
+      c.fillRect(i * 16 + 1, j * 16 + 1, 14, 14);
+    }
+    c.fillStyle = '#f6b254'; for (let x = 0; x <= w; x += 64) c.fillRect(x - 1, 0, 2, h);
+    for (const y of [1, h / 2, h - 2]) c.fillRect(0, y - 1, w, 3);
+  });
+  const gold = new THREE.MeshStandardMaterial({ map: tex, metalness: .34, roughness: .37, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .08 });
+  const white = metal(0xeaf0f9, .21, .44), grey = metal(0x94abc4, .63, .34), dark = metal(0x364458, .5, .47);
+  const radi = matte(0xf2f7ff, .5), foil = metal(0xe1b362, .62, .3), blue = metal(0x31507a, .36, .32), window = metal(0x142e4c, .55, .16);
+  g.userData.mats = [gold, white, grey, dark, radi, foil, blue, window];
+  // Four rails and alternating diagonal braces form the main truss.
+  repeat(g, box(.004, .004, 1), grey, 4, (o, i) => o.position.set(i & 1 ? .013 : -.013, i & 2 ? .013 : -.013, 0));
+  repeat(g, box(.032, .004, .004), white, 50, (o, i) => o.position.set(0, i & 1 ? .013 : -.013, -.5 + Math.floor(i / 2) / 24));
+  repeat(g, box(.004, .004, Math.hypot(.026, 1 / 24)), grey, 96, (o, i) => {
+    const n = Math.floor(i / 4), side = i % 4, a = Math.atan(.026 * 24) * (n % 2 ? 1 : -1);
+    o.rotation.set(0, a, side * TAU / 4, 'ZXY');
+    o.position.set([0, -.013, 0, .013][side], [.013, 0, -.013, 0][side], -.5 + (n + .5) / 24);
+  });
+  const wings = [-.465, -.33, .33, .465];
+  repeat(g, cyl(.021, .068, 'x', 16), grey, 4, (o, i) => o.position.z = wings[i]);
+  repeat(g, box(.332, .008, .006), white, 8, (o, i) => o.position.set(i & 1 ? .187 : -.187, 0, wings[i >> 1]));
+  repeat(g, box(.31, .004, .05), gold, 16, (o, i) => {
+    o.position.set(i & 2 ? .195 : -.195, 0, wings[i >> 2] + (i & 1 ? .029 : -.029));
+  });
+  repeat(g, box(.008, .011, .115), dark, 16, (o, i) => o.position.set((i & 1 ? .353 : .037) * (i & 2 ? 1 : -1), 0, wings[i >> 2]));
+  repeat(g, box(.31, .0045, .002), foil, 16, (o, i) => o.position.set(i & 2 ? .195 : -.195, 0, wings[i >> 2] + (i & 1 ? .054 : -.054)));
+  for (const s of [-1, 1]) {
+    const r = group(g, -.02, -.015, s * .16); r.rotation.z = .35;
+    mesh(box(.03, .016, .11), dark, r, -.005);
+    repeat(r, box(.207, .004, .032), grey, 3, (o, i) => o.position.set(-.118, 0, (i - 1) * .036));
+    repeat(r, box(.024, .0055, .029), radi, 24, (o, i) => o.position.set(-.028 - i % 8 * .0257, 0, (Math.floor(i / 8) - 1) * .036));
+    mesh(cyl(.02, .05, 'z', 16), dark, g, 0, 0, s * .25);
+    mesh(cyl(.021, .018, 'z', 16), foil, g, 0, 0, s * .25);
+    for (const z of [.063, .205, .29]) mesh(roundBox(.041, .037, .042, .004, 1), white, g, 0, 0, s * z);
   }
-  for (const s of [-1, 1]) { const r = group(g, -.02, -.015, s * .16); r.rotation.z = .35; for (const k of [-1, 0, 1]) mesh(box(.21, .005, .029), radi, r, -.12, 0, k * .033); mesh(box(.02, .012, .1), dark, r, -.012); }
-  const can = (x, z, r, len, ax, m = white) => { mesh(cyl(r, len, ax, 28), m, g, x, -.038, z); for (const e of [-.5, .5]) mesh(cyl(r * .72, .012, ax, 24), dark, g, x + (ax === 'x' ? e * (len + .01) : 0), -.038, z + (ax === 'z' ? e * (len + .01) : 0)); };
+  // A tapered pressure shell, retaining bands and recessed docking ports on each module.
+  const can = (x, z, r, len, ax, mat = white) => {
+    const mod = group(g, x, -.038, z), h = len / 2;
+    if (ax === 'x') mod.rotation.z = -Math.PI / 2; else mod.rotation.x = Math.PI / 2;
+    mesh(lathe([[0, -h], [r * .79, -h], [r, -h + .006], [r, h - .006], [r * .79, h], [0, h]], 24), mat, mod);
+    repeat(mod, cyl(r * 1.027, .0035, 'y', 24), grey, 2, (o, i) => o.position.y = (i ? 1 : -1) * (h - .009));
+    repeat(mod, cyl(r * .66, .012, 'y', 20), dark, 2, (o, i) => o.position.y = (i ? 1 : -1) * (h + .005));
+  };
   can(-.215, 0, .024, .1, 'x'); can(-.135, 0, .017, .05, 'x', foil); can(-.06, 0, .022, .085, 'x', white); can(.015, 0, .025, .05, 'x', foil); can(.085, 0, .024, .075, 'x'); can(.16, 0, .025, .055, 'x'); can(.16, .07, .023, .07, 'z'); can(.16, -.085, .026, .1, 'z'); can(.015, .055, .02, .045, 'z');
-  mesh(box(.05, .02, .05), foil, g, .16, -.045, -.165); mesh(cyl(.016, .03, 'y', 20, .012), dark, g, .015, -.075, 0);
-  mesh(cyl(.02, .035, 'x', 20, .01), white, g, .215, -.038, 0); mesh(cyl(.016, .06, 'x', 20, .011), matte(0x6f7d63), g, -.305, -.038, 0);
-  for (const s of [-1, 1]) { mesh(box(.022, .003, .06), matte(0x31507a, .4), g, -.3, -.038, s * .045); mesh(box(.03, .003, .1), matte(0x31507a, .4), g, -.225, -.038, s * .075); }
+  mesh(box(.05, .026, .05), foil, g, .16, -.045, -.165);
+  // Cupola below the central node, a supply craft aft and a jointed service arm above the labs.
+  mesh(cyl(.016, .022, 'y', 8, .021), grey, g, .015, -.069);
+  mesh(cyl(.012, .006, 'y', 8, .014), window, g, .015, -.083);
+  mesh(cyl(.021, .014, 'x', 24), grey, g, .197, -.038);
+  mesh(cyl(.02, .035, 'x', 20, .01), white, g, .217, -.038);
+  mesh(cyl(.01, .006, 'x', 16), window, g, .235, -.038);
+  mesh(cyl(.016, .06, 'x', 20, .011), grey, g, -.305, -.038);
+  mesh(cyl(.012, .015, 'x', 16, .008), dark, g, -.34, -.038);
+  for (const z of [-1, 1]) {
+    mesh(box(.022, .003, .06), blue, g, -.3, -.038, z * .045);
+    mesh(box(.03, .003, .1), blue, g, -.225, -.038, z * .075);
+    repeat(g, box(.031, .0032, .0015), grey, 5, (o, i) => o.position.set(-.225, -.038, z * (.035 + .02 * i)));
+  }
+  const joints = [[.017, .008, .095], [.085, .056, .113], [.164, .025, .082], [.172, -.007, .082]];
+  repeat(g, new THREE.SphereGeometry(.008, 10, 8), dark, joints.length, (o, i) => o.position.set(...joints[i]));
+  for (let i = 1; i < joints.length; i++) mesh(Kit.pipe(joints.slice(i - 1, i + 1), .0048, 4, 8), white, g);
   return g;
 }
 const wheel = (r, t, parent, x, y, z, rim = 0xd5dde4) => { const w = group(parent, x, y, z); mesh(cyl(r, t, 'z', 24), matte(0x23282e), w); mesh(cyl(r * .58, t * 1.06, 'z', 20), metal(rim, .5, .4), w); return w; };
@@ -417,23 +467,35 @@ const BUILD = {
     const b = metal(0xaeb9c6, .5, .4), d = metal(0x5b6877, .5, .45);
     mesh(cyl(.055, .62, 'x', 20), b, g, -.1); mesh(cyl(.055, .3, 'x', 20, .004), b, g, .36); mesh(cyl(.05, .06, 'x', 20, .042), d, g, -.44); mesh(new THREE.SphereGeometry(.05, 18, 12).scale(2.1, .9, .85), metal(0xf0a93a, .7, .2), g, .13, .045);
     wing([[.16, .04], [-.3, .4], [-.4, .4], [-.36, .04]], .014, b, g); wing([[-.32, .04], [-.46, .2], [-.52, .2], [-.48, .04]], .012, d, g);
+    for (const s of [-1, 1]) {
+      mesh(cyl(.023, .15, 'x', 12, .015), d, g, -.345, .006, s * .042);
+      mesh(cyl(.016, .024, 'x', 12), matte(0x162034), g, -.417, .006, s * .042);
+    }
     for (const s of [-1, 1]) { const f = mesh(Kit.slab([[-.24, 0], [-.42, .2], [-.5, .2], [-.46, 0]], .012), d, g, 0, .03, s * .05); f.rotation.x = s * .25; }
   },
   plane(g) {
     const w = metal(0xffffff, .1, .35), b = metal(0x2f74ee, .3, .4), d = metal(0x9aa6b4, .5, .4);
     mesh(new THREE.CapsuleGeometry(.052, .8, 8, 24).rotateZ(Math.PI / 2), w, g); mesh(cyl(.0535, .5, 'x', 24), b, g, -.02).scale.y = .32; mesh(new THREE.SphereGeometry(.05, 16, 12), metal(0x22303e, .5, .3), g, .4, .018).scale.set(.8, .55, .75);
+    repeat(g, new THREE.SphereGeometry(.008, 8, 5), matte(0x162034), 36, (o, i) => o.position.set(-.31 + .036 * (i % 18), .011, i < 18 ? .05 : -.05));
+    for (const s of [-1, 1]) {
+      mesh(cyl(.023, .006, 'x', 16), matte(0x1f3549), g, .117, -.05, s * .17);
+      mesh(box(.082, .047, .01), b, g, -.153, 0, s * .456).rotation.x = s * .27;
+    }
     wing([[.13, .03], [-.12, .46], [-.19, .46], [-.08, .03]], .016, w, g, -.015); wing([[-.35, .02], [-.46, .17], [-.5, .17], [-.46, .02]], .012, b, g, .01);
     mesh(Kit.slab([[-.32, 0], [-.44, .19], [-.51, .19], [-.47, 0]], .014), b, g, 0, .03); for (const s of [-1, 1]) mesh(cyl(.028, .11, 'x', 20), d, g, .06, -.05, s * .17);
   },
   train(g) {
     const w = metal(0xf2f7fa, .2, .35), c = metal(0x13b3bd, .3, .4), k = metal(0x22303e, .4, .3);
     for (const x of [-.3, .02]) { mesh(roundBox(.31, .14, .15, .04), w, g, x, .1); mesh(box(.26, .035, .154), k, g, x, .12); mesh(box(.31, .022, .156), c, g, x, .068); }
+    repeat(g, box(.01, .036, .156), w, 12, (o, i) => o.position.set(-.419 + (i % 6) * .049 + (i > 5 ? .32 : 0), .12, 0));
     const n = mesh(new THREE.SphereGeometry(1, 28, 18).scale(.3, .075, .075), w, g, .18, .1); n.scale.y = .95; mesh(new THREE.SphereGeometry(1, 20, 12).scale(.09, .03, .05), k, g, .32, .135); mesh(box(.98, .02, .11), metal(0x6b7886, .5, .5), g, -.02, .015);
   },
   car(g) {
     const r = metal(0xe33d30, .25, .35), k = metal(0x9fc7de, .3, .2);
     mesh(roundBox(.92, .17, .4, .06), r, g, 0, .19); mesh(roundBox(.48, .17, .34, .07), k, g, -.05, .33); mesh(roundBox(.4, .04, .32, .02), r, g, -.05, .41);
     for (const s of [-1, 1]) { mesh(box(.02, .05, .08), metal(0xffe9a0, 0, .3), g, .46, .2, s * .13); mesh(box(.02, .05, .08), metal(0x8f1d16, 0, .4), g, -.46, .2, s * .13); }
+    repeat(g, box(.029, .16, .348), r, 3, (o, i) => o.position.set(-.25 + i * .2, .323, 0));
+    mesh(roundBox(.035, .047, .23, .014, 2), matte(0x263348), g, .459, .153);
     g.userData.wheels = [[.28, .18], [.28, -.18], [-.28, .18], [-.28, -.18]].map(q => wheel(.1, .08, g, q[0], .1, q[1]));
   },
   cheetah(g) {
@@ -441,7 +503,10 @@ const BUILD = {
     mesh(new THREE.CapsuleGeometry(.085, .42, 8, 18).rotateZ(Math.PI / 2 + .06), f, g, -.02, .36); mesh(new THREE.CapsuleGeometry(.045, .12, 6, 12).rotateZ(-.8), f, g, .29, .45); mesh(new THREE.SphereGeometry(.075, 18, 14), f, g, .38, .53); mesh(new THREE.SphereGeometry(.042, 14, 10), cr, g, .44, .51); mesh(new THREE.SphereGeometry(.016, 8, 8), s, g, .48, .52);
     for (const z of [-1, 1]) { mesh(new THREE.SphereGeometry(.026, 10, 8), s, g, .35, .6, z * .045); mesh(new THREE.SphereGeometry(.012, 8, 8), s, g, .435, .55, z * .035); }
     mesh(Kit.pipe([[-.28, .38, 0], [-.42, .46, 0], [-.52, .42, 0], [-.6, .52, 0]], .022, 24, 8), f, g); mesh(new THREE.SphereGeometry(.03, 10, 8), s, g, -.6, .52);
-    for (let i = 0; i < 34; i++) { const a = -1.9 + (i % 6) * .76, x = -.25 + (Math.floor(i / 6) + (i % 2) * .5) * .088; mesh(new THREE.SphereGeometry(.0165, 6, 6), s, g, x, .36 + Math.cos(a) * .084 + (x + .02) * .06, Math.sin(a) * .084); }
+    repeat(g, new THREE.SphereGeometry(.0165, 6, 6), s, 34, (o, i) => {
+      const a = -1.9 + (i % 6) * .76, x = -.25 + (Math.floor(i / 6) + (i % 2) * .5) * .088;
+      o.position.set(x, .36 + Math.cos(a) * .084 + (x + .02) * .06, Math.sin(a) * .084);
+    });
     g.userData.legs = [[.19, .06], [.19, -.06], [-.22, .06], [-.22, -.06]].map(([x, z], i) => { const l = group(g, x, .32, z); mesh(new THREE.CapsuleGeometry(.03, .22, 6, 10), f, l, 0, -.15); mesh(new THREE.SphereGeometry(.034, 10, 8), cr, l, .015, -.28); l.userData.ph = [0, .5, Math.PI, Math.PI + .5][i]; return l; });
   },
   bike(g) {
@@ -465,27 +530,71 @@ const mx = new THREE.Matrix4();
 function pose(g, pos, fwd, size) { const up = pos.clone().normalize(), right = fwd.clone().cross(up).normalize(); g.quaternion.setFromRotationMatrix(mx.makeBasis(fwd.clone().normalize(), up, right)); g.position.copy(pos); g.scale.setScalar(size); }
 
 /* ================= THE 3D SCENE ================= */
+// Cloud bands and broken fronts, generated once. Periodic longitude keeps the date line seamless.
+function weatherMap() {
+  const w = 1024, h = 512, data = new Uint8Array(w * h * 4), values = new Float32Array(256 * 256);
+  let seed = 27;
+  for (let i = 0; i < values.length; i++) values[i] = (seed = seed * 16807 % 2147483647) / 2147483647;
+  const noise = (u, v, n) => {
+    const x = u * n, y = v * n, i = Math.floor(x), j = Math.floor(y), a = ease(x - i), b = ease(y - j);
+    const l = i & (n - 1) & 255, r = (i + 1) & (n - 1) & 255, t = (j & 255) * 256, k = ((j + 1) & 255) * 256;
+    return lerp(lerp(values[t + l], values[t + r], a), lerp(values[k + l], values[k + r], a), b);
+  };
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const u = i / w, v = j / h;
+    const warp = noise(u, v * .62 + 7.2, 8) - .5, x = u + .072 * warp;
+    const y = .78 * v + .025 * Math.sin(TAU * (v * 3 + u * 2)) + .076 * warp + .03 * (noise(x, v, 16) - .5);
+    const low = noise(x, y, 16), mid = noise(x, y, 32), high = .5 * noise(x, y, 64) + .3 * noise(u, y, 128) + .2 * noise(u, v, 256);
+    const field = .38 * low + .24 * mid + .38 * high, k = (j * w + i) * 4;
+    data[k] = 255 * ease((field - .51) / .22) * ease(Math.min(v, 1 - v) * 12);
+    data[k + 1] = 255 * high; data[k + 2] = 255 * low; data[k + 3] = 255;
+  }
+  const tex = new THREE.DataTexture(data, w, h); tex.wrapS = THREE.RepeatWrapping;
+  tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true;
+  return tex;
+}
 const EARTH_V = `varying vec2 vUv; varying vec3 vN; varying vec3 vP;
   void main() { vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-const EARTH_F = `uniform sampler2D day, night, patchMap; uniform vec3 sun; uniform vec4 pb; varying vec2 vUv; varying vec3 vN; varying vec3 vP;
+const EARTH_F = `uniform sampler2D day, night, patchMap, weather;
+  uniform vec3 sun; uniform vec4 pb; uniform float wind, cover;
+  varying vec2 vUv; varying vec3 vN; varying vec3 vP;
   void main() {
     vec3 n = normalize(vN), v = normalize(cameraPosition - vP), c = texture2D(day, vUv).rgb;
-    vec2 ll = vec2(vUv.x * 360. - 180., vUv.y * 180. - 90.), q = (ll - pb.xy) / (pb.zw - pb.xy), e = smoothstep(0., .07, q) * (1. - smoothstep(.93, 1., q));
+    vec2 ll = vec2(vUv.x * 360. - 180., vUv.y * 180. - 90.), q = (ll - pb.xy) / (pb.zw - pb.xy);
+    vec2 e = smoothstep(0., .07, q) * (1. - smoothstep(.93, 1., q));
     c = mix(c, texture2D(patchMap, clamp(q, 0., 1.)).rgb, e.x * e.y);
-    float d = dot(n, sun), lit = smoothstep(-.14, .2, d), sea = smoothstep(.05, .2, c.b - c.r);
-    vec3 col = c * (.022 + lit * (.5 + .75 * max(d, 0.))) + c * vec3(.02, .035, .085) * (1. - lit);
-    col += texture2D(night, vUv).rgb * (1. - smoothstep(-.12, .06, d)) * 1.5;
-    col += vec3(1., .5, .2) * .1 * smoothstep(.2, 0., abs(d - .02)) * lit;
-    col += sea * lit * pow(max(dot(reflect(-sun, n), v), 0.), 70.) * .16;
-    float rim = pow(1. - max(dot(n, v), 0.), 3.); col += vec3(.3, .62, 1.) * rim * (.06 + .75 * lit);
+    float d = dot(n, sun), lit = smoothstep(-.14, .2, d), sea = smoothstep(.04, .18, c.b - c.r);
+    float facing = clamp(dot(n, v), 0., 1.);
+    // Sample cloud cover above the ground along the viewing ray. The offset shadow follows the sun.
+    vec3 east = normalize(vec3(n.z, 0., -n.x) + vec3(.00001, 0., 0.)), north = cross(n, east);
+    vec2 sky = vUv + vec2(wind, 0.);
+    vec2 cloudUV = sky + vec2(dot(v, east), dot(v, north) * 2.) * .001 / max(.28, facing);
+    vec3 air = texture2D(weather, cloudUV).rgb;
+    float shadow = texture2D(weather, sky + .0024 * vec2(dot(sun, east), dot(sun, north) * 2.)).r;
+    float cloud = air.r * cover * mix(.68, 1., sea);
+    c *= mix(1., .8 + .32 * air.b, sea);
+    vec3 col = c * (.017 + lit * (.34 + .8 * max(d, 0.))) * (1. - .32 * shadow * cover);
+    col += (vec3(.001, .004, .017) + .025 * c) * (1. - lit);
+    col += texture2D(night, vUv).rgb * (1. - smoothstep(-.12, .06, d)) * 1.6;
+    col += vec3(1., .42, .15) * .084 * (1. - smoothstep(.01, .2, abs(d - .025))) * lit;
+    col += sea * lit * pow(max(dot(reflect(-sun, n), v), 0.), 48.) * .105;
+    vec3 white = mix(vec3(.007,.014,.037), vec3(.78,.9,1.) * (.45 + .58 * max(d, 0.)), lit);
+    col = mix(col, white, cloud * (.53 + .5 * air.g));
+    float rim = pow(1. - facing, 3.7);
+    col = mix(col, vec3(.18, .53, 1.), rim * (.065 + .71 * lit));
     gl_FragColor = vec4(col, 1.);
     #include <colorspace_fragment>
   }`;
-const AIR_F = `uniform vec3 sun; varying vec3 vN; varying vec3 vP; void main() { vec3 v = normalize(cameraPosition - vP); float f = pow(max(-dot(normalize(vN), v), 0.) * 3.2, 2.2); gl_FragColor = vec4(vec3(.32, .64, 1.) * min(f, 1.) * (.12 + .88 * smoothstep(-.3, .5, dot(normalize(vN), sun))), 1.);
+const AIR_F = `uniform vec3 sun; varying vec3 vN; varying vec3 vP;
+  void main() {
+    vec3 v = normalize(cameraPosition - vP), n = normalize(vN);
+    float f = pow(clamp(-dot(n, v) * 3.35, 0., 1.), 3.8);
+    float day = smoothstep(-.38, .38, dot(n, sun));
+    gl_FragColor = vec4(vec3(.11, .39, .94) * f * (.026 + .65 * day), smoothstep(0., .085, f));
     #include <colorspace_fragment>
   }`;
 const V = Kit.stage({
-  view: 'view', frame: () => boxes(), near: .02, far: 200, azLim: [-1e6, 1e6], elLim: [-1.35, 1.35], zoomLim: [.6, 3.5], az: 1.2, el: .3, shadow: 8,
+  rim: false, view: 'view', frame: () => boxes(), near: .02, far: 200, azLim: [-1e6, 1e6], elLim: [-1.35, 1.35], zoomLim: [.6, 3.5], az: 1.2, el: .3, shadow: 8,
   sorry: 'This browser can’t show the 3D Earth. The race, the stopwatch and the explanations still work.',
   build(V) {
     const { scene } = V; V.renderer.shadowMap.enabled = false; V.sun.castShadow = false;
@@ -493,10 +602,12 @@ const V = Kit.stage({
     const tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
     P.sunDir = { value: SUN.clone() };
     const uniforms = { day: { value: tex(paintMap(big, big / 2, world, rings)) }, night: { value: tex(paintMap(2048, 1024, world, rings, true)) }, patchMap: { value: tex(paintMap(2048, 2048, PATCH, [[...coast, [72.9, 10], [95, 10], [95, 50], [50, 50], [50, 25.3]]])) }, pb: { value: new THREE.Vector4(...PATCH) }, sun: P.sunDir };
+    uniforms.weather = { value: weatherMap() };
+    uniforms.wind = P.wind = { value: 0 };
+    uniforms.cover = P.cover = { value: 1 };
     P.globe = group(scene);
     P.earth = mesh(new THREE.SphereGeometry(R, 192, 96).rotateY(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms, vertexShader: EARTH_V, fragmentShader: EARTH_F }), P.globe);
     P.air = mesh(new THREE.SphereGeometry(R * 1.045, 96, 48), new THREE.ShaderMaterial({ uniforms: { sun: P.sunDir }, vertexShader: EARTH_V, fragmentShader: AIR_F, side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }), P.globe);
-
     let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
     for (const [n, size, op] of [[1100, 1.3, .6], [260, 2.3, .85]]) {
       const pos = []; for (let i = 0; i < n; i++) { const z = rnd() * 2 - 1, a = rnd() * TAU, q = Math.sqrt(1 - z * z); pos.push(90 * q * Math.cos(a), 90 * z, 90 * q * Math.sin(a)); }
@@ -513,7 +624,8 @@ const V = Kit.stage({
     for (const r of RACERS) {
       if (r.id === 'iss') P.racer.iss = P.iss; else { const g = P.racer[r.id] = group(P.race); BUILD[r.id](g); }
       P.trail[r.id] = mesh(new THREE.BufferGeometry(), glow(r.color, .9), P.race);
-      r.tag = V.tag('part', r.id === 'car' ? 'Car' : r.name, () => { const g = P.racer[r.id], u = 2 * RS.route.half; return g.position.clone().addScaledVector(RS.route.gc.fwd(share(r) * RS.route.gc.span), u * (RACERS.indexOf(r) % 2 ? -.19 : .19)).addScaledVector(g.position.clone().normalize(), u * .03); }, r.color);
+      r.tag = V.tag('part', r.id === 'car' ? 'Car' : r.name, () => P.racer[r.id].position, r.color);
+      r.tag.side = RACERS.indexOf(r) % 2 ? 1 : -1;
     }
     P.road = mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide }), P.race);
     P.gateA = mesh(box(1, 1, 1), glow(0x3fe08a), P.race); P.gateB = group(P.race); for (let i = 0; i < 24; i++) mesh(box(.5, .5, 1 / 12), glow(i % 2 ? 0x16283b : 0xffffff), P.gateB, i < 12 ? .25 : -.25, 0, (i % 12 + (i < 12 ? 0 : 1) % 12) / 12 - .5 + 1 / 24 - (i === 23 ? 1 : 0));
@@ -563,12 +675,14 @@ function tube(gc, from, to, side, high, r, n) {   // side and high move it off t
   return new THREE.TubeGeometry({ getPointAt: u => pts[Math.min(n, Math.round(u * n))].clone(), getPoint: u => pts[Math.min(n, Math.round(u * n))].clone(), getTangentAt: u => { const i = clamp(Math.round(u * n), 1, n - 1); return pts[i + 1].clone().sub(pts[i - 1]).normalize(); }, computeFrenetFrames: THREE.Curve.prototype.computeFrenetFrames }, n, r, 6, false);
 }
 const swap = (m, geo) => { m.geometry.dispose(); m.geometry = geo; };
-const unit = r => 2 * r.half, laneOf = (r, i) => (3.5 - i) * r.gap * unit(r), highOf = (r, id) => unit(r) * (.004 + .09 * (HIGH[id] || 0) * (r.id === 'earth' ? .45 : 1));
+// The flying models need wider lanes for their wings at the start and finish.
+const lanes3d = [4.41, 2.46, .88, -.18, -1.2, -2.22, -3.24, -4.26];
+const unit = r => 2 * r.half, laneOf = (r, i) => lanes3d[i] * r.gap * unit(r), highOf = (r, id) => unit(r) * (.004 + .09 * (HIGH[id] || 0) * (r.id === 'earth' ? .45 : 1));
 const SEG = 240;
 function layRoute(r) {
   const u = unit(r), gc = r.gc, n = SEG;
   RACERS.forEach((q, i) => swap(P.trail[q.id], tube(gc, 0, gc.span, laneOf(r, i), highOf(r, q.id), u * (q.id === 'iss' ? .008 : .0055), n)));
-  const pos = [], idx = [], w = r.gap * u * 4.1; for (let i = 0; i <= n; i++) { for (const s of [-1, 1]) pos.push(...gc.at(gc.span * i / n).multiplyScalar(R).addScaledVector(gc.side, s * w).setLength(R + u * .0025).toArray()); if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+  const pos = [], idx = [], w = r.gap * u * 5.05; for (let i = 0; i <= n; i++) { for (const s of [-1, 1]) pos.push(...gc.at(gc.span * i / n).multiplyScalar(R).addScaledVector(gc.side, s * w).setLength(R + u * .0025).toArray()); if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); swap(P.road, g);
   const put3 = (m, a) => { pose(m, gc.at(a).multiplyScalar(R + u * .005), gc.fwd(a), 1); m.scale.set(u * .022, u * .006, w * 2); };
   put3(P.gateA, 0); put3(P.gateB, gc.span); P.gateB.visible = r.id !== 'earth';
@@ -597,7 +711,7 @@ const leader = () => RS.phase === 'idle' || RS.phase === 'iss' || RS.phase === '
 function boxes() {
   if (S.mode === 'race') {
     const r = RS.route; if (S.close) return cube(P.racer[leader()].position, r.half * .3);
-    return r.id === 'earth' ? cube(vec(0, 0, 0), 1.72) : cube(r.gc.at(r.gc.span / 2).multiplyScalar(R), r.half * .9);
+    return r.id === 'earth' || r.id === 'lon' ? cube(vec(0, 0, 0), 1.68) : cube(r.gc.at(r.gc.span / 2).multiplyScalar(R), r.half * .9);
   }
   if (S.mode === 'watch') {
     if (!onGlobe()) return S.close ? cube(P.iss.position, .45) : [{ x: [-3.4, 3.7], y: [-.35, 1.5], z: [-1.2, 1.3] }];
@@ -625,7 +739,8 @@ function drawRace3d(now) {
   const r = RS.route, gc = r.gc, u = unit(r), k = r.id === 'earth' ? .085 : r.id === 'lon' ? .1 : .125;
   RACERS.forEach((q, i) => {
     const f = share(q), a = f * gc.span, g = P.racer[q.id], pos = gc.at(a).multiplyScalar(R).addScaledVector(gc.side, laneOf(r, i)).setLength(R + highOf(r, q.id));
-    pose(g, pos, gc.fwd(a), u * k * SIZE[q.id]);
+    const scale = i < 3 ? Math.min(k, r.gap * 1.43) : k;
+    pose(g, pos, gc.fwd(a), u * scale * SIZE[q.id]);
     P.trail[q.id].geometry.setDrawRange(0, Math.floor(f * SEG) * 36);
     const go = RS.phase !== 'idle' && RS.phase !== 'pause' && f < 1 ? 1 : 0;
     for (const l of g.userData.legs || []) l.rotation.z = go * Math.sin(now * (q.id === 'walk' ? 7 : 13) + l.userData.ph) * .6;
@@ -676,6 +791,10 @@ function draw(dt) {
   clockT += dt;
   if (V.ok) {
     const m = S.mode, flat = m === 'watch' && !onGlobe();
+    // Keep the local race routes readable, particularly where the camera nearly skims the surface.
+    P.cover.value = m === 'race' ? (RS.route.id === 'earth' ? .68 : RS.route.id === 'lon' ? .46 : .09)
+      : m === 'watch' && watchHalf() < .5 ? .13 : .92;
+    P.wind.value = m === 'orbit' ? O.t / DAY_S * .11 : 0;
     P.globe.visible = !flat; P.race.visible = m === 'race'; P.orbit.visible = P.sunSprite.visible = m === 'orbit'; P.toss.visible = m === 'throw'; P.iss.visible = m !== 'throw'; if (m !== 'watch') P.ruler.visible = P.fly.visible = false;
     if (m === 'race' || m === 'watch') P.globe.rotation.y = 0;
     for (const q of V.tags) if (q !== P.pop) q.show = false;
@@ -685,7 +804,7 @@ function draw(dt) {
     P.issTags.forEach(q => { q.show = (m === 'orbit' && S.close) || (m === 'watch' && S.close); }); P.tossTags.forEach(q => { q.show = m === 'throw'; });
     // in the Earth's shadow the station goes dark
     const lit = m === 'orbit' && O.dark ? .25 : 1; P.lit = P.lit === undefined ? lit : P.lit + (lit - P.lit) * Math.min(1, dt * 4);
-    for (const q of P.iss.userData.mats) { q.envMapIntensity = P.lit; if (q.emissiveMap) q.emissiveIntensity = .06 * P.lit; } V.sun.intensity = 1.9 * P.lit;
+    for (const q of P.iss.userData.mats) { q.envMapIntensity = P.lit; if (q.emissiveMap) q.emissiveIntensity = .08 * P.lit; } V.sun.intensity = 1.9 * P.lit;
     // when we travel with something, move the camera by exactly as much as it moved
     P.iss.updateMatrixWorld(); const id = m === 'race' ? leader() : 'iss', at = S.close && m !== 'throw' ? P.racer[id].position : null;
     if (at && lastMid && lastMid.id === id && V.cam.now) V.cam.now.mid.add(at.clone().sub(lastMid.p)); lastMid = at ? { id, p: at.clone() } : null;

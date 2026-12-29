@@ -98,7 +98,7 @@
 <script src="../shared/kit.js"></script>
 <script>
 'use strict';
-const { $, clamp, lerp, ease, wrap, TAU, put, toggle, slider, box, roundBox, cyl, ring, lathe, slab, pipe, curve, metal, matte, glass, glow, mesh, group, dots } = Kit;
+const { $, clamp, lerp, ease, wrap, TAU, put, toggle, slider, box, roundBox, cyl, ring, lathe, slab, pipe, curve, metal, matte, glass, glow, mesh, group, dots, repeat, contact } = Kit;
 
 /* ================= STATE AND THE CLOCK ================= */
 const S = { lamp: true, moon: true, seconds: 0, demo: 0, running: false, found: false, close: false, journey: false, step: 0, t: 0, blind: 0 };
@@ -155,6 +155,12 @@ function makeTeddy(parent) {
   const fuzz = picture(256, 256, (c, w, h) => { c.fillStyle = '#888'; c.fillRect(0, 0, w, h); let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 5200; i++) { const x = r() * w, y = r() * h, a = r() * TAU; c.strokeStyle = r() > .5 ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.3)'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 5 * Math.cos(a), y + 5 * Math.sin(a)); c.stroke(); } }, [3, 2]); fuzz.colorSpace = '';
   const soft = c => { const m = matte(c, .92); m.bumpMap = fuzz; m.bumpScale = 1.6; return m; };
   const fur = soft(0xc97a35), pale = soft(0xf0bd77), inner = soft(0xa85a3c), dark = matte(0x2b1520, .25), red = soft(0xcf3338), gold = soft(0xf6a23c), pink = matte(0xe8825f, .9), white = glow(0xffffff);
+  const thread = matte(0x925035, .9);
+  // A seam on the belly patch, with separate stitches that follow its curvature.
+  repeat(g, new THREE.CapsuleGeometry(.008, .044, 2, 5), thread, 37, (o, i, a) => {
+    o.position.set(.488 * Math.sin(a), .86 + .551 * Math.cos(a), .539);
+    o.rotation.z = -a - Math.PI / 2;
+  });
   blob(fur, g, 0, .88, 0, .82, .9, .7); blob(pale, g, 0, .86, .31, .56, .64, .46);
   blob(fur, g, 0, 2.12, .1, .87, .78, .76);
   for (const s of [-1, 1]) {
@@ -162,6 +168,11 @@ function makeTeddy(parent) {
     limb(fur, g, [s * .66, 1.32, .12], [s * .86, .72, .5], .24); blob(pale, g, s * .87, .62, .68, .13, .12, .06, .4);
     blob(fur, g, s * .62, .38, .72, .37, .38, .62, -.12, s * .38);                                        // leg
     blob(pale, g, s * .84, .43, 1.27, .29, .33, .1, -.12, s * .38);                                       // foot
+    const paw = group(g, s * .84, .43, 1.27); paw.rotation.set(-.12, s * .38, 0);
+    blob(inner, paw, 0, -.074, .095, .132, .11, .024);
+    repeat(paw, new THREE.CapsuleGeometry(.007, .035, 2, 5), thread, 22, (o, i, a) => {
+      o.position.set(.245 * Math.sin(a), .282 * Math.cos(a), .055); o.rotation.z = -a - Math.PI / 2;
+    });
     for (const k of [-1, 0, 1]) blob(inner, g, s * .86 + k * .14, .64 - Math.abs(k) * .05, 1.335 - s * k * .055, .045, .045, .03);
     blob(dark, g, s * .33, 2.24, .79, .088, .115, .07); const w = blob(white, g, s * .33 - .03, 2.285, .855, .03); w.castShadow = false;
     blob(pink, g, s * .54, 1.98, .69, .13, .085, .05, 0, s * .6);
@@ -172,6 +183,9 @@ function makeTeddy(parent) {
   const scarf = mesh(new THREE.TorusGeometry(.56, .145, 16, 48), red, g, 0, 1.44, .06); scarf.rotation.x = Math.PI / 2 + .1; scarf.scale.set(1.04, .98, .9);
   blob(red, g, .36, 1.36, .62, .16, .15, .13);
   const tail = group(g, .43, 1.02, .73); tail.rotation.set(-.12, .3, .22); mesh(roundBox(.27, .62, .09, .04), red, tail); for (const y of [-.2, -.03]) mesh(roundBox(.285, .07, .1, .03), gold, tail, 0, y);
+  repeat(tail, new THREE.CapsuleGeometry(.018, .092, 4, 8), red, 6, (o, i) => {
+    o.position.set((i - 2.5) * .044, -.338, .017 * Math.sin(i)); o.rotation.z = (i - 2.5) * .065;
+  });
   return g;
 }
 
@@ -188,6 +202,8 @@ function makeCat(parent) {
     const ei = mesh(new THREE.ConeGeometry(.09, .19, 16), pink, g, -.62 + s * .268, .76, .215); ei.rotation.z = -s * .3; ei.scale.z = .5;
     arc(dark, g, -.62 + s * .17, .47, .565, .066, .013, Math.PI * 1.1, Math.PI * .8);
     blob(cream, g, -.62 + s * .2, .07, .5, .13, .085, .17);
+    for (let i = 0; i < 3; i++) mesh(pipe([[-.61 + s * .09, .32, .59], [-.61 + s * .24, .308 + i * .027, .614],
+      [-.61 + s * .47, .24 + .076 * i, .615]], .0046, 10, 5), cream, g).castShadow = false;
   }
   const tail = curve([[1.12, .28, .1], [1.2, .17, .42], [.85, .13, .62], [.35, .12, .66], [-.02, .12, .62]]);
   mesh(paint(pipe(tail, .115, 90, 18), x => Math.sin(x * 14) > .5 ? D : O), coat, g); blob(cream, g, -.03, .12, .62, .13, .115, .115);
@@ -200,7 +216,22 @@ function buildRoom(V) {
   const room = P.room = group(V.scene);
   const wood = matte(0xb5613f, .6), woodL = matte(0xd9854c, .55), deep = matte(0x7d3344, .65), cream = matte(0xfff0d2, .6), gold = metal(0xf5b942, .35, .35), teal = matte(0x2f9ea0, .8), plum = matte(0x4a3a70, .7);
   /* floor, walls, skirting */
-  const plank = ['#c87a4b', '#d08453', '#bf7146', '#cb7e4e']; for (let i = 0; i < 9; i++) mesh(roundBox(2 * X, .2, (FRONT - BACK) / 9 - .015, .025, 2), matte(plank[i * 7 % 4], .55), room, 0, -.1, BACK + (i + .5) * (FRONT - BACK) / 9);
+  const grain = Kit.texture(1024, 128, (c, w, h) => {
+    c.fillStyle = '#fff3e9'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 74; i++) {
+      const y = i * 79.18 % h, x = i * 428.92 % w, span = 42 + i * 59.76 % 550;
+      c.beginPath(); c.moveTo(x, y);
+      c.bezierCurveTo(x + span * .25, y - 6, x + span * .65, y + 3, x + span, y + 1);
+      c.strokeStyle = i % 5 ? '#c1764c30' : '#fff9d496'; c.lineWidth = .6 + i % 4 * .65; c.stroke();
+    }
+  });
+  wood.map = woodL.map = grain;
+  const planks = ['#c87a4b', '#d08453', '#bf7146', '#cb7e4e'].map(c => { const m = matte(c, .58); m.map = grain; return m; });
+  const board = roundBox(2 * X, .2, (FRONT - BACK) / 9 - .015, .025, 2);
+  for (let i = 0; i < 9; i++) {
+    const b = mesh(board, planks[i * 7 % 4], room, 0, -.1, BACK + (i + .5) * (FRONT - BACK) / 9);
+    b.rotation.y = (i % 2) * Math.PI;
+  }
   mesh(box(2 * X + .4, .22, FRONT - BACK + .3), deep, room, 0, -.31, 0);
   const paper = picture(256, 256, (g, w, h) => { g.fillStyle = '#f2a47f'; g.fillRect(0, 0, w, h); const sp = (x, y, r) => { g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill(); }; g.fillStyle = '#ffdda6'; sp(60, 60, 26); sp(188, 188, 26); g.fillStyle = '#dc7f62'; for (const q of [[188, 60], [60, 188]]) { g.beginPath(); g.arc(...q, 7, 0, TAU); g.fill(); } }, [.62, .62]);
   const wallM = matte(0xffffff, .9); wallM.map = paper;
@@ -258,10 +289,23 @@ function buildRoom(V) {
   const bt = group(room, -4.25, 0, -1.55);
   mesh(roundBox(2.3, 1.5, 1.4, .1), wood, bt, 0, 1.05, 0); mesh(roundBox(2.6, .16, 1.65, .07), woodL, bt, 0, 1.87, 0); for (const x of [-.9, .9]) for (const z of [-.5, .5]) mesh(cyl(.1, .32, 'y', 20, .13), deep, bt, x, .16, z);
   for (const y of [.71, 1.38]) { mesh(roundBox(2.0, .56, .1, .05), woodL, bt, 0, y, .71); blob(gold, bt, 0, y, .82, .1); }
+  for (const y of [.71, 1.38]) {
+    mesh(cyl(.117, .041, 'z', 24), deep, bt, 0, y, .767);
+    mesh(cyl(.085, .045, 'z', 24), gold, bt, 0, y, .784);
+    for (const x of [-.88, .88]) mesh(cyl(.025, .021, 'z', 8), gold, bt, x, y, .759);
+  }
+  contact(bt, 0, .005, 0, 3.65, 2.28, .44);
+  contact(bt, -.05, 1.958, 0, 1.7, 1.42, .48);
   const lamp = P.lamp = group(bt, -.05, 1.95, 0);
   mesh(lathe([[0, 0], [.42, 0], [.42, .09], [.3, .13], [.24, .16], [.4, .42], [.36, .62], [.13, .8], [.1, .92], [0, .92]], 48), matte(0x1f8f94, .3), lamp); mesh(ring(.44, .38, .06), gold, lamp, 0, .06); mesh(cyl(.05, .5), gold, lamp, 0, 1.1);
   P.shade = matte(0xffdf8c, .8); P.shade.side = THREE.DoubleSide; P.shade.emissive.set(0xffb63a);
-  const sd = mesh(lathe([[.88, 0], [.52, .98], [.49, .98], [.85, 0], [.88, 0]], 64), P.shade, lamp, 0, 1.06); sd.castShadow = false;
+  const shade = lathe([[.88, 0], [.52, .98], [.49, .98], [.85, 0], [.88, 0]], 144), sp = shade.attributes.position;
+  for (let i = 0; i < sp.count; i++) {
+    const x = sp.getX(i), z = sp.getZ(i), k = 1 + .02 * Math.sin(36 * Math.atan2(x, z));
+    sp.setXYZ(i, k * x, sp.getY(i), k * z);
+  }
+  shade.computeVertexNormals();
+  mesh(shade, P.shade, lamp, 0, 1.06).castShadow = false;
   P.trim = []; for (const [r, y] of [[.875, 1.07], [.515, 2.04]]) { const t = mesh(new THREE.TorusGeometry(r, .028, 10, 60).rotateX(Math.PI / 2), gold, lamp, 0, y); t.castShadow = false; }
   P.star = glow(0xf08a1c); const st = mesh(slab(starPts(.2, .1), .03), P.star, lamp, 0, 1.52, .745); st.rotation.x = -.35; st.castShadow = false;
   P.bulb = glow(0xfff6cf); const bl = mesh(new THREE.SphereGeometry(.2, 24, 16), P.bulb, lamp, 0, 1.36); bl.castShadow = false;
@@ -273,6 +317,7 @@ function buildRoom(V) {
   mesh(roundBox(.22, 2.75, 2.5, .1), wood, bed, 1.95, 1.45, 0); for (const z of [-1.2, 1.2]) { mesh(cyl(.13, 2.95), wood, bed, 1.95, 1.47, z); blob(gold, bed, 1.95, 3.03, z, .2); }
   mesh(roundBox(.2, 1.45, 2.5, .1), wood, bed, -1.95, .82, 0); for (const z of [-1.2, 1.2]) { mesh(cyl(.12, 1.65), wood, bed, -1.95, .83, z); blob(gold, bed, -1.95, 1.74, z, .16); }
   mesh(roundBox(3.8, .35, 2.3, .08), woodL, bed, 0, .55, 0); mesh(roundBox(3.7, .62, 2.25, .2), cream, bed, 0, 1.0, 0);
+  contact(bed, 0, .006, 0, 5.5, 3.2, .46);
   const pil = blob(matte(0xf5b6c0, .9), bed, 1.35, 1.52, .05, .5, .26, .95); pil.rotation.z = .3;
   const quilt = picture(512, 512, (g, w, h) => { g.fillStyle = '#3d9fb0'; g.fillRect(0, 0, w, h); g.fillStyle = '#c4f1d2'; paintStar(g, 120, 130, 46, .2); paintStar(g, 380, 390, 46, -.25); g.fillStyle = '#a5e6dc'; for (const q of [[380, 120], [120, 380], [250, 255]]) { g.beginPath(); g.arc(...q, 15, 0, TAU); g.fill(); } }, [3.1, 3.3]);
   const qm = matte(0xffffff, .9); qm.map = quilt; qm.side = THREE.DoubleSide;
@@ -280,6 +325,10 @@ function buildRoom(V) {
   const over = (u, v) => { const x = lerp(-1.82, .95, u), L = v * 3.65, r = .22, flat = 2.25, puff = .05 * Math.sin(x * 3.1) * Math.sin(L * 2.1); let y, z; if (L < flat) { y = 1.37 + puff; z = -1.12 + L; } else if (L < flat + r * 1.571) { const a = (L - flat) / r; z = 1.13 + r * Math.sin(a); y = 1.37 - r + r * Math.cos(a) + puff * (1 - a / 1.6); } else { const d = L - flat - r * 1.571; y = 1.15 - d - .05 * Math.sin(x * 7) * d; z = 1.35 + d * (.12 + .11 * Math.sin(x * 7 + .6)); } return [x, y, z]; };
   mesh(sheet(100, 70, over), qm, bed); const hem = matte(0x8fe0cf, .8);
   mesh(pipe(curve(Array.from({ length: 41 }, (_, i) => over(i / 40, 1))), .045, 160, 10), hem, bed);
+  repeat(bed, new THREE.CapsuleGeometry(.009, .053, 2, 5), cream, 29, (o, i) => {
+    const [x, y, z] = over((i + .5) / 29, .951);
+    o.position.set(x, y, z + .009); o.rotation.z = Math.PI / 2;
+  });
   const fold = mesh(roundBox(.5, .16, 2.32, .08), hem, bed, .98, 1.4, .02); fold.rotation.z = -.05;
   P.cat = makeCat(bed); P.cat.position.set(-.62, 1.38, .35); P.cat.scale.setScalar(1.02); P.cat.rotation.y = -.1;
 
@@ -291,6 +340,9 @@ function buildRoom(V) {
   const ball = mesh(paint(bg, (x, y, z) => Math.abs(y) > .585 ? '#fff0d2' : ballC[Math.floor((Math.atan2(z, x) / TAU + .5) * 5.999) % 3]), painted(.35), room, -4.45, .62, 1.15); ball.rotation.set(.5, .4, -.45);
   const fb = (c, x, y, z, r, w) => { const g = group(room, x, y, z); g.rotation.y = r; mesh(roundBox(w, .26, 1.0, .04), matte(c, .6), g); mesh(box(w - .1, .18, 1.0), cream, g, .08, 0, .012); for (const q of [-.62, -.45]) mesh(box(.05, .265, .5), gold, g, q * w / 1.6, 0, .255); };
   fb(0x4d396d, 4.1, .13, 1.45, .12, 1.65); fb(0x1f9088, 4.05, .39, 1.4, -.16, 1.5);
+  contact(room, -.5, .094, 1.19, 3.48, 2.01, .64);
+  contact(room, -4.45, .009, 1.15, 1.86, 1.34, .67);
+  contact(room, 4.08, .009, 1.43, 2.76, 1.8, .57);
   P.teddy = makeTeddy(room); P.teddy.position.set(-.55, .08, .75);
 
   P.warm = new THREE.PointLight(0xffa640, 26, 13, 1.6); P.warm.position.set(-4.2, 3.5, -.75); room.add(P.warm);
@@ -308,25 +360,72 @@ function buildEye(parent, scale = 1) {
   };
   const two = (c, r) => { const m = matte(c, r); m.side = THREE.DoubleSide; return m; };
   shell(R, 1.87, two(0xf7f4ee, .45)); shell(1.87, 1.8, two(0x8c2f2f, .7)); const ret = two(0xf0906a, .65); shell(1.8, 1.68, ret);
-  // blood vessels on the retina
-  const on = (a, f, r = 1.665) => [r * Math.cos(a), r * Math.sin(a) * Math.sin(f), r * Math.sin(a) * Math.cos(f)], vm = matte(0xb5342f, .5);
-  for (const [f, b] of [[3.7, .5], [4.6, -.4], [2.6, .35], [5.0, .3], [2.0, -.3]]) mesh(pipe(curve([.33, .6, .9, 1.25, 1.6].map((a, i) => on(a, f + b * Math.sin(i * 1.3) * .35))), .022, 40, 8), vm, E);
+  // The retinal vessels branch out from the optic disc and hug the inside of the exposed hemisphere.
+  const on = (a, f, r = 1.664) => [r * Math.cos(a), r * Math.sin(a) * Math.sin(f), r * Math.sin(a) * Math.cos(f)];
+  const artery = matte(0xad3f3a, .59), vein = matte(0x963b55, .56);
+  const disc = on(.29, 4.045);
+  for (const [i, direction] of [1.76, 2.23, 2.91, 3.53, 4.41, 4.98].entries()) {
+    const branch = (a, f) => on(a, clamp(f, A0 + .02, A0 + SW - .02));
+    const mat = i % 2 ? artery : vein, at = a => direction + .09 * Math.sin(a * 6 + i) + (4.045 - direction) * Math.exp(-5 * (a - .29));
+    const path = Array.from({ length: 15 }, (_, k) => {
+      const a = .29 + k * (.115 - .006 * (i % 3));
+      return k === 0 ? disc : branch(a, at(a));
+    });
+    mesh(pipe(curve(path), .016, 40, 7), mat, E).castShadow = false;
+    for (const [k, d] of [[5, -.21], [8, .23], [11, -.16]]) {
+      const a = .29 + k * (.115 - .006 * (i % 3)), f = at(a);
+      const twig = [path[k], branch(a + .115, f + d * .3), branch(a + .24, f + d * .86), branch(a + .46, f + d)];
+      mesh(pipe(curve(twig), .008, 14, 5), mat, E).castShadow = false;
+    }
+  }
   // clear front: cornea, coloured iris, lens
   const dome = []; for (let i = 0; i <= 24; i++) { const a = i / 24 * 1.02; dome.push([1.42 * Math.sin(a), 1.1 + 1.42 * Math.cos(a) - .24]); }
   const cor = glass(0xd8f0ff, .13); const co = new THREE.Mesh(turn(new THREE.LatheGeometry(dome.map(q => new THREE.Vector2(...q)), 64)), cor); co.renderOrder = 4; E.add(co);
+  // Highlights follow the curve of the cornea, including in the pupil close-up.
+  const highlight = (a, b, r) => {
+    const pts = Array.from({ length: 14 }, (_, i) => {
+      const t = a + i * .022, f = b + i * .019;
+      return [-.86 - 1.426 * Math.cos(t), 1.426 * Math.sin(t) * Math.sin(f), 1.426 * Math.sin(t) * Math.cos(f)];
+    });
+    const m = mesh(pipe(pts, r, 26, 8), glow(0xf1fcff, .73), E); m.renderOrder = 5;
+  };
+  highlight(.45, .65, .018); highlight(.6, .49, .008);
   mesh(new THREE.TorusGeometry(1.21, .07, 14, 72).rotateY(Math.PI / 2), matte(0xf1ede4, .5), E, -1.6, 0, 0);
   const tex = picture(1024, 128, (g, w, h) => { const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, '#0b4c66'); r.addColorStop(.22, '#1fa9ab'); r.addColorStop(.7, '#5fe3cf'); r.addColorStop(1, '#0c5f78'); g.fillStyle = r; g.fillRect(0, 0, w, h); let s = 5; const q = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 260; i++) { g.strokeStyle = q() > .45 ? 'rgba(190,255,232,.5)' : 'rgba(10,60,95,.5)'; g.lineWidth = 1 + q() * 3; const x = q() * w; g.beginPath(); g.moveTo(x, 6 + q() * 26); g.lineTo(x + (q() - .5) * 14, h - 5 - q() * 40); g.stroke(); } });
   const N = 96, K = 8, ig = new THREE.PlaneGeometry(1, 1, N, K), im = matte(0xffffff, .5); im.map = tex; im.side = THREE.DoubleSide;
   const iris = mesh(ig, im, E), black = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateY(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x07070f, toneMapped: false })); black.position.x = -1.5; E.add(black);
+  const rim = mesh(new THREE.TorusGeometry(1, .028, 8, 80).rotateY(Math.PI / 2), matte(0x073847, .43), E, -1.538);
+  rim.castShadow = false;
+  mesh(new THREE.TorusGeometry(1.145, .028, 8, 80).rotateY(Math.PI / 2), matte(0x166878, .48), E, -1.554);
   const lens = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), glass(0xbfe6ff, .5)); lens.scale.set(.42, .92, .92); lens.position.x = -.98; lens.renderOrder = 3; E.add(lens);
-  mesh(turn(lathe([[.95, .9], [1.38, 1.0], [1.4, 1.28], [1.02, 1.12], [.95, .9]], 60, A0, SW)), matte(0xc95a4a, .7), E);
-  mesh(pipe([[1.78, -.42, -.35], [2.25, -.55, -.42], [2.9, -.72, -.42]], .26, 24, 24), matte(0xf0c987, .6), E); mesh(new THREE.CircleGeometry(.26, 32).rotateY(-Math.PI / 2), matte(0xffe0a6, .6), E, 1.6, -.38, -.3);
+  const edge = mesh(new THREE.TorusGeometry(.916, .013, 8, 72).rotateY(Math.PI / 2), glass(0xd9f6ff, .67), E, -.98);
+  edge.renderOrder = 3;
+  // A ring of ciliary muscle and fine fibres suspends the lens behind the iris.
+  mesh(turn(lathe([[1.16, .87], [1.4, .91], [1.4, 1.2], [1.12, 1.18], [1.16, .87]], 60, A0, SW)), matte(0xb34c42, .7), E);
+  repeat(E, new THREE.SphereGeometry(1, 12, 8).scale(.14, .09, .049), matte(0xd86f5a), 38, (o, i) => {
+    const f = A0 + SW * (i + .5) / 38;
+    o.position.set(-1.044, 1.15 * Math.sin(f), 1.15 * Math.cos(f)); o.rotation.x = Math.PI / 2 - f;
+  });
+  repeat(E, cyl(.006, .235, 'y', 5), matte(0xffdda9, .53), 76, (o, i) => {
+    const f = A0 + SW * (Math.floor(i / 2) + .5) / 38;
+    o.position.set(-1.002, 1.01 * Math.sin(f), 1.01 * Math.cos(f));
+    o.rotation.set(Math.PI / 2 - f, 0, i % 2 ? .46 : -.08, 'XYZ');
+  });
+  const nerve = [[1.78, -.42, -.35], [2.25, -.55, -.42], [2.9, -.72, -.42]];
+  mesh(pipe(nerve, .26, 24, 24), matte(0xf0c987, .6), E);
+  const strand = matte(0xffe3ae, .58);
+  for (let i = 0; i < 9; i++) {
+    const a = TAU * i / 9;
+    mesh(pipe(nerve.map(([x, y, z], j) => [x, y + .225 * Math.sin(a + j * .15), z + .225 * Math.cos(a + j * .15)]), .047, 14, 7), strand, E);
+  }
+  const spot = blob(strand, E, ...disc, .046, .173, .174); spot.rotation.z = -.25;
   let was = -1;
   return { group: E, pupil(k) {                                      // k: 0 small, 1 wide open
     if (Math.abs(k - was) < 1e-4) return; was = k;
     const r = lerp(.39, .9, k), p = ig.attributes.position, uv = ig.attributes.uv;
     for (let i = 0; i < p.count; i++) { const a = uv.getX(i) * TAU, v = uv.getY(i), q = lerp(r, 1.2, 1 - v); p.setXYZ(i, -1.52 - .1 * Math.sin(Math.PI * v), q * Math.sin(a), q * Math.cos(a)); }
-    p.needsUpdate = true; ig.computeVertexNormals(); black.scale.setScalar(r + .02);
+    p.needsUpdate = true; ig.computeVertexNormals();
+    black.scale.setScalar(r + .02); rim.scale.setScalar(r + .011);
   } };
 }
 
@@ -336,6 +435,7 @@ function buildJourney(V) {
   P.bigEye = buildEye(J); P.bigEye.group.position.set(0, 0, 0);
   const T = group(J, -7.6, -2.2, .2); T.rotation.y = .95; T.scale.setScalar(1.3); makeTeddy(T);
   const base = mesh(roundBox(3.9, .2, 3.4, .1), matte(0xe25a50, .9), J, -7.6, -2.3, .2); base.castShadow = false;
+  contact(J, -7.6, -2.192, .4, 3.82, 3.06, .6);
   const mo = mesh(crescent(.85, .22), glow(0xffeeb0), J, -10.4, 4.0, -1); mo.rotation.z = .4; halo(0xffe39a, 4.6, J, -10.5, 4.0, -1.05, .55);
   // the brain: two folded halves, with the smaller part and the stem below
   const br = group(J, 6.6, .75, -.3), pink = matte(0xf2a3a6, .55), fold = 0xb9606e;
@@ -347,7 +447,7 @@ function buildJourney(V) {
   }
   const cb = mesh(new THREE.SphereGeometry(1, 60, 60), matte(0xd98288, .6), br, 1.5, -1.25, 0); cb.scale.set(.85, .56, 1.0); for (let i = -3; i <= 3; i++) { const y = i * .13, k = Math.sqrt(1 - (i * .23) ** 2); const t = mesh(new THREE.TorusGeometry(1, .02, 6, 60).rotateX(Math.PI / 2), matte(0xa9525f), br, 1.5, -1.25 + y, 0); t.scale.set(.86 * k, 1, 1.01 * k); }
   mesh(pipe([[.55, -1.05, 0], [.75, -1.8, 0], [.95, -2.6, 0]], .3, 30, 24), pink, br);
-  const nerve = curve([[2.85, -.71, -.42], [3.6, -.8, -.4], [4.6, -.62, -.15], [5.6, -.45, .2], [6.4, -.35, .5]]); mesh(pipe(nerve, .2, 60, 20), matte(0xf0c987, .6), J);
+  const nerve = curve([[2.85, -.71, -.42], [3.6, -.8, -.4], [4.6, -.62, -.15], [5.6, -.45, .2], [6.4, -.35, .5]]); P.nerve = mesh(pipe(nerve, .2, 60, 20), matte(0xf0c987, .6), J);
 
   // paths the little lights follow
   const line = (...q) => { const c = new THREE.CurvePath(); q.slice(1).forEach((b, i) => c.add(new THREE.LineCurve3(v3(...q[i]), v3(...b)))); return c; };
@@ -361,7 +461,7 @@ function buildJourney(V) {
   P.rays = dots(J, 90, new THREE.SphereGeometry(.1, 14, 12), glow(0xffffff), { seeThrough: true });
   // Teddy's picture on the retina: small and upside down
   P.image = group(J, 1.52, 0, .1); P.image.rotation.set(Math.PI, 0, 0); const im = group(P.image, 0, -.62, 0); im.rotation.y = -Math.PI / 2; im.scale.set(.42, .42, .06); makeTeddy(im); im.traverse(m => { if (m.isMesh) { m.castShadow = false; if (m.material.emissive) m.material.emissive.copy(m.material.color).multiplyScalar(.45); } });
-  P.brain = br; P.nerve = J.children[J.children.indexOf(br) + 1];
+  P.brain = br;
   J.traverse(m => { if (m.material && m.material.isMeshStandardMaterial) m.material.envMapIntensity = .6; });
   const T3 = (n, x, y, z, c) => { const t = V.tag('part', n, () => v3(x, y, z), c); t.where = 'journey'; };
   T3('Cornea', -1.95, 1.6, .3, '#9fd4f2'); T3('Iris', -1.55, -1.25, .4, '#2bb0ad'); T3('Pupil', -1.6, .05, .3, '#07070f'); T3('Lens', -.75, 1.12, .4, '#9fd4f2'); T3('Retina', 1.45, .95, .6, 'var(--cone)'); T3('Optic nerve', 1.75, -1.95, 0, '#f0c987'); T3('Brain', 6.6, 2.75, 0, 'var(--msg)');
@@ -371,13 +471,14 @@ function buildJourney(V) {
 const azLim = [-.62, .62], elLim = [.02, .75];
 const FRAMES = [[{ x: [-10.6, -6], y: [-2.4, 4.6], z: [-1, 1] }, { x: [-2.4, 2.4], y: [-2, 2], z: [-1, 1] }], [{ x: [-8.6, -6.4], y: [-2.2, 1.6], z: [-.5, 1] }, { x: [-2.3, 2.3], y: [-2, 2], z: [-1, 1] }], [{ x: [-2.3, 2.3], y: [-2, 2], z: [-1, 1] }, { x: [4.2, 9.1], y: [-1.9, 2.6], z: [-1.4, 1.4] }]];
 const V = Kit.stage({
-  az: .1, el: .2, azLim, elLim, zoomLim: [.9, 3], shadow: 9, sorry: 'This browser can’t show the 3D bedroom. The buttons, the clock and the explanations still work.',
-  frame: () => S.journey ? (S.close ? [{ x: [-2.5, 2.4], y: [-2, 2], z: [-1, 1] }] : FRAMES[S.step]) : S.close ? [{ x: [-2.3, 1.2], y: [0, 3.2], z: [0, 1.6] }] : [{ x: [-6.2, 6.2], y: [-.4, HIGH + (V.size.w < 600 ? 1.5 : .3)], z: [-2.6, 2.6] }],
+  rim: false, az: .1, el: .2, azLim, elLim, zoomLim: [.9, 3], shadow: 9, sorry: 'This browser can’t show the 3D bedroom. The buttons, the clock and the explanations still work.',
+  frame: () => S.journey ? (S.close ? [{ x: [-2.5, 2.4], y: [-2, 2], z: [-1, 1] }] : FRAMES[S.step]) : S.close ? [{ x: [-2.3, 1.2], y: [-.12, V.size.h < 350 ? 4.55 : 4.1], z: [0, 1.6] }] : [{ x: [-6.2, 6.2], y: [-.4, HIGH + (V.size.w < 600 ? 1.5 : .3)], z: [-2.6, 2.6] }],
   build(V) {
     P.roomMats = new Set(); buildRoom(V); buildJourney(V); P.floor = V.floor(-.43);
-    P.lampHit = V.tag('spot', '', () => P.lamp.getWorldPosition(v3()).add(v3(0, 1.4, 0)), null, lampTap); P.bearHit = V.tag('spot', '', () => v3(-.55, 1.6, 1.2), null, bearTap); P.foundTag = V.tag('found', 'You found Teddy!', () => v3(-.55, 3.55, .8));
+    P.lampHit = V.tag('spot', '', () => P.lamp.getWorldPosition(v3()).add(v3(0, 1.4, 0)), null, lampTap); P.bearHit = V.tag('spot', '', () => v3(-.55, 1.6, 1.2), null, bearTap); P.foundTag = V.tag('found', 'You found Teddy!', () => v3(-.55, S.close ? .55 : 3.55, .8));
     P.lampHit.el.setAttribute('aria-label', 'Turn off the bedside lamp'); P.bearHit.el.setAttribute('aria-label', 'Find Teddy on the rug'); P.foundTag.el.setAttribute('role', 'status');
-    for (const [n, at, c] of [['Lamp', [-4.3, 4.15, -1.4], 'var(--light)'], ['Moon', [.9, 5.1, -3.4], 'var(--light)'], ['Teddy', [-.55, 3.4, .8], null], ['Cat', [3.3, 2.5, -.7], null]]) V.tag('part', n, () => v3(...at), c).where = 'room';
+    for (const [n, at, c] of [['Lamp', [-4.3, 4.15, -1.4], 'var(--light)'], ['Moon', [.9, 5.1, -3.4], 'var(--light)'], ['Cat', [3.3, 2.5, -.7], null]]) V.tag('part', n, () => v3(...at), c).where = 'room';
+    P.bearLabel = V.tag('part', 'Teddy', () => S.close ? v3(.65, 1.7, 1.3) : v3(-.55, 3.4, .8));
     P.canvas = V.renderer.domElement; P.canvas.setAttribute('role', 'img');
   },
 });
@@ -394,6 +495,11 @@ const E = Kit.stage({
     const rodB = lathe([[0, 0], [.05, 0], [.07, .16], [.11, .3], [.1, .42], [.115, .46], [.115, 1.16], [.07, 1.25], [0, 1.27]], 20), coneB = lathe([[0, 0], [.05, 0], [.08, .14], [.17, .3], [.19, .44], [.17, .5], [.045, 1.0], [0, 1.04]], 24);
     P.rods = []; P.cones = [];
     [...'RRCRRRCRRRCRRRCR'].forEach((k, i) => { const m = metal(0xffffff, 0, .4), o = mesh(k === 'R' ? rodB : coneB, m, tray, -2.42 + i * .322, .2, i % 2 ? .22 : -.2); (k === 'R' ? P.rods : P.cones).push(o); if (k === 'C') halo(0xff9a3d, 1.1, o, 0, .55, .1, 0); else halo(0x4cf0d2, .95, o, 0, .8, .1, 0); });
+    const discs = ring(.12, .095, .023, 'y', 14);
+    for (const rod of P.rods) repeat(rod, discs, rod.material, 8, (o, i) => o.position.y = .54 + i * .077);
+    for (const cone of P.cones) repeat(cone, discs, cone.material, 6, (o, i) => {
+      o.position.y = .536 + i * .077; o.scale.setScalar(1.42 - i * .155);
+    });
     const p = o => { const q = v3(); tray.localToWorld(q.set(o, -.62, .6)); return q; };
     V.tag('always', 'Pupil', () => v3(-1.95, -1.6, 0), '#07070f');
     V.tag('always', 'Cones', () => p(-1.72), 'var(--cone)'); V.tag('always', 'Rods', () => p(1.5), 'var(--rod)');
@@ -422,7 +528,8 @@ function draw(dt) {
     // the picture you see: same moonlight, more sensitive eyes. Rods can't tell colours apart, so it is grey
     const f = j || lit ? 'none' : `grayscale(1) brightness(1.55) contrast(1.1) blur(${(1.7 - e.adapt).toFixed(2)}px)`, op = j ? '1' : e.light.toFixed(3);
     if (P.f !== f) P.canvas.style.filter = P.f = f; if (P.o !== op) P.canvas.style.opacity = P.o = op;
-    for (const t of V.tags) if (t.where) t.show = t.where === 'journey' ? j && !(t.el.textContent === 'Brain' && S.step < 2) && !(S.step === 2 && !S.close && /Cornea|Iris/.test(t.el.textContent)) : !j && (lit || e.visible) && !(S.found && t.el.textContent === 'Teddy');
+    for (const t of V.tags) if (t.where) t.show = t.where === 'journey' ? j && !(t.el.textContent === 'Brain' && S.step < 2) && !(S.step === 2 && !S.close && /Cornea|Iris/.test(t.el.textContent)) : !j && !S.close && (lit || e.visible);
+    P.bearLabel.show = !j && (lit || e.visible) && !S.found;
     P.lampHit.show = !j && lit; P.bearHit.show = !j && e.visible && !S.found; P.foundTag.show = !j && e.visible && S.found;
     if (j) {
       P.bigEye.pupil(e.pupil); P.threads.forEach((g, i) => { g.visible = i === S.step; }); P.image.visible = S.step > 0; P.brain.visible = P.nerve.visible = S.step === 2;

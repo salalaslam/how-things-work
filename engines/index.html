@@ -10,6 +10,7 @@
   /* Colour is the lesson. Pipes: orange = left row, blue = right row.
      Inside a cylinder: pale blue = air in, yellow = squeeze, red = boom, grey = puff out. */
   :root { --accent: #16283b; --air: #7fd3ef; --squeeze: #ffc928; --boom: #f0361c; --puff: #8d9aa7; }
+  .stage { position: relative; }
   .views { position: absolute; left: 12px; top: 12px; z-index: 2; background: rgba(255,255,255,.92); }
   .views button { min-height: 44px; padding: 4px 14px; white-space: nowrap; }
   .view .hint { top: auto; bottom: 10px; }
@@ -40,7 +41,11 @@
     .counts div { padding: 5px 9px; } .counts dd { font-size: 20px; } .body { gap: 8px; } .slide { height: 36px; } .shape { margin-top: 5px; } .say { min-height: 118px; }
   }
   @media (max-width: 1100px) { .views button { padding: 4px 11px; } }
-  @media (max-width: 520px) { .views { left: 8px; top: 8px; } .stage { height: 400px; } .say { min-height: 196px; } .tip { font-size: 13px; padding: 0 4px; } }
+  @media (max-width: 520px) {
+    .views { position: static; margin: 8px 8px 0; }
+    .views button { padding: 4px; font-size: clamp(12px, 3.9vw, 15px); }
+    .stage { height: 400px; } .say { min-height: 196px; } .tip { font-size: 13px; padding: 0 4px; }
+  }
 </style>
 </head>
 <body>
@@ -56,12 +61,10 @@
 
 <div class="left">
   <div class="stage">
-    <div class="view" id="view">
-      <div class="seg views" role="group" aria-label="Where to look">
-        <button data-view="engine" aria-pressed="false">Engine</button><button data-view="car" aria-pressed="true">Whole car</button><button data-view="back" aria-pressed="false">Back of car</button>
-      </div>
-      <p class="hint">Drag to look around</p>
+    <div class="seg views" role="group" aria-label="Where to look">
+      <button data-view="engine" aria-pressed="false">Engine</button><button data-view="car" aria-pressed="true">Whole car</button><button data-view="back" aria-pressed="false">Back of car</button>
     </div>
+    <div class="view" id="view"><p class="hint">Drag to look around</p></div>
     <ul class="key">
       <li style="--c:var(--air)"><i></i>1. Air in</li><li style="--c:var(--squeeze)"><i></i>2. Squeeze</li><li style="--c:var(--boom)"><i></i>3. Boom!</li><li style="--c:var(--puff)"><i></i>4. Puff out</li>
       <li style="--c:var(--orange)"><i></i><span id="keyA"></span></li><li id="keyBox" style="--c:var(--blue)"><i></i>Right row’s pipes</li>
@@ -95,7 +98,7 @@
 <script src="../shared/kit.js"></script>
 <script>
 'use strict';
-const { $, clamp, lerp, wrap, TAU, put, say, toggle, slider, box, roundBox, cyl, ring, lathe, pipe, curve, metal, matte, glass, glow, mesh, group } = Kit;
+const { $, clamp, lerp, wrap, TAU, put, say, toggle, slider, box, roundBox, cyl, ring, pipe, curve, metal, matte, glass, glow, mesh, group, repeat, texture } = Kit;
 const RAD = Math.PI / 180;
 
 /* ================= THE ENGINES =================
@@ -213,10 +216,9 @@ function step(dt) {
 
 /* ================= 3D ================= */
 const P = {}, CRANK_Y = .2, FRONT = -5.25, FLOOR = -.95, PIPE_Y = -.5, WHEEL_X = [-4.2, 4.3];
-const BANK = [0xf07a1c, 0x2f74ee];
-const CAR = { x: [-6.5, 6.75], y: [FLOOR, 3.2], z: [-2.3, 2.3] };
+const BANK = [0xf66b0c, 0x1667ef];
 function frame() {                                  // room = space for the view buttons along the top
-  const room = 1 + 74 / V0.size.h;
+  const room = innerWidth <= 520 ? 1 : 1 + 74 / V0.size.h;
   if (S.view === 'back') return [{ x: [6.2, 6.9], y: [FLOOR - .6, FLOOR - .6 + 4.65 * room], z: [-2.5, 2.5] }];
   if (S.view === 'car') return [{ x: [-6.6, 7.7], y: [FLOOR, 2.1], z: [-1.9, 1.9] }, { x: [-1.5, 3.4], y: [2, 3.5], z: [-1.6, 1.6] }];
   const E = engine(), z = E.rows === 1 ? .8 : 1.45, low = CRANK_Y - .55;
@@ -225,12 +227,10 @@ function frame() {                                  // room = space for the view
 function setView(v) {
   S.view = v; V.cam.zoom = 1; document.querySelector('.hint').hidden = v === 'back' || !V.ok;
   const tall = V.size.w / V.size.h < 1.35;
-  [V.cam.az, V.cam.el] = { engine: [-.6, engine().rows > 1 ? .27 : .33], car: [tall ? .72 : .42, .42], back: [Math.PI / 2, .14] }[v];
+  [V.cam.az, V.cam.el] = { engine: [-.6, engine().rows > 1 ? .27 : .33], car: [tall ? .8 : .52, tall ? .52 : .43], back: [Math.PI / 2, .14] }[v];
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === v));
 }
 const vec = (x, y, z) => new THREE.Vector3(x, y, z);
-const texture = (w, h, paint) => { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
-
 let V0;
 const V = Kit.stage({
   az: .42, el: .42, azLim: [-3.4, 3.4], elLim: [-.05, 1.45], zoomLim: [.8, 4], shadow: 8.5, frame, sorry: 'This browser can’t show the 3D car. The rhythm strip, buttons and explanations still work.',
@@ -240,12 +240,15 @@ const V = Kit.stage({
       steel: metal(0x8a96a3, .8, .32), crank: metal(0x5c6977, .75, .36), silver: metal(0xd3dae1, .7, .3), alu: metal(0xb9c4ce, .45, .55), cut: metal(0xc5372c, .05, .6), dark: matte(0x23282e, .8),
       sleeve: glass(0xcfe2ee, .2), chrome: metal(0xeef2f5, .95, .16), bore: matte(0x0b1016, .9), amber: metal(0xf0a400, .3, .4), air: metal(0x4fb4d8, .4, .4),
       bank: BANK.map(c => metal(c, .3, .4)),
+      plug: matte(0xc5372c, .5), halo: glow(0xffc928), hit: new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
       pipe: BANK.map(c => new THREE.MeshStandardMaterial({ color: c, metalness: .25, roughness: .28, transparent: true, opacity: .58, depthWrite: false })),
     };
     car(scene);
     P.puffs = Kit.dots(scene, 120, new THREE.SphereGeometry(.105, 14, 10), matte(0xffffff, .9));
     P.clouds = Array.from({ length: 40 }, () => { const m = mesh(new THREE.SphereGeometry(.2, 16, 12), new THREE.MeshStandardMaterial({ color: 0xe9edf1, roughness: 1, transparent: true, depthWrite: false }), scene); m.receiveShadow = false; m.visible = false; m.renderOrder = 8; return m; });
-    V.floor(FLOOR, .2);
+    V.floor(FLOOR, .055);
+    // Ground the cutaway even when the car body fades away.
+    Kit.contact(scene, -3.95, FLOOR + .005, 0, 6.5, 4, .27);
     V.onTap = n => { if (n.startsWith('tip')) tapTip(+n.slice(3)); };
     const T = (text, at, color, where) => { const t = V.tag('part', text, at, color); t.where = where; return t; };
     const seen = n => { const cs = engine().cyls, c = cs.filter(q => q.side < 0 && (!q.outer || q.outer > 0))[n] || cs[n]; return [c, linkage(engine(), c, S.crank * RAD)]; };
@@ -275,49 +278,95 @@ function car(scene) {
   const sec = x => { const w = at(wide, x), b = at(belt, x), t = at(top, x), s = sill(x), r = w * at(roof, x); return [[s, w * .96], [lerp(s, b, .45), w], [lerp(s, b, .85), w * .995], [b, w * .96], [lerp(b, t, .92), r], [t, r * .86], [t + .05, 0]]; };
   const shell = (from, to, mat, order) => {
     const pos = [], idx = [], M = to - from + 1;
-    for (const s of [1, -1]) { const base = pos.length / 3; xs.forEach(x => { for (const [y, z] of sec(x).slice(from, to + 1)) pos.push(x, y, z * s); }); for (let i = 0; i < N; i++) for (let j = 0; j < M - 1; j++) { const a = base + i * M + j; idx.push(a, a + 1, a + M, a + 1, a + M + 1, a + M); } }
+    for (const s of [1, -1]) {
+      const base = pos.length / 3;
+      for (const x of xs) for (const [y, z] of sec(x).slice(from, to + 1)) pos.push(x, y, z * s);
+      for (let i = 0; i < N; i++) for (let j = 0; j < M - 1; j++) {
+        const a = base + i * M + j;
+        if (s > 0) idx.push(a, a + M, a + 1, a + 1, a + M, a + M + 1);
+        else idx.push(a, a + 1, a + M, a + 1, a + M + 1, a + M);
+      }
+    }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     const m = mesh(g, mat, C); m.castShadow = m.receiveShadow = false; m.renderOrder = order; return m;
   };
   const ghost = (color, o, side = THREE.DoubleSide) => { const m = new THREE.MeshStandardMaterial({ color, metalness: .1, roughness: .25, transparent: true, opacity: o, side, depthWrite: false }); m.userData.full = o; P.fade.push(m); return m; };
   P.fade = [];
-  shell(0, 3, ghost(0x9fc0dc, .2), 5); shell(3, 6, ghost(0x9fc0dc, .16), 6);
-  const line = matte(0x44576a, .6); line.transparent = true; line.userData.full = 1; P.fade.push(line);
+  const skin = (color, opacity) => {
+    const m = glass(color, opacity); m.userData.full = opacity; P.fade.push(m); return m;
+  };
+  shell(0, 3, skin(0x408dbe, .22), 5);
+  shell(3, 4, skin(0x6dbddd, .25), 6);
+  shell(4, 6, skin(0x4387bc, .19), 6);
+  const line = metal(0x23486a, .25, .4); line.transparent = true; line.userData.full = .8; P.fade.push(line);
   const wire = (pts, r = .026) => { const m = mesh(pipe(curve(pts, .1), r, Math.max(8, pts.length * 2), 6), line, C); m.castShadow = false; m.renderOrder = 7; };
   const run = (j, s, a = -6.5, b = 6.5) => xs.filter(x => x >= a && x <= b).map(x => { const [y, z] = sec(x)[j]; return [x, y, z * s]; });
   for (const s of [1, -1]) {
-    wire(run(0, s)); wire(run(3, s)); wire(run(4, s, -2.3, 4.4));
-    for (const x of [-1.9, .7, 3.1]) wire([3, 4].map(j => { const q = sec(x)[j]; return [x, q[0], q[1] * s]; }).reduce((a, b) => [a, b, []]).filter(q => q.length));
+    wire(run(0, s), .045); wire(run(3, s), .023); wire(run(4, s, -2.3, 4.4), .042);
+    wire(run(5, s, -6.2, -2.3), .016);
+    wire(run(5, s, 4.4, 6.3), .016);
+    for (const x of [-1.9, .7, 3.1]) wire([3, 4].map(j => { const q = sec(x)[j]; return [x, q[0], q[1] * s]; }), x === .7 ? .061 : .04);
     wire([[-1.9, -.4, sec(-1.9)[0][1] * s], [-1.9, sec(-1.9)[1][0], sec(-1.9)[1][1] * s], [-1.9, sec(-1.9)[3][0], sec(-1.9)[3][1] * s]]);
     wire([[.7, -.4, sec(.7)[0][1] * s], [.7, sec(.7)[1][0], sec(.7)[1][1] * s], [.7, sec(.7)[3][0], sec(.7)[3][1] * s]]);
   }
   for (const x of [-6.5, -2.3, 4.4, 6.5]) { const q = sec(x), ps = [...q.slice(3).map(a => [x, a[0], a[1]]), ...q.slice(3, 6).reverse().map(a => [x, a[0], -a[1]])]; wire(ps); }
   // bumpers, lamps, number plate
-  let tailPaint; const paint = metal(0x8fb0c9, .25, .35), fade = m => { m.transparent = true; m.userData.full = 1; P.fade.push(m); return m; };
+  let tailPaint; const paint = metal(0x3976a8, .33, .33), fade = m => { m.transparent = true; m.userData.full = 1; P.fade.push(m); return m; };
   fade(paint);
   mesh(roundBox(.42, .62, 4.2, .16), paint, C, -6.45, .1);
   const lamp = fade(new THREE.MeshStandardMaterial({ color: 0xfff6dc, emissive: 0x8a7a44, roughness: .2 })), red = fade(new THREE.MeshStandardMaterial({ color: 0xd8261c, emissive: 0x5a0a06, roughness: .25 }));
   for (const s of [1, -1]) { mesh(roundBox(.25, .32, .75, .1), lamp, C, -6.4, 1.05, s * 1.35); mesh(roundBox(.2, .4, .95, .1), red, C, 6.46, 1.62, s * 1.48); mesh(roundBox(.06, .12, .3, .03, 2), lamp, C, 6.56, 1.62, s * 1.2); }
-  const skirt = fade(matte(0x2b3742, .7)); tailPaint = fade(metal(0x8fb0c9, .25, .35));
+  const skirt = fade(matte(0x2b3742, .7)); tailPaint = fade(metal(0x3976a8, .33, .33));
   mesh(roundBox(.3, 1.7, 4.12, .14), tailPaint, C, 6.36, 1.3);
   mesh(roundBox(.5, .5, 4.5, .2), tailPaint, C, 6.44, .4); mesh(roundBox(.42, .3, 4.1, .1), skirt, C, 6.4, .08);
   P.plate = mesh(box(.04, .46, 1.7), [...Array(6)].map((_, i) => i ? fade(matte(0xffffff, .5)) : fade(new THREE.MeshStandardMaterial({ roughness: .5 }))), C, 6.52, 1.12);
+  P.plate.castShadow = false;
+  // The trim stays around the perimeter, leaving both pipe colours visible through the body.
+  const trim = fade(metal(0x20364a, .36, .4)), bright = fade(metal(0xc5dcf0, .72, .24));
+  mesh(roundBox(.12, .55, 2.16, .055), trim, C, -6.51, .8);
+  repeat(C, box(.035, .023, 1.92), bright, 4, (o, i) => o.position.set(-6.58, .62 + i * .122, 0));
+  for (const s of [-1, 1]) {
+    for (const x of [.34, 2.63]) mesh(roundBox(.42, .077, .08, .038, 2), trim, C, x, 1.91, s * at(wide, x) * .997);
+    mesh(roundBox(.14, .1, .55, .046, 2), trim, C, -1.45, 2.13, s * 2.46);
+    const mirror = mesh(roundBox(.29, .26, .56, .12), paint, C, -1.42, 2.25, s * 2.7);
+    mirror.rotation.y = s * .2;
+    mesh(roundBox(.055, .16, .42, .027, 2), bright, C, -1.285, 2.25, s * 2.7).rotation.y = mirror.rotation.y;
+    mesh(roundBox(.11, .067, .86, .03, 2), red, C, 6.537, 1.85, s * 1.48);
+    mesh(roundBox(.045, .085, .62, .02, 2), red, C, 6.688, .39, s * 1.56);
+  }
+  mesh(roundBox(.11, .095, 3.85, .04), trim, C, 6.52, 2.16);
+  mesh(roundBox(.08, .07, 1.95, .03, 2), bright, C, 6.519, 1.434);
+  mesh(roundBox(.035, .56, 1.84, .015, 2), trim, C, 6.513, 1.12);
+  repeat(C, roundBox(.34, .22, .065, .03, 2), trim, 5, (o, i) => o.position.set(6.49, -.082, (i - 2) * .3));
+  const cockpit = ghost(0x314960, .42);
+  mesh(roundBox(.52, .43, 3.78, .17), cockpit, C, -1.78, 1.84);
+  mesh(new THREE.TorusGeometry(.39, .052, 10, 42), cockpit, C, -1.13, 1.83, 1).rotation.y = 1.24;
+  mesh(cyl(.07, .85, 'x'), cockpit, C, -1.5, 1.77, 1);
+  for (const s of [-1, 1]) mesh(roundBox(.29, .42, .7, .12), cockpit, C, .97, 2.05, s * 1.05);
   // wheels: see-through tyres so the front ones don't hide the engine
-  const tyre = ghost(0x1c2228, .5, THREE.FrontSide), rim = fade(metal(0xc9d2da, .7, .3)); tyre.metalness = 0; tyre.roughness = .8;
-  P.tyre = tyre;
-  const prof = [[.6, -.26], [.86, -.3], [.94, -.22], [.95, 0], [.94, .22], [.86, .3], [.6, .26], [.6, -.26]];
+  const tyre = ghost(0x161f2b, .74, THREE.FrontSide), rim = fade(metal(0xc9d2da, .7, .3));
+  tyre.metalness = 0; tyre.roughness = .8;
+  const shadow = (x, z, w, d, k) => { const m = Kit.contact(C, x, FLOOR + .006, z, w, d, k).material; m.userData.full = k; P.fade.push(m); };
+  shadow(0, 0, 17.6, 7.3, .31);
   for (const x of WHEEL_X) for (const s of [1, -1]) {
-    const w = group(C, x, 0, s * 2.02); mesh(lathe(prof, 56).rotateX(Math.PI / 2), tyre, w).renderOrder = 4;
-    mesh(ring(.62, .54, .42, 'z'), rim, w); mesh(cyl(.13, .3, 'z'), rim, w, 0, 0, s * .06);
-    for (let i = 0; i < 5; i++) { const a = i * TAU / 5, m = mesh(roundBox(.1, .5, .08, .03, 2), rim, w, -.32 * Math.sin(a), .32 * Math.cos(a), s * .1); m.rotation.z = a; }
+    const w = Kit.wheel(C, .95, tyre, rim, trim);
+    w.position.set(x, 0, s * 2.02); w.rotation.y = s < 0 ? Math.PI : 0;
+    shadow(x, s * 2.02, 2.85, 1.25, .6);
   }
   mesh(cyl(.07, 3.7, 'z', 20), fade(metal(0x8a96a3, .8, .35)), C, WHEEL_X[1], 0);
-  C.traverse(m => { m.userData.solid = m.isMesh && m.castShadow && m.material !== line; });
   for (const s of [1, -1]) { const seat = ghost(0x6d8094, .3); mesh(roundBox(1.15, .3, 1, .12), seat, C, .1, .55, s * 1.05).renderOrder = 4; const b = mesh(roundBox(.28, 1.35, 1, .12), seat, C, .78, 1.2, s * 1.05); b.rotation.z = -.2; b.renderOrder = 4; }
 }
 
 /* ---------- engine and exhaust, rebuilt from the data above ---------- */
-function clear(g) { if (!g) return; g.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.userData.own) { for (const q of [].concat(m.material)) { if (q.map) q.map.dispose(); q.dispose(); } } }); g.removeFromParent(); }
+function clear(g) {
+  if (!g) return;
+  g.traverse(m => {
+    if (m.isInstancedMesh) m.dispose();
+    if (m.geometry) m.geometry.dispose();
+    if (m.userData.own) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); }
+  });
+  g.removeFromParent();
+}
 const along = (c, h, l) => [CRANK_Y + h * Math.cos(c) - l * Math.sin(c), h * Math.sin(c) + l * Math.cos(c)];       // h up a line tilted by c, l sideways from it
 
 function buildEngine() {
@@ -338,7 +387,9 @@ function buildEngine() {
   const e0 = -half - wT, e1 = x1 + half + wT;
   mesh(cyl(.12, .42, 'x', 24), M.silver, K, e0 - .2); mesh(cyl(.12, .3, 'x', 24), M.silver, K, e1 + .14);
   mesh(ring(.36, .1, .14, 'x'), M.dark, K, e0 - .34); mesh(ring(.24, .1, .18, 'x'), M.steel, K, e0 - .34);
-  mesh(ring(.62, .1, .1, 'x', 64), M.steel, K, e1 + .3); for (let i = 0; i < 36; i++) { const a = i * TAU / 36, t = mesh(box(.08, .05, .05), M.steel, K, e1 + .3, .635 * Math.cos(a), .635 * Math.sin(a)); t.rotation.x = a; }
+  mesh(ring(.62, .1, .1, 'x', 64), M.steel, K, e1 + .3);
+  repeat(K, box(.08, .05, .05), M.steel, 36, (o, i, a) => { o.position.set(e1 + .3, .635 * Math.cos(a), .635 * Math.sin(a)); o.rotation.x = a; });
+  repeat(K, cyl(.04, .04, 'x', 6), M.silver, 6, (o, i, a) => o.position.set(e0 - .444, .17 * Math.cos(a), .17 * Math.sin(a)));
   // crankcase tray, cut open so the crank shows. Red paint marks the cut, like the engines in a museum
   const wall = .06, zb = .62, yb = CRANK_Y - .52, len = e1 - e0 + .12, mx = (e0 + e1) / 2;
   mesh(roundBox(len, wall, zb * 2, .03, 2), M.alu, G, mx, yb);
@@ -355,7 +406,8 @@ function buildEngine() {
     const capM = new THREE.MeshBasicMaterial({ toneMapped: false }); capM.map = texture(128, 128, (g, w) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, w); g.fillStyle = '#16283b'; g.font = '700 74px Lexend, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(c.num, 64, 70); });
     const cap = mesh(new THREE.CircleGeometry(B / 2 - .045, 32).rotateX(-Math.PI / 2), capM, o, 0, H + .17); cap.userData.own = true;
     // spark plug, tucked in at the back of the number
-    const plug = group(o, B * .36, H + .2, -c.side * B * .3); mesh(cyl(.035, .16, 'y', 14), M.silver, plug, 0, .06); mesh(cyl(.022, .1, 'y', 12), matte(0xc5372c, .5), plug, 0, .18);
+    const plug = group(o, B * .36, H + .2, -c.side * B * .3); mesh(cyl(.035, .16, 'y', 14), M.silver, plug, 0, .06); mesh(cyl(.022, .1, 'y', 12), M.plug, plug, 0, .18);
+    mesh(cyl(.061, .06, 'y', 6), M.steel, plug, 0, .024);
     const valve = (l, mat) => { const v = group(o, 0, H, l); mesh(cyl(.016, .24, 'y', 10), mat, v, 0, .08); mesh(cyl(.075, .025, 'y', 20, .05), mat, v, 0, -.012); return v; };
     const ex = valve(c.side * B * .24, M.bank[c.bank]), inn = valve(-c.side * B * .24, M.air);
     const gasM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6, envMapIntensity: .35, transparent: true, opacity: .7, depthWrite: false, emissive: 0x000000 });
@@ -364,6 +416,9 @@ function buildEngine() {
     const head = group(o); mesh(cyl(B / 2 - .012, .34), M.silver, head, 0, -.01); for (const y of [.06, .115]) mesh(ring(B / 2 - .004, B / 2 - .03, .022), M.crank, head, 0, y);
     const rod = group(G, c.x), t = E.rodT, L = E.L;
     mesh(ring(.135, .085, t, 'x', 28), M.steel, rod); mesh(ring(.085, .04, t, 'x', 24), M.steel, rod, 0, L); mesh(roundBox(t * .62, L - .2, .11, .03, 2), M.steel, rod, 0, L / 2 + .02);
+    mesh(cyl(.057, B - .015, 'x', 18), M.crank, head, 0, -.052);
+    mesh(ring(B / 2 - .006, B / 2 - .04, .027, 'y', 32), M.steel, head, 0, -.13);
+    mesh(roundBox(t * .68, L - .31, .046, .014, 1), M.crank, rod, 0, L / 2 + .02);
     return { c, capM, gas, gasM, flash, head, rod, ex, inn };
   });
   // intake pipes on the inside of each row, short and open
@@ -392,6 +447,12 @@ function buildPipes() {
     P.collar[b] = vec(rear - .1, cy + .05, cz + side * .1);
     trunk[b] = main.getSpacedPoints(150); join[b] = { x0, cy, cz };
     const m = mesh(cyl(.36, 1.15, 'x', 48), M.alu, G, 2.2, PIPE_Y, mz); m.scale.set(1, .72, 1.25); for (const x of [1.62, 2.78]) { const q = mesh(ring(.375, .3, .06, 'x'), M.steel, G, x, PIPE_Y, mz); q.scale.set(1, .72, 1.25); }
+    for (const x of [1.79, 2.61]) mesh(ring(.372, .345, .056, 'x'), M.steel, G, x, PIPE_Y, mz).scale.set(1, .72, 1.25);
+    // Slip joints follow the local tangent of the exhaust, including on the curved downpipe.
+    for (const u of [.36, .73]) {
+      const collar = mesh(ring(.177, .142, .09), M.silver, G);
+      collar.position.copy(main.getPointAt(u)); collar.quaternion.setFromUnitVectors(vec(0, 1, 0), main.getTangentAt(u));
+    }
     P.muff[b] = vec(2.2, PIPE_Y + .1, mz);
     if (two) { mesh(roundBox(.34, .3, .5, .1), M.amber, G, 3.35, PIPE_Y, mz); if (!b) note('Y-splitter', vec(3.4, PIPE_Y - .42, mz)); }
     for (const t of own) {
@@ -407,8 +468,9 @@ function buildPipes() {
     mesh(ring(.215, .165, .5, 'x'), M.chrome, g); mesh(ring(.235, .2, .07, 'x'), fake ? M.amber : M.bank[t.bank], g, .22);
     if (fake) { mesh(cyl(.166, .04, 'x'), M.crank, g, .16); for (const a of [.785, -.785]) mesh(box(.02, .25, .045), M.amber, g, .185).rotation.x = a; note('No pipe here!', vec(5.7, PIPE_Y + .15, z)); }
     else mesh(cyl(.166, .02, 'x'), M.bore, g, .02);
-    const halo = mesh(ring(.31, .25, .06, 'x'), glow(0xffc928), g, .24); halo.visible = false; halo.castShadow = false;
-    const hit = new THREE.Mesh(new THREE.SphereGeometry(.42, 10, 8), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); g.add(hit); V.part(g, 'tip' + i);
+    mesh(ring(.202, .162, .03, 'x'), M.silver, g, .25);
+    const halo = mesh(ring(.31, .25, .06, 'x'), M.halo, g, .24); halo.visible = false; halo.castShadow = false;
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(.42, 10, 8), M.hit); g.add(hit); V.part(g, 'tip' + i);
     return { bank: t.bank, halo, z };
   });
   for (const t of P.tipTags || []) { t.el.remove(); V.tags.splice(V.tags.indexOf(t), 1); }
@@ -444,9 +506,9 @@ function draw(dt) {
   // the car body fades out of the way when you look at the engine
   const want = S.view === 'engine' ? 0 : 1; P.body = P.body === undefined ? want : P.body + (want - P.body) * Math.min(1, dt * 6);
   for (const m of P.fade) { m.opacity = m.userData.full * P.body; m.depthWrite = m.userData.full === 1 && P.body > .98; }
-  P.car.visible = P.body > .02; P.car.traverse(m => { if (m.isMesh && m.userData.solid) m.castShadow = P.body > .5; });
+  P.car.visible = P.body > .02;
   // light up a traced pipe
-  [0, 1].forEach(b => { const on = S.lit === b, m = P.m.pipe[b]; m.emissive.set(on ? 0xffb300 : 0); m.emissiveIntensity = on ? .55 + .25 * Math.sin(performance.now() / 140) : 0; m.opacity = on ? .85 : .58; });
+  [0, 1].forEach(b => { const on = S.lit === b, m = P.m.pipe[b]; m.emissive.set(on ? 0xffb300 : BANK[b]); m.emissiveIntensity = on ? .6 + .25 * Math.sin(performance.now() / 140) : .12; m.opacity = on ? .9 : S.view === 'engine' ? .58 : .79; });
   P.tips.forEach((t, i) => { const on = S.lit >= 0 && (S.lit === 2 ? t.bank < 0 : t.bank === S.lit); t.halo.visible = on; P.tipTags[i].el.classList.toggle('on', on); P.tipTags[i].show = S.view === 'back'; });
   for (const n of P.names) n.show = n.where === S.view;
   for (const n of P.notes) n.show = S.view === 'car';

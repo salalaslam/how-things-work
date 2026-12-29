@@ -142,7 +142,7 @@
 <script src="../shared/kit.js"></script>
 <script>
 'use strict';
-const { $, clamp, lerp, ease, TAU, put, say, toggle, box, roundBox, cyl, ring, slab, pipe, metal, matte, glass, glow, mesh, group } = Kit;
+const { $, clamp, lerp, ease, TAU, put, say, toggle, box, roundBox, cyl, ring, slab, pipe, metal, matte, glass, glow, mesh, group, repeat } = Kit;
 
 /* ================= THE CONTEST ================= */
 const puzzles = [
@@ -242,16 +242,34 @@ function buildCipher(V, scene, m) {
     const c = h / 26; g.fillStyle = '#f6eedb'; g.fillRect(0, 0, w, h);
     for (let k = 0; k < 26; k++) { g.fillStyle = '#cbbf9f'; g.fillRect(0, k * c - 1.5, w, 3); type(g, String.fromCharCode(65 + k), w / 2, (k + .5) * c, 142, '#1b2b3d'); }
   });
+  Kit.contact(G, 0, .006, -.66, 7.9, 5.44, .65);
+  mesh(roundBox(5.38, .14, 3.67, .057, 2), m.dark, G, 0, .072, -.733);
   const shape = drumFace(PITCH - .1), arc = new THREE.TorusGeometry(R - .015, .055, 10, 64, 2.09).rotateZ(-.24).rotateY(-Math.PI / 2);
   P.drums = [-2, -1, 0, 1, 2].map(i => {
     const tex = drum.tex.clone(); tex.wrapT = THREE.RepeatWrapping; tex.needsUpdate = true; drum.copies = (drum.copies || []).concat(tex);
     const d = mesh(shape, printed(tex, .42), G, i * PITCH, YC, ZC); V.part(d, 'drums'); return tex;
   });
   const repaint = drum.paint; drum.paint = () => { repaint(); drum.copies.forEach(t => { t.needsUpdate = true; }); };
-  for (let i = -2; i <= 3; i++) mesh(arc, m.brass, G, (i - .5) * PITCH, YC, ZC);
+  repeat(G, arc, m.brass, 6, (o, i) => o.position.set((i - 2.5) * PITCH, YC, ZC)).castShadow = true;
+  const gasket = new THREE.TorusGeometry(R - .002, .012, 6, 64, 2.09).rotateZ(-.24).rotateY(-Math.PI / 2);
+  repeat(G, gasket, m.dark, 12, (o, i) => o.position.set((Math.floor(i / 2) - 2.5) * PITCH + (i % 2 ? .047 : -.047), YC, ZC));
   // side plates, back and front plate
   const rim = r => { const p = [[.98, 0], [.98, .72]]; for (let a = -.04; a <= 1.86; a += .05) p.push([ZC + r * Math.cos(a), YC + r * Math.sin(a)]); p.push([p[p.length - 1][0], 0]); return p; };
   for (const s of [-1, 1]) { mesh(slab(rim(R + .16), .16).rotateY(-Math.PI / 2), m.steel, G, s * 2.5, 0, 0); mesh(slab(rim(R + .03), .05).rotateY(-Math.PI / 2), m.brass, G, s * 2.6, 0, 0); }
+  for (const s of [-1, 1]) {
+    const side = group(G, s * 2.632);
+    mesh(slab(rim(R - .085), .025).rotateY(-Math.PI / 2), m.enamel, side);
+    repeat(side, cyl(.046, .061, 'x', 6), m.brass, 10, (o, i) => {
+      const a = i * .181 + .052;
+      o.position.set(s * .014, YC + (R - .156) * Math.sin(a), ZC + (R - .156) * Math.cos(a));
+    });
+    mesh(cyl(.43, .072, 'x', 48), m.steel, side, s * .027, YC, ZC);
+    mesh(ring(.4, .315, .04, 'x'), m.brass, side, s * .06, YC, ZC);
+    mesh(cyl(.232, .08, 'x', 8), m.silver, side, s * .07, YC, ZC);
+    mesh(cyl(.13, .056, 'x', 6), m.steel, side, s * .115, YC, ZC);
+    repeat(side, roundBox(.035, .062, .68, .017, 2), m.dark, 5, (o, i) => o.position.set(s * .021, 1.8 + i * .148, -1.65));
+    mesh(cyl(.194, .14, 'x', 32), m.brass, side, s * .047, YC + .75, ZC + 1.2);
+  }
   mesh(box(4.9, YC + R * Math.sin(1.85), .1), m.steel, G, 0, (YC + R * Math.sin(1.85)) / 2, ZC + R * Math.cos(1.85) - .02);
   mesh(roundBox(5.3, .76, .2, .06), m.steel, G, 0, .38, .98);
   P.tiles = sheet(1200, 160, (g, w, h) => { if (S.round < 0) return; const e = secret(), c = w / 5; g.fillStyle = '#dfe6ec'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5; i++) type(g, e[i], (i + .5) * c, h / 2, 138, '#1b2b3d'); });
@@ -260,27 +278,56 @@ function buildCipher(V, scene, m) {
     const q = new THREE.PlaneGeometry(PITCH - .18, .54), u = q.attributes.uv; for (let k = 0; k < 4; k++) u.setX(k, (i + 2 + .08 + u.getX(k) * .84) / 5);
     mesh(q, printed(P.tiles.tex, .5), G, i * PITCH, .39, 1.143).castShadow = false;
   }
-  for (const x of [-2.52, 2.52]) mesh(cyl(.05, .06, 'z', 20), m.brass, G, x, .39, 1.1);
+  for (const x of [-2.49, 2.49]) {
+    mesh(cyl(.104, .034, 'z', 24), m.dark, G, x, .39, 1.086);
+    mesh(ring(.108, .068, .039, 'z'), m.brass, G, x, .39, 1.103);
+    mesh(cyl(.056, .043, 'z', 6), m.silver, G, x, .39, 1.114);
+    mesh(box(.068, .013, .009), m.steel, G, x, .39, 1.134).rotation.z = x;
+  }
   // the reading row
   const [y, z] = at(AIM), row = group(G, 0, y, z); row.rotation.x = -AIM;
   for (const s of [-1, 1]) { mesh(roundBox(4.86, .07, .12, .03), m.green, row, 0, s * (CELL / 2 + .02), .05); mesh(roundBox(.07, CELL + .1, .12, .03), m.green, row, s * 2.4, 0, .05); }
   const lens = mesh(new THREE.PlaneGeometry(4.76, CELL), new THREE.MeshBasicMaterial({ color: 0x35c987, transparent: true, opacity: .3, depthWrite: false }), row, 0, 0, .045); lens.receiveShadow = false;
   for (const s of [-1, 1]) { const c = mesh(new THREE.ConeGeometry(.17, .3, 28).rotateZ(s * Math.PI / 2), m.green, row, s * 2.68, 0, .22); c.castShadow = false; }
+  for (const s of [-1, 1]) {
+    mesh(roundBox(.4, .17, .075, .03, 2), m.green, row, s * 2.57, 0, .103);
+    for (const dir of [-1, 1]) mesh(cyl(.037, .038, 'z', 6), m.brass, row, s * 2.389, dir * .322, .114);
+  }
   // hand wheel
   P.wheel = group(G, 2.86, YC + .75, ZC + 1.2);
   mesh(cyl(.09, .5, 'x', 20), m.steel, P.wheel, -.15); mesh(new THREE.TorusGeometry(.62, .075, 14, 48).rotateY(Math.PI / 2), m.orange, P.wheel); mesh(cyl(.17, .16, 'x'), m.orange, P.wheel);
-  for (let i = 0; i < 3; i++) { const a = i * TAU / 3, b = mesh(box(.08, .56, .11), m.orange, P.wheel, 0, .31 * Math.cos(a), .31 * Math.sin(a)); b.rotation.x = a; }
-  mesh(cyl(.075, .34, 'x', 20), m.steel, P.wheel, .2, .6, 0); V.part(P.wheel, 'wheel');
+  repeat(P.wheel, roundBox(.075, .58, .095, .018, 2), m.orange, 6, (o, i, a) => { o.position.y = .31 * Math.cos(a); o.position.z = .31 * Math.sin(a); o.rotation.x = a; });
+  mesh(new THREE.TorusGeometry(.62, .018, 8, 48).rotateY(Math.PI / 2), m.brass, P.wheel, .065);
+  mesh(cyl(.115, .08, 'x', 6), m.brass, P.wheel, .106);
+  mesh(cyl(.069, .54, 'x', 20), m.steel, P.wheel, .251, .6);
+  mesh(cyl(.09, .285, 'x', 20, .108), m.orange, P.wheel, .326, .6);
+  repeat(P.wheel, ring(.1, .076, .022, 'x', 24), m.dark, 5, (o, i) => o.position.set(.205 + .052 * i, .6, 0));
+  mesh(cyl(.11, .047, 'x'), m.brass, P.wheel, .49, .6);
+  V.part(P.wheel, 'wheel');
 }
 
 function buildPhotos(V, scene, m) {
   const G = P.sta[1];
   mesh(roundBox(6, .14, .8, .05), m.wood, G, 0, .72, .15); mesh(roundBox(6, .14, .1, .04), m.wood, G, 0, .85, .55);
   for (const x of [-2.6, 2.6]) { mesh(roundBox(.18, .7, .5, .05), m.wood, G, x, .35, .15); }
+  mesh(roundBox(5.45, .128, .14, .037, 2), m.wood, G, 0, .27, .03);
+  for (const x of [-2.6, 2.6]) {
+    mesh(roundBox(.52, .11, .84, .043, 2), m.enamel, G, x, .055, .16);
+    mesh(cyl(.052, .05, 'z', 6), m.brass, G, x, .85, .605);
+    mesh(roundBox(.12, .54, .17, .04, 2), m.wood, G, x * .913, .477, .06).rotation.z = .84 * Math.sign(x);
+  }
+  Kit.contact(G, 0, .005, .18, 8.5, 1.74, .57);
   P.photo = PICS.map((name, i) => {
     const f = group(G), W = 1.72, H = 1.34;
     for (const s of [-1, 1]) { mesh(roundBox(W, .11, .14, .035), m.orange, f, 0, s * (H / 2 - .055)); mesh(roundBox(.11, H, .14, .035), m.orange, f, s * (W / 2 - .055), 0); }
     mesh(box(W - .12, H - .12, .05), m.white, f);
+    for (const a of [-1, 1]) {
+      mesh(box(W - .19, .022, .014), m.brass, f, 0, a * (H / 2 - .105), .071);
+      mesh(box(.022, H - .2, .014), m.brass, f, a * (W / 2 - .105), 0, .071);
+      for (const b of [-1, 1]) mesh(cyl(.029, .018, 'z', 12), m.brass, f, a * (W / 2 - .055), b * (H / 2 - .055), .075);
+    }
+    const pane = mesh(box(W - .226, H - .226, .012), glass(0xd8edf9, .084), f, 0, 0, .05);
+    pane.renderOrder = 2;
     const front = sheet(720, 540, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 720, 540); g.save(); g.translate(30, 28); g.scale(660 / 120, 420 / 86); g.beginPath(); g.rect(0, 0, 120, 86); g.clip(); PHOTO[i](g); g.restore(); type(g, name, 360, 493, 58, '#16283b'); });
     face(W - .2, H - .2, front, f, 0, 0, .03);
     const back = sheet(1024, 768, g => {
@@ -295,6 +342,7 @@ function buildPhotos(V, scene, m) {
     if (i === 1) P.note = back;
     face(W - .2, H - .2, back, f, 0, 0, -.03).rotation.y = Math.PI;
     for (const s of [-1, 1]) mesh(roundBox(.1, .16, .03, .012), m.steel, f, s * .5, H / 2 - .1, -.075);
+    for (const a of [-1, 1]) mesh(cyl(.024, .017, 'z', 8), m.silver, f, a * .5, H / 2 - .079, -.091);
     V.part(f, 'pic' + i); return f;
   });
 }
@@ -304,6 +352,13 @@ function buildLog(V, scene, m) {
   for (const x of [-2.75, 2.75]) { mesh(roundBox(.16, 3.45, .3, .05), m.steel, G, x, 1.72, -.1); mesh(roundBox(.7, .12, 1, .05), m.steel, G, x, .06, 0); }
   mesh(roundBox(5.5, .14, .16, .05), m.steel, G, 0, 3.4, -.1);
   for (const y of SHELF) mesh(cyl(.035, 5.4, 'x', 14), m.brass, G, 0, y - .24, -.02);
+  mesh(roundBox(5.52, 3.27, .088, .035, 2), m.enamel, G, 0, 1.764, -.22);
+  for (const x of [-2.75, 2.75]) {
+    repeat(G, cyl(.055, .04, 'z', 6), m.brass, 5, (o, i) => o.position.set(x, SHELF[i], .057));
+    mesh(roundBox(.222, .163, .32, .045, 2), m.orange, G, x, 3.41, -.1);
+    mesh(roundBox(.24, .16, .395, .037, 2), m.enamel, G, x, .186, -.1);
+  }
+  Kit.contact(G, 0, .007, -.13, 8.56, 1.73, .59);
   P.cards = [0, 1, 2, 3, 4].map(i => {
     const c = group(G), s = sheet(1500, 156, (g, w, h) => {
       if (S.round < 0) return; const [t, msg] = events()[i], bell = i === 3;
@@ -311,34 +366,66 @@ function buildLog(V, scene, m) {
     });
     mesh(roundBox(5.2, .54, .1, .04), i === 3 ? m.red : m.orange, c); face(5.08, .5, s, c, 0, 0, .056);
     if (i === 3) { mesh(new THREE.SphereGeometry(.17, 24, 14, 0, TAU, 0, Math.PI / 2), m.red, c, 2.2, -.08, .12); mesh(cyl(.2, .04), m.brass, c, 2.2, -.1, .12); }
+    for (const s of [-1, 1]) mesh(cyl(.063, .15, 'x', 12), m.brass, c, s * 2.612);
+    mesh(box(.014, .37, .012), m.silver, c, -1.42, 0, .058);
+    if (i === 3) {
+      mesh(cyl(.031, .081, 'y', 10), m.brass, c, 2.2, .092, .12);
+      mesh(cyl(.092, .035, 'y', 20), m.brass, c, 2.2, .143, .12);
+      mesh(new THREE.SphereGeometry(.024, 12, 8), m.white, c, 2.113, .02, .22).castShadow = false;
+    }
     V.part(c, 'cards'); return { g: c, s };
   });
 }
 
 function buildRobot(V, scene, m) {                      // your team's helper
   const r = P.robot = group(scene, -4.75, 0, -.5); r.rotation.y = .22;
-  for (const s of [-1, 1]) { mesh(roundBox(.42, .3, .62, .1), m.blue, r, s * .36, .15, .06); mesh(cyl(.13, .3), m.steel, r, s * .36, .42); }
+  P.robotShadow = Kit.contact(scene, -4.75, .005, -.44, 2.84, 1.87, .61);
+  for (const s of [-1, 1]) { mesh(roundBox(.42, .3, .62, .1), m.blue, r, s * .36, .15, .06); mesh(cyl(.13, .3), m.steel, r, s * .36, .42); mesh(new THREE.TorusGeometry(.16, .025, 8, 28).rotateX(Math.PI / 2), m.dark, r, s * .36, .308, .06); }
   mesh(roundBox(1.25, .95, .8, .2), m.pale, r, 0, 1.0); mesh(roundBox(.66, .34, .1, .05), m.blue, r, 0, 1.02, .39);
   for (let i = -1; i <= 1; i++) mesh(cyl(.05, .05, 'z', 16), m.lit, r, i * .18, 1.02, .45);
+  for (const s of [-1, 1]) {
+    mesh(roundBox(.29, .042, .035, .016, 2), m.pale, r, s * .36, .164, .371);
+    mesh(cyl(.157, .17, 'x'), m.silver, r, s * .638, 1.307, .081);
+    mesh(cyl(.071, .069, 'z', 6), m.steel, r, s * .445, 1.271, .39);
+    mesh(cyl(.041, .045, 'z', 12), m.silver, r, s * .445, 1.271, .423);
+  }
+  repeat(r, roundBox(.36, .034, .05, .016, 2), m.steel, 3, (o, i) => o.position.set(0, .714 + i * .052, .385));
   mesh(cyl(.2, .16), m.steel, r, 0, 1.54);
+  mesh(cyl(.217, .033), m.blue, r, 0, 1.536);
   const h = P.head = group(r, 0, 2.15);
   mesh(roundBox(1.6, 1.12, 1.05, .26), m.pale, h); mesh(roundBox(1.24, .72, .12, .06), m.dark, h, 0, -.02, .5);
+  mesh(roundBox(1.356, .824, .14, .067, 3), m.blue, h, 0, -.02, .462);
+  const visor = mesh(roundBox(1.26, .738, .092, .044, 3), glass(0xb6f3ff, .12), h, 0, -.02, .57);
+  visor.renderOrder = 2;
+  for (const s of [-1, 1]) {
+    mesh(ring(.184, .11, .073, 'x', 32), m.silver, h, s * .94);
+    mesh(cyl(.075, .065, 'x', 18), m.lit, h, s * .948);
+    repeat(h, cyl(.022, .024, 'z', 12), m.blue, 3, (o, i) => o.position.set(s * (.403 + i * .058), -.239, .556));
+  }
+  mesh(cyl(.119, .066), m.blue, h, 0, .576);
   P.eyes = [-1, 1].map(s => { const e = mesh(roundBox(.13, .26, .05, .025), m.lit, h, s * .28, .06, .57); e.castShadow = false; return e; });
   const smile = mesh(new THREE.TorusGeometry(.13, .03, 8, 20, Math.PI).rotateZ(Math.PI), m.lit, h, 0, -.12, .57); smile.castShadow = false;
   for (const s of [-1, 1]) mesh(cyl(.22, .16, 'x'), m.blue, h, s * .86, 0);
   mesh(cyl(.04, .3, 'y', 12), m.steel, h, 0, .68); mesh(new THREE.SphereGeometry(.13, 20, 14), m.yellow, h, 0, .88);
   P.arm = group(r, .68, 1.3, .05); mesh(roundBox(.24, .72, .28, .1), m.blue, P.arm, .1, -.26, .08); mesh(new THREE.SphereGeometry(.17, 20, 14), m.pale, P.arm, .12, -.62, .22);
+  mesh(cyl(.134, .112, 'z', 20), m.pale, P.arm, .098, .004, .224);
+  mesh(cyl(.077, .1, 'z', 6), m.steel, P.arm, .098, .004, .266);
+  mesh(new THREE.SphereGeometry(.057, 14, 8), m.brass, P.arm, .12, 1.069, .24);
   mesh(cyl(.035, 1.9, 'y', 12), m.steel, P.arm, .12, .1, .24); const fl = mesh(box(.72, .42, .03), m.yellow, P.arm, .5, .82, .24); mesh(box(.72, .13, .036), m.orange, P.arm, .5, .82, .24); fl.castShadow = true;
   const left = mesh(roundBox(.24, .78, .28, .1), m.blue, r, -.76, 1.02, .05); left.rotation.z = -.22;
+  mesh(roundBox(.29, .13, .328, .055), m.steel, r, -.848, .694, .056);
+  mesh(roundBox(.28, .241, .35, .106), m.pale, r, -.86, .556, .056);
+  for (const s of [-1, 1]) mesh(roundBox(.116, .18, .222, .054, 2), m.pale, r, -.86 + .105 * s, .46, .056);
+  for (const s of [-1, 1]) mesh(roundBox(.435, .07, .64, .032, 2), m.dark, r, s * .36, .036, .06);
   V.part(r, 'robot');
 }
 
 const V = Kit.stage({
-  az: .13, el: .13, elLim: [-.02, 1.1], azLim: [-1.1, 1.1], shadow: 9,
+  az: .236, el: .225, elLim: [-.02, 1.1], azLim: [-1.1, 1.1], shadow: 9,
   sorry: 'This browser can’t show the 3D stage. Every puzzle still works with the buttons and text.',
   frame() {
-    if (S.close) return [{ x: [-2.75, 2.75], y: S.cur === 1 ? [.4, 3.1] : [0, 3.45], z: [.2, 1.2] }];
-    if (!roomy()) return [{ x: [-2.8, 2.9], y: [-.15, 3.5], z: [.5, 1.1] }, { x: [-2.6, 2.6], y: [0, 4.6], z: [-3.2, -1] }];
+    if (S.close) return [{ x: [-2.96, S.cur === 0 ? 3.41 : 3.14], y: S.cur === 1 ? [.08, 3.41] : [-.12, 3.52], z: [S.cur === 0 ? -1.62 : 0, 1.46] }];
+    if (!roomy()) return [{ x: [-2.96, S.cur === 0 ? 3.44 : 3.05], y: [-.26, 3.62], z: [-.55, 1.32] }, { x: [-2.66, 2.66], y: [0, 4.38], z: [-2.8, -1] }];
     return [{ x: [-2.95, 2.95], y: [-.1, 3.2], z: [.8, 1.1] }, { x: [-5.75, -5], y: [0, 3], z: [-1, .1] }, { x: [-5, 7.25], y: [-.2, 6.35], z: [-3.2, -1] }];
   },
   build(V) {
@@ -347,28 +434,66 @@ const V = Kit.stage({
       steel: metal(0x66727f, .7, .38), silver: metal(0xc5ced7, .7, .34), brass: metal(0xe0a326, .8, .28), green: metal(0x0f9355, .35, .4), orange: metal(0xf56a08, .3, .4), blue: metal(0x2f74ee, .35, .4), red: metal(0xc5372c, .2, .45),
       wood: matte(0x8a5a36, .6), white: matte(0xffffff), pale: metal(0xdbe9f6, .15, .35), dark: matte(0x142338, .3), lit: glow(0x5ff5c4), yellow: metal(0xffc21f, .2, .4), deck: metal(0xc3ccd5, .25, .62),
     };
+    m.enamel = metal(0x223e60, .44, .43);
+    m.deck.color.set(0x93aabf);
+    // An inset circuit pattern on the display plinth. The busy part stays under the props.
+    m.deck.map = Kit.texture(1536, 768, (g, w, h) => {
+      g.fillStyle = '#edf6ff'; g.fillRect(0, 0, w, h); g.lineWidth = 4; g.lineJoin = 'round';
+      for (const x of [0, w]) for (const y of [0, h]) {
+        g.save(); g.translate(x, y); g.scale(x ? -1 : 1, y ? -1 : 1);
+        for (let i = 0; i < 4; i++) {
+          const k = i * 23, a = 488 - k * 2, b = 127 + k;
+          g.strokeStyle = i % 2 ? '#c4d7ed' : '#ffffff';
+          g.beginPath(); g.moveTo(0, b); g.lineTo(94, b); g.lineTo(165, b - 71); g.lineTo(a, b - 71); g.stroke();
+          g.beginPath(); g.arc(a + 8, b - 71, 8, 0, TAU); g.stroke();
+        }
+        g.restore();
+      }
+    });
     // the stage
     mesh(roundBox(14.6, .4, 7, .12), m.deck, scene, .5, -.2, -1.2); mesh(roundBox(14.7, .12, 7.1, .05), m.blue, scene, .5, -.3, -1.2); V.floor(-.41);
+    Kit.contact(scene, .5, -.406, -1.2, 20, 10, .35);
+    mesh(roundBox(14.67, .078, 7.08, .036, 2), m.enamel, scene, .5, -.158, -1.2);
+    repeat(scene, cyl(.037, .022, 'z', 6), m.silver, 18, (o, i) => o.position.set(-6.38 + i * .807, -.155, 2.34));
     P.sta = [0, 1, 2].map(() => group(scene));
-    buildCipher(V, scene, m); buildPhotos(V, scene, m); buildLog(V, scene, m); buildRobot(V, scene, m);
+    buildCipher(V, scene, m); buildPhotos(V, scene, m); buildLog(V, scene, m);
+    const stands = P.stands = group(scene);
+    buildRobot(V, stands, m);
 
     // flagpoles
     P.flag = POLE.map((x, i) => {
-      const z = -3.2; mesh(cyl(.3, .16, 'y', 40, .22), m.brass, scene, x, .08, z); mesh(cyl(.055, TALL, 'y', 20), m.silver, scene, x, TALL / 2, z); mesh(new THREE.SphereGeometry(.12, 24, 16), m.brass, scene, x, TALL + .06, z);
-      const s = sheet(512, 320, (g, w, h) => { g.fillStyle = '#2867d6'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffc928'; g.fillRect(0, h - 46, w, 46); type(g, '+' + puzzles[i].points, w / 2 + 6, 138, 170, '#fff'); });
-      const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1, 16, 4).translate(.8, 0, 0), new THREE.MeshStandardMaterial({ map: s.tex, roughness: .8, side: THREE.DoubleSide })); cloth.castShadow = true; cloth.position.set(x + .06, 1, z); scene.add(cloth);
-      const pole = mesh(cyl(.4, TALL, 'y', 10), new THREE.MeshBasicMaterial({ visible: false }), scene, x, TALL / 2, z); pole.castShadow = false; V.part(pole, 'pole' + i);
+      const z = -3.2; mesh(cyl(.3, .16, 'y', 40, .22), m.brass, stands, x, .08, z); mesh(cyl(.055, TALL, 'y', 20), m.silver, stands, x, TALL / 2, z); mesh(new THREE.SphereGeometry(.12, 24, 16), m.brass, stands, x, TALL + .06, z);
+      mesh(cyl(.093, .31, 'y', 20), m.steel, stands, x, .272, z);
+      for (const y of [.45, TALL - .17]) mesh(cyl(.082, .065), m.brass, stands, x, y, z);
+      mesh(cyl(.013, TALL - .46, 'y', 8), m.enamel, stands, x - .083, TALL / 2 + .026, z);
+      const s = sheet(512, 320, (g, w, h) => { g.fillStyle = '#2867d6'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffc928'; g.fillRect(0, h - 46, w, 46);
+        g.strokeStyle = '#fff3'; g.lineWidth = 3; g.setLineDash([8, 5]); g.strokeRect(11, 10, w - 22, h - 20);
+        g.fillStyle = '#eff6fe'; g.fillRect(0, 0, 16, h);
+        type(g, '+' + puzzles[i].points, w / 2 + 6, 138, 170, '#fff'); });
+      const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1, 32, 12).translate(.8, 0, 0), new THREE.MeshStandardMaterial({ map: s.tex, roughness: .8, side: THREE.DoubleSide })); cloth.castShadow = true; cloth.position.set(x + .06, 1, z); stands.add(cloth);
+      const pole = mesh(cyl(.4, TALL, 'y', 10), new THREE.MeshBasicMaterial({ visible: false }), stands, x, TALL / 2, z); pole.castShadow = false; V.part(pole, 'pole' + i);
+      for (const y of [-.415, .415]) mesh(ring(.075, .057, .053, 'y', 18), m.brass, cloth, -.06, y);
+      V.part(cloth, 'pole' + i);
       return cloth;
     });
 
     // podiums: as tall as the score
     P.pod = TEAMS.map((t, i) => {
-      const x = 4.25 + i * 1.3, z = -1.7, g = group(scene, x, 0, z), mat = metal(new THREE.Color(t.color), .2, .5), s = sheet(320, 320, (c, w, h) => {
+      const x = 4.25 + i * 1.3, z = -1.7, g = group(stands, x, 0, z), mat = metal(new THREE.Color(t.color), .2, .5), s = sheet(320, 320, (c, w, h) => {
         c.fillStyle = '#fff'; c.beginPath(); c.roundRect(0, 0, w, h, 34); c.fill(); type(c, t.mine ? 'You' : t.name, w / 2, 92, 92, t.color); type(c, String(t.mine ? points() : t.points), w / 2, 220, 122, '#16283b');
       });
-      const block = mesh(new THREE.BoxGeometry(1.2, 1, 1.2).translate(0, .5, 0), mat, g), sign = mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: s.tex, transparent: true, roughness: .7, emissive: 0xffffff, emissiveMap: s.tex, emissiveIntensity: .22 }), g, 0, .6, .61); sign.renderOrder = 1;
+      const block = mesh(roundBox(1.2, 1, 1.2, .08, 3).translate(0, .5, 0), mat, g), sign = mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: s.tex, transparent: true, roughness: .7, emissive: 0xffffff, emissiveMap: s.tex, emissiveIntensity: .22 }), g, 0, .6, .61); sign.renderOrder = 1;
+      Kit.contact(g, 0, .007, 0, 2.18, 2.4, .59);
+      mesh(roundBox(1.265, .084, 1.25, .039, 2), m.enamel, g, 0, .044);
+      const inset = group(g);
+      mesh(roundBox(1.072, 1.072, .047, .022, 2), m.enamel, inset, 0, 0, .595);
+      sign.position.z = .627;
       const top = group(g), pawn = metal(new THREE.Color(t.color), .3, .35); mesh(cyl(.3, .1), m.brass, top, 0, .05); mesh(cyl(.25, .62, 'y', 32, .1), pawn, top, 0, .4); mesh(new THREE.SphereGeometry(.22, 28, 18), pawn, top, 0, .82);
-      return { block, sign, top, s };
+      mesh(roundBox(1.21, .065, 1.205, .029, 2), mat, top, 0, -.018);
+      mesh(cyl(.395, .056, 'y', 40, .364), m.enamel, top, 0, .025);
+      mesh(ring(.293, .138, .045), m.brass, top, 0, .139);
+      mesh(ring(.163, .073, .062), m.brass, top, 0, .612);
+      return { block, sign, top, inset, s };
     });
     P.bits = Kit.dots(scene, 90, box(.13, .09, .02), matte(0xffffff));
 
@@ -424,13 +549,21 @@ function draw(dt) {
   });
   P.flag.forEach((f, i) => {
     const k = ease(S.up[i]); f.visible = k > .01; if (!f.visible) return; f.position.y = lerp(1, TALL - .62, k);
-    const p = f.geometry.attributes.position; for (let j = 0; j < p.count; j++) { const x = p.getX(j); p.setZ(j, Math.sin(x * 4 - (Kit.calm.matches ? 0 : S.t * 4) + i) * .1 * x); } p.needsUpdate = true; f.geometry.computeVertexNormals();
+    const { position: p, uv } = f.geometry.attributes, t = Kit.calm.matches ? 0 : S.t * 3.8;
+    for (let j = 0; j < p.count; j++) {
+      const u = uv.getX(j), v = uv.getY(j), a = u * 7 - t + i + .5 * v;
+      const wave = Math.sin(a) * .135 + .038 * Math.sin(1.91 * a + v);
+      p.setXYZ(j, u * (1.6 - .05 * u), v - .5 - .074 * u * u + .032 * u * Math.cos(a), u * wave);
+    }
+    p.needsUpdate = true; f.geometry.computeVertexNormals();
   });
-  P.pod.forEach((p, i) => { const h = 1.15 + S.pods[i] / 450 * 1.75; p.block.scale.y = h; p.sign.position.y = h - .57; p.top.position.y = h; });
+  P.pod.forEach((p, i) => { const h = 1.15 + S.pods[i] / 450 * 1.75; p.block.scale.y = h; p.sign.position.y = p.inset.position.y = h - .57; p.top.position.y = h; });
   const j = S.hop > 0 ? Math.abs(Math.sin(S.hop * Math.PI / .7)) : 0; P.robot.position.y = j * .45; P.arm.rotation.z = -.1 + j * .5; P.head.rotation.z = Math.sin(S.t * 1.3) * .03;
+  P.robotShadow.material.opacity = .61 - .29 * j;
   P.eyes.forEach(e => { e.scale.y = S.t % 4 > 3.85 ? .15 : 1; });
   P.bits.begin(); for (const b of S.bits) { tmp.e.set(b.a, b.a * .7, b.a * .4); tmp.m.compose(tmp.p.set(...b.p), tmp.q.setFromEuler(tmp.e), tmp.s); P.bits.addMatrix(tmp.m, b.c); } P.bits.end();
   const wide = roomy();
+  P.stands.visible = wide && !S.close;
   for (const t of V.tags) if (t.cls === 'part') t.show = t.on === 9 ? wide && !S.close && S.cur !== 1 : t.on === 8 ? wide && !S.close : S.cur === 0 ? t.on === 0 : S.cur === 1 ? t.on === (S.pic < 0 ? 1 : 2) : t.on === 3; else t.show = !S.close && wide;
   V.render(dt);
 }

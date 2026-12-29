@@ -102,7 +102,7 @@
 <script src="../shared/kit.js"></script>
 <script>
 'use strict';
-const { $, clamp, lerp, wrap, TAU, put, say, toggle, slider, box, roundBox, cyl, ring, lathe, slab, curve, pipe, metal, matte, glass, glow, mesh, group, dots } = Kit;
+const { $, clamp, lerp, wrap, TAU, put, say, toggle, slider, box, roundBox, cyl, ring, lathe, slab, curve, pipe, metal, matte, glass, glow, mesh, group, dots, repeat, texture } = Kit;
 const fmt = n => Math.round(n).toLocaleString('en-US');
 const follow = (dt, tau) => 1 - Math.exp(-dt / tau);
 
@@ -280,9 +280,102 @@ function halo(size) {                             // soft round glow that always
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); s.scale.setScalar(size); s.raycast = () => {}; return s;
 }
 
+// A cross-section exposes strata in the soil. ExtrudeGeometry uses world x and y on the cut faces.
+function earth() {
+  const m = matte(0xffffff, .95);
+  m.map = texture(1024, 512, (g, w, h) => {
+    g.fillStyle = '#93613f'; g.fillRect(0, 0, w, h);
+    const layers = ['#d39a62', '#bc8158', '#a9704b', '#ad7953', '#996644', '#855236', '#794f3c', '#93613f'];
+    for (let j = 0; j < layers.length; j++) {
+      g.beginPath(); g.moveTo(0, h);
+      for (let x = 0; x <= w; x += 4) {
+        const u = TAU * x / w;
+        g.lineTo(x, 38 + j * 58 + 21 * Math.sin(u * 2 + j * .46) + 9 * Math.sin(4 * u + .1 * j) + 3 * Math.cos(9 * u + j));
+      }
+      g.lineTo(w, h); g.fillStyle = layers[j]; g.fill();
+      g.lineWidth = 2; g.strokeStyle = '#f9d79736'; g.stroke();
+    }
+    for (let i = 0; i < 2400; i++) {
+      const r = 1 + (i * .7923 % 1) ** 8 * 8;
+      g.beginPath(); g.ellipse(i * 187.59 % w, i * 76.23 % h, r, r * .44, .3 * Math.sin(i), 0, TAU);
+      g.fillStyle = i % 2 ? '#f4c28947' : '#4e2b212e'; g.fill();
+    }
+  }, [1 / 16, 1 / 8]);
+  m.map.offset.set(.46, .227);
+  return m;
+}
+
+function landscape(scene, ridge) {
+  // Each peak has a skirt of rock and an irregular snow line on the same ridges.
+  const pos = [], colors = [];
+  const face = (a, b, c, color) => {
+    pos.push(...a, ...b, ...c);
+    const rgb = new THREE.Color(color).toArray(); colors.push(...rgb, ...rgb, ...rgb);
+  };
+  const rock = [0x788ea3, 0x809baf, 0x6985a1, 0x94adbe, 0x8ca5b9], snow = [0xf6fcff, 0xd7e8f6, 0xe9f5ff];
+  for (const [x, y, r, height] of [[-6, 6.8, 1.95, 2.1], [-3.55, 7.05, 2.32, 3.1], [-.65, 6.57, 2.55, 4.7],
+    [2.4, 5.36, 2.4, 4.3], [4.83, 4.4, 2, 3.35], [7.23, 3.31, 1.8, 2.6]]) {
+    const peak = [x, y, -D - 1.79], foot = [], cap = [];
+    for (let i = 0; i < 11; i++) {
+      const a = i / 11 * TAU, k = .9 + .13 * Math.sin(i * 2.06 + x), f = (.69 + .21 * Math.sin(i * 2.91 + x)) / height;
+      const base = [clamp(x + r * k * Math.cos(a), X0, X1), y - height, peak[2] + k * 1.2 * Math.sin(a)];
+      foot.push(base); cap.push(base.map((v, j) => lerp(peak[j], v, f)));
+    }
+    for (let i = 0; i < 11; i++) {
+      const j = (i + 1) % 11;
+      face(peak, cap[j], cap[i], snow[i % 3]);
+      face(cap[i], cap[j], foot[i], rock[i % 5]); face(foot[i], cap[j], foot[j], rock[(i + 2) % 5]);
+    }
+  }
+  // Fold the hillside around the back of the lake and slope it down to the town.
+  const levels = ridge.map(([x, y], i) => [[x, -1.6, -D], [x, y - .7 + .22 * Math.cos(i * 7), -D + .016],
+    [x, y - .24, -D - .27], [x, y, -D - .78], [x, y - .4, -D - 1.74], [x, -1.6, -D - 1.74]]);
+  const greens = [0x437e46, 0x518f43, 0x59984b, 0x488951, 0x478044];
+  for (let i = 1; i < levels.length; i++) for (let j = 1; j < levels[i].length; j++) {
+    const l = levels[i - 1], r = levels[i], k = (i * 3 + j) % 5;
+    face(l[j - 1], r[j - 1], r[j], greens[k]); face(l[j - 1], r[j], l[j], greens[(k + 2) % 5]);
+  }
+  for (const end of [levels[0], levels[levels.length - 1]]) {
+    for (let i = 1; i < end.length - 1; i++) face(end[0], end[i], end[i + 1], 0x52874a);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); geo.computeVertexNormals();
+  mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }), scene).castShadow = false;
+
+  const trees = [[5.2, .24, -1.96, .78], [8.2, .23, -2.7, .95], [8.17, 1.14, -4.27, 1.23],
+    [5.82, 1.12, -4.13, 1.09], [5.32, 1, -3.16, .91], [7.8, 1.13, -4, 1.06], [6.28, 1.13, -4.2, .75]];
+  for (let i = 0; i < 12; i++) {
+    const x = -7.05 + .48 * (i * .54 % 1);
+    trees.push([x, 5.1 - (x + 6.4) - .055, -.25 - i * .271 - (i > 5 ? 1.07 : 0), .67 + .58 * (i * .784 % 1)]);
+  }
+  for (let i = 1; i < ridge.length - 1; i++) {
+    const [x, y] = ridge[i], [a, b] = ridge[i + 1];
+    for (let j = 0; j < 5; j++) {
+      const t = (j + .32) / 5, off = (j + i * .71) % 2;
+      trees.push([lerp(x, a, t), lerp(y, b, t) - .12 * off - .03, -D - .78 + .24 * off, .4 + .4 * ((j * .63 + i * .489) % 1)]);
+    }
+  }
+  repeat(scene, cyl(.039, .32, 'y', 7), matte(0x76533a), trees.length, (o, i) => {
+    const [x, y, z, s] = trees[i]; o.position.set(x, y + .14 * s, z); o.scale.setScalar(s);
+  });
+  const pine = repeat(scene, new THREE.ConeGeometry(.19, .42, 8), matte(0xffffff, .9), trees.length * 3, (o, i) => {
+    const [x, y, z, s] = trees[Math.floor(i / 3)], k = i % 3;
+    o.position.set(x, y + (.33 + k * .163) * s, z); o.rotation.y = i * 1.53; o.scale.set(s * (1 - k * .14), s * (1 - k * .055), s * (1 - k * .14));
+  });
+  pine.castShadow = true;
+  for (let i = 0; i < pine.count; i++) pine.setColorAt(i, new THREE.Color([0x176147, 0x257757, 0x378d58][i % 3]).multiplyScalar(.82 + .5 * (Math.floor(i / 3) * .61 % 1)));
+  const stones = repeat(scene, new THREE.DodecahedronGeometry(1), matte(0x8c9085), 33, (o, i) => {
+    const x = -6.37 + (i * .3539 % 1) * 2.65, r = .04 + .12 * (i * .736 % 1);
+    o.scale.set(r, .77 * r, 1.26 * r); o.rotation.set(i, .81 * i, .35);
+    o.position.set(x, BED + (-2.9 - x) * 1.4, -.22 - 3.91 * (i * .89 % 1));
+  });
+  stones.castShadow = true;
+}
+
 function build(V) {
   const { scene } = V;
-  const soil = matte(0xa37a55, .95), grass = matte(0x62a552, .95), grass2 = matte(0x4f9148, .95), concrete = matte(0xb4bcc4, .85), cut = matte(0xd5dadf, .85);
+  const soil = earth(), grass = matte(0x68a942, .95), concrete = matte(0xb4bcc4, .85), cut = matte(0xd5dadf, .85);
   const steel = metal(0x8a96a3, .6, .38), dark = metal(0x4d5a68, .55, .45), spun = metal(0xf56a08, .3, .38), copper = metal(0xb75a24, .75, .3), hand = metal(0x0f9355, .3, .42), wall = matte(0xe9e2d6, .9);
   const red = matte(0xc5372c, .55), pale = metal(0xdfe6ec, .35, .4);
   const layer = (pts, z0, z1, mats, parent = scene) => mesh(slab(pts, z1 - z0), mats, parent, 0, 0, (z0 + z1) / 2);   // [x, y] outline between two depths
@@ -295,23 +388,37 @@ function build(V) {
   mud.material.side = THREE.DoubleSide; mud.castShadow = false;
   mesh(box(1.3, .02, D), matte(0xc2a077, 1), scene, -2.25, BED + .005, -D / 2);
   const ridge = [[X0, -1.6], [X1, -1.6], [X1, 1.75], [7.2, 2.0], [6, 1.7], [4.6, 2.2], [3.2, 2.6], [1.9, 3.4], [.7, 4.6], [-.8, 5.35], [-2.8, 5.5], [-4.2, 5.4], [-5.6, 5.85], [X0, 5.9]];
-  layer(ridge, -D - .5, -D, [grass2, grass2]);
+  landscape(scene, ridge.slice(2).reverse());
   layer([[4.7, -1], [X1, -1], [X1, .25], [5.05, .25], [4.7, 0]], -2.95, -1.75, [grass, grass]);
   layer([[4.7, -1], [X1, -1], [X1, 1.15], [5.5, 1.15], [4.75, .7]], -D, -2.95, [grass, grass]);
-  const far = matte(0x9db4c9, 1), snow = matte(0xffffff, .9); snow.emissive.set(0xffffff); snow.emissiveIntensity = .3;
-  layer([[X0, 0], [X1, 0], [X1, 2.4], [7.3, 3.2], [6.4, 2.7], [5.0, 4.3], [4.0, 3.5], [2.7, 5.2], [1.3, 4.6], [-.4, 6.5], [-1.7, 5.7], [-3.1, 6.9], [-4.9, 5.9], [-6.2, 6.8], [X0, 6.2]], -D - 1.5, -D - 1.2, far);
-  for (const c of [[[5.0, 4.3], [4.55, 3.905], [4.8, 3.98], [5.0, 3.8], [5.2, 3.95], [5.4, 3.843]], [[2.7, 5.2], [2.0, 4.9], [2.4, 4.78], [2.7, 4.55], [2.95, 4.75], [3.25, 4.481]], [[-.4, 6.5], [-1.2, 6.008], [-.75, 5.95], [-.4, 5.55], [-.1, 5.85], [.35, 5.662]], [[-3.1, 6.9], [-4.0, 6.4], [-3.5, 6.3], [-3.1, 6.0], [-2.75, 6.3], [-2.3, 6.214]]]) layer(c, -D - 1.2, -D - 1.14, snow).castShadow = false;
-  const leaf = matte(0x3d8347, .9), leaf2 = matte(0x4c9a55, .9), bark = matte(0x7a5a41, .9);
-  const tree = (x, y, z, s = 1, i = 0) => { mesh(new THREE.CylinderGeometry(.035 * s, .045 * s, .2 * s, 8), bark, scene, x, y + .1 * s, z); mesh(new THREE.ConeGeometry(.19 * s, .5 * s, 12), i % 2 ? leaf : leaf2, scene, x, y + .4 * s, z); mesh(new THREE.ConeGeometry(.14 * s, .36 * s, 12), i % 2 ? leaf : leaf2, scene, x, y + .62 * s, z); };
-  [[-6.95, 5.6, -.5, 1.1], [-7, 5.65, -1.2, .8], [-6.85, 5.5, -3.7, 1.2], [-6.95, 5.6, -4.3, .9], [5.35, .25, -1.95, .8], [8.15, .25, -2.7, .9], [8.2, 1.15, -4.3, 1.1], [5.85, 1.15, -4.2, .9], [5.2, .95, -3.2, .75]].forEach((q, i) => tree(...q, i));
-
   /* the lake: its top and cut front are redrawn as the level moves */
-  const waterTop = new THREE.MeshStandardMaterial({ color: 0x2b8fe0, metalness: .1, roughness: .2, transparent: true, opacity: .93 });
-  const waterCut = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: .45, transparent: true, opacity: .95, side: THREE.DoubleSide });
-  P.lakeTop = mesh(new THREE.PlaneGeometry(1, 1, 28, 14), waterTop, scene); P.lakeTop.frustumCulled = false;
+  const waterTop = new THREE.MeshStandardMaterial({ color: 0x20b4d6, metalness: .02, roughness: .44, envMapIntensity: .32, transparent: true, opacity: .94 });
+  // Project small ripples in world units across the reservoir, river and moving spillway.
+  const ripples = P.ripples = texture(512, 256, (g, w, h) => {
+    g.fillStyle = '#b7d6f4'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 285; i++) {
+      const x = i * 151.978 % w, y = i * 89.076 % h, r = 3 + 22 * (i * .619 % 1);
+      g.strokeStyle = i % 5 ? '#6eabdd6c' : '#ffffffbd'; g.lineWidth = 1 + 2.4 * (i * .826 % 1);
+      for (const k of [-w, 0, w]) {
+        g.beginPath(); g.moveTo(x + k, y); g.quadraticCurveTo(x + r * .5 + k, y - 3, x + r + k, y); g.stroke();
+      }
+    }
+  });
+  waterTop.map = ripples;
+  waterTop.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace('#include <uv_vertex>', `
+      #include <uv_vertex>
+      vec3 waterPos = (modelMatrix * vec4(position, 1.)).xyz;
+      vMapUv = (mapTransform * vec3(waterPos.x * .33, waterPos.z * .53 + waterPos.y * .43, 1.)).xy;
+    `);
+  };
+  const waterCut = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: .64, envMapIntensity: .22, transparent: true, opacity: .93, side: THREE.DoubleSide });
+  P.lakeTop = mesh(new THREE.PlaneGeometry(1, 1, 50, 30), waterTop, scene); P.lakeTop.frustumCulled = false;
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3)); fg.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
-  fg.setAttribute('color', new THREE.Float32BufferAttribute([.05, .36, .8, .05, .36, .8, .012, .12, .42, .012, .12, .42], 3)); fg.setIndex([0, 3, 1, 1, 3, 2]);
+  fg.setAttribute('color', new THREE.Float32BufferAttribute([.014, .53, .79, .012, .43, .79, .004, .052, .24, .006, .102, .42], 3)); fg.setIndex([0, 3, 1, 1, 3, 2]);
   P.lakeCut = mesh(fg, waterCut, scene); P.lakeCut.frustumCulled = false;
+  P.waterline = mesh(box(1, .027, .022), glow(0xb8f6ff, .8), scene);
+  P.waterline.castShadow = false;
   V.part(P.lakeTop, 'lake'); V.part(P.lakeCut, 'lake');
 
   /* the river that fills it */
@@ -325,6 +432,20 @@ function build(V) {
   layer([[FACE, -1], [1.3, -1], [downX(-.2), -.2], pt(.75, -hw), pt(FACE, -hw)], -.62, 0, [cut, concrete], damG);
   layer([[FACE, 5.2], [FACE, PIPE.y(FACE) + hw], pt(wellL, hw), [wellL, 5.2]], -.62, 0, [cut, concrete], damG);
   layer([[wellR, 5.2], pt(wellR, hw), pt(.72, hw), [downX(PIPE.y(.72) + hw), PIPE.y(.72) + hw], [downX(4.3), 4.3], [downX(4.3), 5.2]], -.62, 0, [cut, concrete], damG);
+  // Formwork joints, staggered anchors and coping stones reveal the scale of the concrete.
+  const forms = texture(384, 256, (g, w, h) => {
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+    g.lineWidth = 3; g.strokeStyle = '#cfd5dc'; g.strokeRect(0, 0, w, h);
+    for (const x of [42, w - 42]) for (const y of [37, h - 37]) {
+      g.beginPath(); g.arc(x, y, 3.6, 0, TAU); g.fillStyle = '#c4ccd5'; g.fill();
+    }
+    g.fillStyle = '#8994a30a';
+    for (let i = 0; i < 6300; i++) g.fillRect(i * 133.71 % w, i * 79.49 % h, i % 9 + 1, 2);
+  }, [.74, 1.11]);
+  cut.map = concrete.map = forms;
+  for (const [a, b] of [[-D, -4.1], [-2.5, -.012]]) {
+    mesh(roundBox(.91, .07, b - a, .026, 2), concrete, damG, -1.173, 5.202, (a + b) / 2);
+  }
   V.part(damG, 'dam');
   const spillG = group(scene); layer([[FACE, -1], [1.3, -1], [downX(4.3), 4.3], [-1.0, 4.8], [FACE, 4.8]], -4.1, -2.5, [cut, concrete], spillG); V.part(spillG, 'spill');
   const rail = []; for (const [a, b] of [[-2.45, -.1]]) for (const x of [FACE + .06, downX(4.3) - .06]) { rail.push([[x, 5.4, a], [x, 5.4, b]]); for (let z = a; z <= b + .01; z += (b - a) / 6) rail.push([[x, 5.2, z], [x, 5.4, z]]); }
@@ -342,6 +463,12 @@ function build(V) {
   P.gate = group(scene, (wellL + wellR) / 2, 0, PIPE.z);
   mesh(roundBox(.1, .6, .56, .025), hand, P.gate); mesh(cyl(.032, 4.7, 'y', 12), hand, P.gate, 0, 2.6); for (const y of [-.14, .14]) mesh(box(.14, .05, .5), hand, P.gate, 0, y);
   const winch = group(scene, (wellL + wellR) / 2, 5.2, PIPE.z); mesh(roundBox(.42, .1, .6, .03), dark, winch, 0, .05); for (const z of [-.22, .22]) mesh(box(.1, .42, .07), dark, winch, 0, .3, z); mesh(roundBox(.34, .1, .56, .03), hand, winch, 0, .54);
+  for (const x of [-.11, .11]) mesh(cyl(.032, .42, 'y', 10), steel, winch, x, .32);
+  const handle = P.handle = group(winch, 0, .644);
+  mesh(new THREE.TorusGeometry(.205, .022, 8, 32).rotateX(Math.PI / 2), red, handle);
+  repeat(handle, cyl(.012, .392, 'x', 8), red, 3, (o, i) => o.rotation.y = i * Math.PI / 3);
+  mesh(cyl(.039, .132, 'y', 16), steel, handle, 0, -.034);
+  mesh(cyl(.024, .12, 'y', 12), dark, handle, .18, .055);
   V.part(P.gate, 'gate'); V.part(winch, 'gate');
 
   /* pipe that wraps round the turbine and gets narrower, then the wide pipe out to the river. We only draw the far wall, so it looks cut open */
@@ -372,8 +499,10 @@ function build(V) {
   const runner = group(P.spin), blade = [], back = [];
   for (let i = 0; i <= 10; i++) { const f = i / 10, r = lerp(.11, .36, f), a = f * f * .95; blade.push([r * Math.cos(a), r * Math.sin(a)]); back.unshift([(r + .004) * Math.cos(a + .035 / r), (r + .004) * Math.sin(a + .035 / r)]); }
   const bladeGeo = slab([...blade, ...back], .27).rotateX(-Math.PI / 2);
-  for (let i = 0; i < 11; i++) mesh(bladeGeo, spun, runner).rotation.y = i * TAU / 11;
+  repeat(runner, bladeGeo, spun, 11, (o, i, a) => o.rotation.y = a).castShadow = true;
   mesh(ring(.37, .3, .03), spun, runner, 0, -.145); mesh(cyl(.34, .03), spun, runner, 0, .15); mesh(new THREE.ConeGeometry(.12, .3, 24).rotateX(Math.PI), spun, runner, 0, -.05);
+  mesh(ring(.31, .14, .025), steel, runner, 0, .178);
+  repeat(runner, cyl(.021, .022, 'y', 6), dark, 8, (o, i, a) => o.position.set(.252 * Math.sin(a), .195, .252 * Math.cos(a)));
   V.part(runner, 'turbine');
   V.part(mesh(cyl(.075, 2.2, 'y', 24), spun, P.spin, 0, 1.1), 'shaft');
   mesh(ring(.13, .075, .16), steel, scene, AX.x, .52, AX.z);
@@ -381,22 +510,41 @@ function build(V) {
 
   /* generator: magnets spin inside coils that stay still. The coils nearest you are left out so you can see in */
   const rotor = group(P.spin, 0, GEN_Y); mesh(cyl(.27, .42), spun, rotor);
+  for (const dir of [-1, 1]) {
+    const y = dir * .23;
+    mesh(ring(.272, .076, .046), steel, rotor, 0, y);
+    mesh(ring(.115, .075, .069), dark, rotor, 0, y);
+    repeat(rotor, cyl(.016, .025, 'y', 6), pale, 8, (o, i, a) => o.position.set(.198 * Math.sin(a), y + dir * .024, .198 * Math.cos(a)));
+  }
   for (let i = 0; i < 4; i++) {
     const q = group(rotor); q.rotation.y = i * TAU / 4; const n = i % 2 === 0;
     V.part(mesh(roundBox(.44, .52, .24, .05), n ? red : pale, q, 0, 0, .39), 'magnet');
     const l = words(n ? 'N' : 'S', .34, .4, { size: 66, color: n ? '#ffffff' : '#16283b' }); l.position.z = .512; q.add(l); V.part(l, 'magnet');
   }
   const stator = group(scene, AX.x, GEN_Y, AX.z);
+  const winding = Kit.winding(.182, .1, .043, .028);
   for (const deg of [67.5, 112.5, 157.5, 202.5, 247.5, 292.5]) {
     const q = group(stator); q.rotation.y = deg * TAU / 360; mesh(box(.26, .66, .16), dark, q, 0, 0, .68);
-    for (let j = 0; j < 9; j++) mesh(roundBox(.42, .058, .25, .026, 2), copper, q, 0, -.248 + j * .062, .68); V.part(q, 'coil');
+    repeat(q, winding, copper, 9, (o, i) => o.position.set(0, -.248 + i * .062, .68)).castShadow = true;
+    for (const y of [-.293, .293]) mesh(roundBox(.406, .029, .243, .012, 2), dark, q, 0, y, .68);
+    V.part(q, 'coil');
   }
   const shell = metal(0x9aa7b4, .5, .45); shell.side = THREE.DoubleSide;
   for (const y of [-.36, .36]) V.part(mesh(lathe([[.56, -.03], [.9, -.03], [.9, .03], [.56, .03], [.56, -.03]], 60, .85, TAU - 1.7), shell, stator, 0, y), 'gen');
   V.part(mesh(lathe([[.86, -.36], [.9, -.36], [.9, .36], [.86, .36], [.86, -.36]], 60, 1.5, TAU - 3), shell, stator), 'gen');
+  for (const y of [-.404, .404]) repeat(stator, cyl(.023, .036, 'y', 6), dark, 11, (o, i) => {
+    const a = .96 + (TAU - 1.92) * i / 10;
+    o.position.set(.803 * Math.sin(a), y, .803 * Math.cos(a));
+  });
   mesh(roundBox(1.9, .09, .16, .03), dark, scene, AX.x, 2.12, AX.z); mesh(cyl(.15, .15), dark, scene, AX.x, 2.2, AX.z);
   for (const s of [-1, 1]) mesh(box(.09, 1.3, .16), dark, scene, AX.x + s * .93, 1.5, AX.z - .02);
 
+  for (const s of [-1, 1]) {
+    const x = AX.x + s * .93;
+    mesh(roundBox(.31, .11, .4, .03, 2), steel, scene, x, .89, AX.z - .11);
+    mesh(cyl(.032, .056, 'z', 6), steel, scene, x, 2.12, AX.z + .09);
+    mesh(box(.16, .12, .59), concrete, scene, x, .82, -1.29);
+  }
   /* power house, front wall and half the roof cut away */
   const B0 = 1.4, B1 = 4.35, bw = B1 - B0, bm = (B0 + B1) / 2, TOP = 2.72;
   mesh(box(bw, 3.7, .1), wall, scene, bm, TOP - 1.85, -1.9); mesh(box(.1, 3.7, .95), wall, scene, B1 - .05, TOP - 1.85, -1.4);
@@ -405,6 +553,8 @@ function build(V) {
   mesh(box(bw + .14, .1, 1.05), red, scene, bm, TOP + .02, -1.45);
   for (const x of [B0 + .05, B1 - .05]) mesh(box(.1, 3.7, .1), wall, scene, x, TOP - 1.85, -.05);
   mesh(box(bw + .04, .3, .08), red, scene, bm, TOP - .08, -.04);
+  repeat(scene, roundBox(.035, .04, 1.04, .014, 1), red, 18, (o, i) => o.position.set(B0 + .04 + i * .169, TOP + .079, -1.45));
+  for (const x of [B0 + .05, B1 - .05]) for (const y of [TOP - .08, -.82]) mesh(cyl(.039, .04, 'z', 6), steel, scene, x, y, .012);
   const sign = words('POWER HOUSE', 1.9, .26, { size: 36, color: '#ffffff' }); sign.position.set(bm, TOP - .085, .004); scene.add(sign);
 
   /* a little test circuit: the coils push electrons through a bulb and a meter */
@@ -412,13 +562,16 @@ function build(V) {
   P.loop = curve([[1.82, 1.98, -.78], [1.98, 2.06, -1.4], [2.55, 2.08, -1.75], [3.1, 2.06, -1.4], [3.28, 2.0, -.78], [3.5, 1.86, -.66], [3.72, 1.72, -.66], [4.02, 1.72, -.66], [4.17, 1.62, -.66], [4.18, 1.2, -.66], [4.06, 1.0, -.66], [3.7, .97, -.62], [3.3, 1.1, -.42], [2.95, 1.07, -.2], [2.55, 1.05, -.12], [2.12, 1.07, -.22], [1.85, 1.2, -.55], [1.79, 1.55, -.62]], .5, true); P.loopLen = P.loop.getLength();
   V.part(mesh(pipe(P.loop, .024, 220, 10), copper, scene), 'coil');
   const bulb = group(scene, 3.87, 1.78, -.66); mesh(cyl(.075, .15, 'y', 24), steel, bulb, 0, 0); mesh(cyl(.05, .05, 'y', 20), dark, bulb, 0, -.09);
+  repeat(bulb, ring(.081, .067, .016, 'y', 24), pale, 4, (o, i) => o.position.y = -.05 + i * .031);
   P.glassy = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .1, transparent: true, opacity: .45, emissive: 0xffc928, emissiveIntensity: 0 });
   mesh(new THREE.SphereGeometry(.185, 28, 20), P.glassy, bulb, 0, .24);
   P.fil = glow(0x8d99a5); struts([[[-.05, .06, 0], [-.07, .24, 0]], [[-.07, .24, 0], [-.025, .29, 0]], [[-.025, .29, 0], [.025, .22, 0]], [[.025, .22, 0], [.07, .29, 0]], [[.07, .29, 0], [.05, .06, 0]]], .009, P.fil, bulb);
   P.shine = halo(1.3); P.shine.position.set(0, .24, .05); bulb.add(P.shine); V.part(bulb, 'bulb');
   const meter = group(scene, 3.87, 1.27, -.72); mesh(cyl(.27, .1, 'z', 48), dark, meter);
+  mesh(ring(.273, .235, .04, 'z'), steel, meter, 0, 0, .052);
   const dial = words('', .48, .48, { color: '#16283b', bg: '#ffffff', paint: (q, w) => { q.lineWidth = 3; for (let a = -60; a <= 60; a += 15) { const t = a * TAU / 360, c = w / 2, y = w * .68, r0 = w * .36, r1 = w * (a % 60 ? .4 : .43); q.beginPath(); q.moveTo(c + Math.sin(t) * r0, y - Math.cos(t) * r0); q.lineTo(c + Math.sin(t) * r1, y - Math.cos(t) * r1); q.stroke(); } } });
   dial.geometry = new THREE.CircleGeometry(.235, 40); dial.position.z = .055; meter.add(dial);
+  for (const x of [3.57, 4.19]) for (const y of [.954, 2.278]) mesh(cyl(.025, .037, 'z', 6), steel, scene, x, y, -.848);
   P.needle = group(meter, 0, -.085, .066); mesh(box(.016, .19, .01), red, P.needle, 0, .095); mesh(cyl(.03, .02, 'z', 20), dark, P.needle); V.part(meter, 'meter');
 
   /* transformer on the roof, towers, wires and the town */
@@ -429,7 +582,10 @@ function build(V) {
     const l = [], w = .26, t = .07, c = [[-1, -1], [1, -1], [1, 1], [-1, 1]], at = (i, f) => { const q = c[i % 4], k = lerp(w, t, f); return [x + q[0] * k, y + h * f, z + q[1] * k]; };
     for (let i = 0; i < 4; i++) { l.push([at(i, 0), at(i, 1)]); for (const [a, b] of [[0, .28], [.28, .52], [.52, .74], [.74, 1]]) l.push([at(i, a), at(i + 1, b)], [at(i + 1, a), at(i, b)]); }
     for (const f of [.82, 1]) l.push([[x, y + h * f, z - .42], [x, y + h * f, z + .42]]);
-    const g = group(scene); struts(l, .017, dark, g); const hit = mesh(box(.6, h, .8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), g, x, y + h / 2, z); hit.castShadow = false; V.part(g, 'lines');
+    const g = group(scene);
+    for (const v of c) mesh(roundBox(.17, .18, .17, .027, 1), concrete, g, x + v[0] * w, y, z + v[1] * w);
+    repeat(g, cyl(.055, .025, 'y', 10), pale, 6, (o, i) => o.position.set(x, y + h - .035 - .044 * (i % 3), z + (i < 3 ? -.396 : .396)));
+    struts(l, .017, dark, g); const hit = mesh(box(.6, h, .8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), g, x, y + h / 2, z); hit.castShadow = false; V.part(g, 'lines');
   };
   tower(5.15, .85, -3.6, 2.7); tower(6.85, 1.15, -4.15, 2.75);
   const sag = (a, b, d) => { const m = a.map((q, i) => (q + b[i]) / 2); m[1] -= d; const p = f => a.map((q, i) => q * (1 - f) * (1 - f) + 2 * f * (1 - f) * (2 * m[i] - (q + b[i]) / 2) + b[i] * f * f); return [0, .25, .5, .75, 1].map(p); };
@@ -442,6 +598,9 @@ function build(V) {
   const house = (x, y, z, w, h, n) => {
     const d = .42, m = matte(wallC[P.win.length % 6], .8), g = group(town, x, y, z), win = new THREE.MeshStandardMaterial({ color: 0x33475a, roughness: .3, emissive: 0xffae00, emissiveIntensity: 0 });
     mesh(box(w, h, d), m, g, 0, h / 2); mesh(slab([[-w / 2 - .05, 0], [w / 2 + .05, 0], [0, w * .48]], d + .08), roof, g, 0, h);
+    mesh(box(.074, .184, .026), dark, g, w * .35, .092, d / 2);
+    mesh(box(w + .06, .042, d + .044), wall, g, 0, .009);
+    if (P.win.length % 3 !== 1) mesh(box(.057, .16, .065), wall, g, -w * .28, h + w * .28, -.06);
     for (let i = 0; i < n; i++) { const q = mesh(box(.15, .17, .02), win, g, (i + .5) * w / n - w / 2, h * .52, d / 2 + .005); q.castShadow = false; }
     const q = mesh(box(.02, .14, .14), win, g, w / 2 + .005, h * .56, 0); q.castShadow = false; win.userData.halo = halo(.75); win.userData.halo.position.set(0, h * .52, d / 2 + .06); g.add(win.userData.halo); P.win.push(win);
   };
@@ -460,7 +619,7 @@ function build(V) {
 
   /* water spilling over the top */
   const sheet = [[-1.55, 4.86], [-1.0, 4.87], [-.74, 4.5], ...[3.6, 2.4, 1.2, 0, RIVER].map(y => [downX(y) + .06, y])]; P.sheet = curve(sheet.map(q => [q[0], q[1], -3.3]));
-  { const N = 60, g = new THREE.PlaneGeometry(1.5, 1, 1, N), p = g.attributes.position; for (let i = 0; i <= N; i++) { const q = P.sheet.getPointAt(i / N); for (let j = 0; j < 2; j++) p.setXYZ(i * 2 + j, q.x, q.y, j ? -2.55 : -4.05); } g.computeVertexNormals(); const m = waterTop.clone(); m.side = THREE.DoubleSide; P.spill = mesh(g, m, scene); V.part(P.spill, 'spill'); }
+  { const N = 60, g = new THREE.PlaneGeometry(1.5, 1, 1, N), p = g.attributes.position; for (let i = 0; i <= N; i++) { const q = P.sheet.getPointAt(i / N); for (let j = 0; j < 2; j++) p.setXYZ(i * 2 + j, q.x, q.y, j ? -2.55 : -4.05); } g.computeVertexNormals(); const m = waterTop.clone(); m.onBeforeCompile = waterTop.onBeforeCompile; m.side = THREE.DoubleSide; P.spill = mesh(g, m, scene); V.part(P.spill, 'spill'); }
 
   /* moving water, electricity, rain and rising mist */
   P.drops = dots(scene, 190, new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ color: 0xe6f6ff, roughness: .3, emissive: 0x6fbdf2, emissiveIntensity: .35 })); P.seed = [];
@@ -498,13 +657,14 @@ function build(V) {
   hit('turbine', box(.95, .62, .1), AX.x, -.02, .02); hit('river', box(1.6, .55, .1), 3.4, -.72, .02);
   hit('gen', box(bw, 1.6, .02), bm, 1.7, -1.8); hit('town', box(2.75, .5, .1), 6.95, .5, -1.95); hit('town', box(2.6, .55, .1), 7.1, 1.45, -3);
   hit('spill', box(1.1, .5, 1.5), -1.05, 5.0, -3.3);
-  V.floor(-1.62, .14);
+  V.floor(-1.62, .096);
+  Kit.contact(scene, .62, -1.613, -2.77, 21.6, 10.6, .34);
   V.onTap = tell;
 }
 
 const V = Kit.stage({
-  az: .3, el: .2, shadow: 11, azLim: [-.9, 1.1], elLim: [-.02, 1.1], zoomLim: [.8, 4],
-  frame: () => S.close ? [{ x: [1.62, 4.25], y: [.8, 2.35], z: [-1.3, -.3] }] : [{ x: [X0, X1], y: [-1.6, 6], z: [-D, 0] }, { x: [-5.6, 7.5], y: [6, 7.1], z: [-4, -2] }],
+  az: .32, el: .28, shadow: 11, azLim: [-.9, 1.1], elLim: [-.02, 1.1], zoomLim: [.8, 4],
+  frame: () => S.close ? [{ x: [1.62, 4.25], y: [.8, 2.35], z: [-1.3, -.3] }] : [{ x: [X0, X1], y: [-1.6, 6], z: [-D, 0] }, { x: [-5.8, 7.5], y: [6, 7.42], z: [-4, -2] }, { x: [-6.15, .1], y: [6.6, 7.05], z: [-6.5, -6] }],
   sorry: 'This browser can’t show the 3D dam. The gate, the numbers and the explanations still work.',
   build,
 });
@@ -512,7 +672,10 @@ const V = Kit.stage({
 /* ================= DRAW ================= */
 const tmp = V.ok ? { p: v3(0, 0, 0), t: v3(0, 0, 0), m: new THREE.Matrix4(), white: new THREE.Color(0xffffff), grey: new THREE.Color(0x7d8a97), off: new THREE.Color(0x8d99a5), on: new THREE.Color(0xfff0a8) } : null;
 function drawLake() {
-  const y = S.H * K, xl = bankX(y), p = P.lakeTop.geometry.attributes.position, nx = 28, nz = 14;
+  const y = S.H * K, xl = bankX(y), g = P.lakeTop.geometry, p = g.attributes.position;
+  const nx = g.parameters.widthSegments, nz = g.parameters.heightSegments;
+  P.ripples.offset.set(-S.t * .042, S.t * .015);
+  P.waterline.scale.x = FACE - xl; P.waterline.position.set((FACE + xl) / 2, y, .005);
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const x = lerp(xl, FACE, i / nx), z = -D + D * j / nz, edge = Math.min(1, (nz - j) / 3, i / 3, (nx - i) / 2);
     p.setXYZ(j * (nx + 1) + i, x, y + edge * (.018 * Math.sin(x * 3.1 + S.t * 1.7) + .014 * Math.sin(z * 4.3 - S.t * 2.1 + x)), z);
@@ -521,7 +684,7 @@ function drawLake() {
   const q = P.lakeCut.geometry.attributes.position; q.setXYZ(0, xl, y, 0); q.setXYZ(1, FACE, y, 0); q.setXYZ(2, FACE, BED, 0); q.setXYZ(3, bankX(BED), BED, 0); q.needsUpdate = true; P.lakeCut.geometry.boundingSphere = null;
   P.mark.position.y = y;
   // the river running down the bank
-  const ax = -7.1, ay = 5.86, bx = -6.4, by = 5.14, u = v3(ax - bankX(y), ay - y, 0);
+  const bx = -6.4, by = 5.14;
   P.inflow.visible = !S.dry; const wide = lerp(.42, .95, S.rainMix), mx = (bx + xl) / 2, my = (by + y) / 2 + .03, len = Math.hypot(bx - xl, by - y);
   P.inflow.position.set(mx, my, -2.4); P.inflow.rotation.z = Math.atan2(y - by, xl - bx); P.inflow.scale.set(len, 1, wide);
   P.white.begin();
@@ -570,6 +733,7 @@ function drawPower(dt) {
   const a = Math.sqrt(clamp(S.P / PMAX, 0, 1)), turn = S.theta;
   P.spin.rotation.y = turn % TAU;
   P.gate.position.y = PIPE.y(-1.4) + S.gateY * .6;
+  P.handle.rotation.y = -S.gateY * TAU * 1.5;
   P.zaps.begin();
   if (S.P > 1) for (const l of P.lines) for (let s = wrap(S.zap, .42); s < l.len; s += .42) { l.c.getPointAt(s / l.len, tmp.p); P.zaps.add(tmp.p.x, tmp.p.y, tmp.p.z, clamp(a * 2, .3, 1)); }
   P.zaps.end();

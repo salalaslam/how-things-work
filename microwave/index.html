@@ -105,7 +105,7 @@
 <script src="../shared/kit.js"></script>
 <script>
 'use strict';
-const { $, clamp, lerp, ease, wrap, TAU, put, say, toggle, slider, box, roundBox, cyl, ring, lathe, slab, pipe, curve, metal, matte, glass, glow, mesh, group, dots } = Kit;
+const { $, clamp, lerp, ease, wrap, TAU, put, say, toggle, slider, box, roundBox, cyl, ring, lathe, slab, pipe, curve, metal, matte, glass, glow, mesh, group, dots, repeat, contact } = Kit;
 
 /* ================= THE FOOD ================= */
 const FOODS = {
@@ -288,41 +288,102 @@ function rods(parent, max, mat, over) {                  // straight sticks betw
 
 function buildFoods(m, plate) {
   const root = P.foodRoot, F = P.food = {};
+  const glaze = matte(0x25738d, .27);
+  const rim = (g, r, w, y, mat) => mesh(new THREE.TorusGeometry(r, w, 8, 72).rotateX(Math.PI / 2), mat, g, 0, y);
+  // A deterministic scatter keeps the seasoning attached to the rotating food.
+  const scatter = (o, i, radius, y) => {
+    const a = i * 2.4, r = radius * Math.sqrt((i * .6947 + .21) % 1);
+    o.position.set(r * Math.sin(a), y, r * Math.cos(a)); o.rotation.y = a + r;
+    o.scale.setScalar(.65 + .5 * (i * .374 % 1));
+  };
   for (const k of ORDER) F[k] = group(root);
   const tex = P.heatTex = new THREE.CanvasTexture(small); tex.colorSpace = THREE.SRGBColorSpace;
+  P.heatDiscs = [];
   const heatDisc = (r, parent, y, opacity) => {          // the painted heat, laid on top of the food
     const g = new THREE.CircleGeometry(r, 48), uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / FR / 2 + .5, p.getY(i) / FR / 2 + .5);
-    const d = mesh(g.rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), parent, 0, y, 0); d.renderOrder = 1; return d;
+    const d = mesh(g.rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: .05, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), parent, 0, y, 0); d.renderOrder = 1;
+    P.heatDiscs.push({ material: d.material, max: opacity });
   };
-  const dish = (parent, r = 1.75) => mesh(lathe([[0, 0], [r * .55, 0], [r * .62, .05], [r, .2], [r, .24], [r * .97, .25], [r * .6, .11], [0, .1]], 64), plate, parent);
+  const dish = (parent, r = 1.75) => {
+    mesh(lathe([[0, 0], [r * .55, 0], [r * .62, .05], [r, .2], [r, .24], [r * .97, .25], [r * .6, .11], [0, .1]], 64), plate, parent);
+    rim(parent, r - .035, .015, .248, glaze);
+  };
   // soup
   let g = F.soup;
   mesh(lathe([[0, 0], [.8, 0], [.82, .1], [1.2, .34], [1.55, .78], [1.64, 1.12], [1.6, 1.16], [1.55, 1.12], [1.46, .8], [1.12, .44], [.75, .24], [0, .22]], 64), plate, g);
-  mesh(ring(1.66, 1.55, .07), matte(0x2f8c94, .4), g, 0, 1.08);
-  mesh(cyl(1.5, .06), matte(0xe8792c, .3), g, 0, .9); heatDisc(1.5, g, .935, .5);
-  for (const [x, z, c, s] of [[-.75, .3, 0x3d9a42, .13], [.5, .75, 0xf5c93a, .12], [-.1, -.7, 0xf07818, .15], [.9, -.2, 0x3d9a42, .12], [-.95, -.45, 0xf07818, .14], [.15, .2, 0xf5c93a, .11], [-.35, .95, 0xf07818, .13], [.6, -.85, 0xf5c93a, .12]]) mesh(roundBox(s * 1.7, s * 1.1, s * 1.5, .05), matte(c, .4), g, x, .96, z).rotation.y = x * 5;
+  rim(g, 1.592, .045, 1.128, glaze); rim(g, 1.582, .016, .91, glaze);
+  rim(g, .82, .047, .07, glaze);
+  const broth = matte(0xe66a1d, .28);
+  broth.map = Kit.texture(256, 256, c => {
+    c.fillStyle = '#fdd7a6'; c.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 370; i++) {
+      const x = i * 147.36 % 256, y = i * 32.61 % 256, r = .4 + (i * .83 % 1) ** 3 * 7;
+      c.fillStyle = i % 4 ? '#ffefc76b' : '#ad411c3d';
+      c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+    }
+  });
+  mesh(cyl(1.487, .08, 'y', 72), broth, g, 0, .89); heatDisc(1.49, g, .935, .55);
+  repeat(g, new THREE.SphereGeometry(.083, 12, 8), matte(0x5b9823, .42), 12, (o, i) => scatter(o, i + 7, 1.3, .948));
+  repeat(g, roundBox(.18, .14, .17, .032, 2), matte(0xf08c21, .5), 8, (o, i) => {
+    scatter(o, i + 20, 1.3, .927); o.rotation.x = .48 * Math.sin(i * 4.3);
+  });
+  repeat(g, new THREE.SphereGeometry(.055, 10, 6).scale(1.15, .83, 1.5), matte(0xffd251, .46), 9, (o, i) => scatter(o, i + 35, 1.25, .94));
+  repeat(g, new THREE.SphereGeometry(.035, 8, 6).scale(1, .42, 2.6), matte(0x2c732d), 24, (o, i) => scatter(o, i + 50, 1.33, .936));
+  repeat(g, new THREE.SphereGeometry(.03, 10, 7), glass(0xffe7a6, .72), 48, (o, i, a) => {
+    const r = 1.37 + .08 * Math.sin(i * 3.82);
+    o.position.set(Math.cos(a) * r, .929, Math.sin(a) * r);
+    o.scale.setScalar(.36 + (i * .678 % 1));
+  });
   // popcorn: the paper bag is drawn see-through
   g = F.popcorn; const bag = P.bag = group(g);
   const bg = new THREE.SphereGeometry(1, 40, 24), bp = bg.attributes.position; for (let i = 0; i < bp.count; i++) { const f = (v, k) => Math.sign(v) * Math.abs(v) ** k; bp.setXYZ(i, f(bp.getX(i), .55) * 1.55, f(bp.getY(i), .8) * .5, f(bp.getZ(i), .55) * 1.05); } bg.computeVertexNormals();
   const paper = new THREE.MeshStandardMaterial({ color: 0xffe9bd, roughness: .8, transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false });
   mesh(bg, paper, bag, 0, .5);
-  for (const s of [-1, 1]) { const e = mesh(roundBox(.22, .06, 1.9, .03), matte(0xd9483b), bag, s * 1.62, .5); for (let i = 0; i < 9; i++) mesh(box(.26, .07, .05), matte(0xffffff), bag, s * 1.62, .5, -.8 + i * .2); }
+  for (const s of [-1, 1]) {
+    mesh(roundBox(.22, .06, 1.9, .03), matte(0xd9483b), bag, s * 1.62, .5);
+    repeat(bag, box(.26, .07, .05), m.cream, 9, (o, i) => o.position.set(s * 1.62, .5, -.8 + i * .2));
+  }
   const label = canvasTex(512, 128, (c, w, h) => { c.fillStyle = '#d9483b'; c.beginPath(); c.roundRect(4, 14, w - 8, h - 28, 40); c.fill(); c.fillStyle = '#fff'; c.font = '800 72px Lexend, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('POPCORN', w / 2, h / 2 + 4); });
   const lb = P.bagLabel = mesh(new THREE.PlaneGeometry(1.7, .42), new THREE.MeshBasicMaterial({ map: label, transparent: true }), bag, 0, .5, 1.06); lb.castShadow = false; lb.renderOrder = 3; const lb2 = lb.clone(); lb2.position.z = -1.06; lb2.rotation.y = Math.PI; bag.add(lb2);
   P.kern = dots(g, 40, new THREE.SphereGeometry(.085, 12, 10).scale(1.25, 1, 1), matte(0xf0a81c, .35)); P.fluff = dots(g, 160, new THREE.IcosahedronGeometry(.13, 1), matte(0xfffbe9, .8));
   P.kpos = Array.from({ length: 30 }, (_, i) => { const a = i * 2.4, r = Math.sqrt((i + .5) / 30); return { x: r * Math.cos(a) * 1.25, z: r * Math.sin(a) * .8, l: i % 3, n: (i * 7) % 6 }; });
   // pizza
   g = F.pizza; dish(g, 1.95);
-  mesh(cyl(1.62, .12), matte(0xd99a4a), g, 0, .3); mesh(new THREE.TorusGeometry(1.6, .13, 14, 64).rotateX(Math.PI / 2), matte(0xc67f33), g, 0, .33);
-  mesh(cyl(1.5, .03), matte(0xf7cf5e, .5), g, 0, .37); heatDisc(1.5, g, .39, .6);
-  for (const [x, z] of [[0, -.9], [.85, -.35], [.6, .7], [-.4, .95], [-1, .2], [-.6, -.6], [.05, .05]]) mesh(lathe([[0, 0], [.24, 0], [.25, .04], [.2, .06], [0, .04]], 24), matte(0xb92f24, .4), g, x, .39, z);
-  for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .35 + (i % 4) * .3; mesh(roundBox(.14, .03, .08, .015), matte(0x3d8a3c), g, r * Math.cos(a), .41, r * Math.sin(a)).rotation.y = a; }
-  for (let i = 0; i < 4; i++) { const l = mesh(box(3.1, .012, .03), matte(0x9c5a1f), g, 0, .387); l.rotation.y = i * Math.PI / 4; l.castShadow = false; }
+  mesh(cyl(1.62, .12, 'y', 72), matte(0xd99a4a), g, 0, .3);
+  const crust = new THREE.TorusGeometry(1.595, .138, 14, 128).rotateX(Math.PI / 2), cp = crust.attributes.position;
+  const colors = [], baked = new THREE.Color(0xb15b1e), pale = new THREE.Color(0xe7a046);
+  for (let i = 0; i < cp.count; i++) {
+    const a = Math.atan2(cp.getX(i), cp.getZ(i)), b = Math.sin(11 * a) + .47 * Math.sin(23 * a + 1.5);
+    cp.setY(i, cp.getY(i) * (1 + .14 * b));
+    colors.push(...pale.clone().lerp(baked, .4 + .28 * b).toArray());
+  }
+  crust.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); crust.computeVertexNormals();
+  mesh(crust, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), g, 0, .33);
+  mesh(cyl(1.496, .04, 'y', 72), matte(0xb53314, .6), g, 0, .36);
+  mesh(cyl(1.456, .035, 'y', 72), matte(0xf5bf4b, .54), g, 0, .37);
+  heatDisc(1.5, g, .396, .63);
+  repeat(g, new THREE.SphereGeometry(.076, 10, 6).scale(1.24, .18, .84), matte(0xe38a29, .5), 61, (o, i) => scatter(o, i, 1.35, .387));
+  const slices = [[0, -.99], [.9, -.33], [.68, .7], [-.4, 1.03], [-1, .2], [-.68, -.67], [.05, .05]];
+  repeat(g, lathe([[0, 0], [.22, 0], [.24, .036], [.235, .057], [.18, .05], [0, .045]], 28), matte(0xb72418, .38), slices.length,
+    (o, i) => o.position.set(slices[i][0], .39, slices[i][1])).castShadow = true;
+  repeat(g, cyl(.018, .007, 'y', 8), matte(0xe78751), slices.length * 9, (o, i) => {
+    const [x, z] = slices[Math.floor(i / 9)], r = .045 + .108 * (i * .63 % 1);
+    o.position.set(x + Math.cos(2.4 * i) * r, .437, z + Math.sin(2.4 * i) * r);
+  });
+  repeat(g, new THREE.SphereGeometry(.051, 10, 6).scale(1, .35, 2.3), matte(0x348434, .62), 19, (o, i) => scatter(o, i + 81, 1.3, .404));
+  repeat(g, ring(.084, .044, .032, 'y', 18), matte(0x493730, .51), 8, (o, i, a) => {
+    const r = [1.22, .62, .59, .83, .62, 1.28, .68, 1.32][i];
+    o.position.set(r * Math.sin(a + .45), .414, r * Math.cos(a + .45));
+  });
+  repeat(g, box(3.08, .01, .023), matte(0x9c5a1f), 4, (o, i) => { o.position.y = .39; o.rotation.y = i * Math.PI / 4; });
   // ice cube
   g = F.ice; dish(g);
   P.puddle = mesh(cyl(1.02, .05), new THREE.MeshStandardMaterial({ color: 0x4ea9ea, roughness: .06, metalness: .1, transparent: true, opacity: .62 }), g, 0, .135);
   P.cube = group(g, 0, .12); mesh(roundBox(1.15, 1.15, 1.15, .16, 5), new THREE.MeshStandardMaterial({ color: 0x9fd6f7, roughness: .06, metalness: .1, transparent: true, opacity: .62, emissive: 0x1d5f8f, emissiveIntensity: .25 }), P.cube, 0, .575);
   const core = mesh(new THREE.IcosahedronGeometry(.3, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, transparent: true, opacity: .5 }), P.cube, 0, .55); core.scale.set(1, 1.2, .9); P.cube.rotation.y = .5;
+  repeat(P.cube, new THREE.SphereGeometry(.022, 10, 8), glass(0xe4f9ff, .85), 35, (o, i) => {
+    scatter(o, i, .49, .15 + (i * .77 % 1) * .82); o.scale.y *= 1.56;
+  });
   // dry plate
   g = F.plate; dish(g, 1.95); mesh(ring(1.86, 1.8, .012), matte(0x2f8c94, .4), g, 0, .24);
   // fork
@@ -335,8 +396,8 @@ function buildFoods(m, plate) {
 
 const DOOR = { x: -3.14, z: 2.62 }, DH = 1.42;      // the top of the door is cut off too, so you can look over it
 const V = Kit.stage({
-  az: -.2, el: .5, azLim: [-1.1, 1.1], elLim: [.12, 1.35], shadow: 9,
-  frame: () => S.close ? [{ x: [-1.75, 1.75], y: [.25, 1.3], z: [-1.4, 1.4] }]
+  az: -.22, el: .53, azLim: [-1.1, 1.1], elLim: [.12, 1.35], shadow: 9,
+  frame: () => S.close ? [{ x: [-1.9, 1.9], y: [.2, 1.55], z: [-1.62, 1.62] }]
     : [{ x: [-3.2, 6.5], y: [0, 3.75], z: [-2.5, -2.4] }, { x: [-3.2, 6.5], y: [-.4, 1.4], z: [2.6, 2.7] }, { x: [6.5, 7.2], y: [-.4, .1], z: [1, 2] }, ...(S.open ? [{ x: [-8.1, -3.3], y: [0, 1.4], z: [2.7, 6.7] }] : [])],
   build(V) {
     const { scene } = V;
@@ -355,16 +416,35 @@ const V = Kit.stage({
     mesh(roundBox(9.9, .2, 5.15, .07), m.base, box3, 1.62, -.2, .03);
     for (const x of [-2.7, 5.9]) for (const z of [-1.9, 2]) mesh(cyl(.2, .16), m.dark, box3, x, -.36, z);
     for (const x of [-BX - .02, BX + .1]) mesh(box(.24, DH, .13), m.wall, box3, x, DH / 2, BZ + .04), mesh(box(.25, .035, .14), m.cut, box3, x, DH + .01, BZ + .04);
+    // Recessed air vents and a lamp on the back wall of the cavity.
+    const vent = group(walls, -1.72, 2.37, -BZ + .024);
+    mesh(roundBox(1.55, .82, .047, .02, 2), m.alu, vent);
+    repeat(vent, cyl(.038, .016, 'z', 12), m.dark, 60, (o, i) => o.position.set((i % 12 - 5.5) * .114, (Math.floor(i / 12) - 2) * .124, .025));
+    for (const y of [.28, .47]) mesh(roundBox(5.25, .07, .087, .033, 2), m.alu, walls, 0, y, -BZ + .019);
+    mesh(roundBox(1.06, .38, .12, .055, 2), m.steel, walls, 1.8, 2.8, -BZ + .03);
+    P.shade = new THREE.MeshStandardMaterial({ color: 0xf5e8cd, roughness: .4, emissive: 0xffc766, emissiveIntensity: 0 });
+    mesh(roundBox(.92, .24, .09, .045, 2), P.shade, walls, 1.8, 2.8, -BZ + .104);
+    repeat(walls, box(.025, .265, .034), m.alu, 6, (o, i) => o.position.set(1.45 + .14 * i, 2.8, -BZ + .15));
+    // Blanked sheet metal underneath the electrical components.
+    mesh(roundBox(3.24, .097, 5.01, .034, 2), m.alu, box3, 4.85, -.053);
+    mesh(roundBox(3.28, .14, .07, .03, 2), m.steel, box3, 4.86, -.077, 2.53);
+    repeat(box3, roundBox(.6, .04, .021, .01, 1), m.steel, 7, (o, i) => o.position.set(5.83, 1.98 + i * .125, -BZ + .011));
     V.part(walls, 'walls');
     P.lamp = new THREE.PointLight(0xffe2a8, 0, 9, 1.2); P.lamp.position.set(1.8, 3, -1.4); scene.add(P.lamp);
-    V.floor(-.44);
+    V.floor(-.44, .05);
+    contact(scene, 1.45, -.435, -.1, 12.5, 7.8, .39);
+    contact(scene, 4.77, .003, .76, 3.1, 2.62, .46);
 
     /* turntable */
     const tt = P.tt = group(scene, 0, .12);
     for (let i = 0; i < 3; i++) { const a = i * TAU / 3; mesh(cyl(.09, .1, 'z', 20), m.dark, tt, 1.7 * Math.cos(a), 0, 1.7 * Math.sin(a)).rotation.y = Math.PI / 2 - a; }
     mesh(cyl(.3, .16), m.dark, tt);
     mesh(cyl(2.12, .06, 'y', 72), glass(0x9fc9e4, .42), tt, 0, .12); mesh(new THREE.TorusGeometry(2.12, .05, 10, 72).rotateX(Math.PI / 2), glass(0x6fb0d8, .75), tt, 0, .14);
-    for (let i = 0; i < 12; i++) { const a = i * TAU / 12, k = mesh(box(.2, .02, .06), matte(0x3a6d93), tt, 2.0 * Math.cos(a), .16, 2.0 * Math.sin(a)); k.rotation.y = -a; k.castShadow = false; }
+    mesh(ring(1.74, 1.66, .032), m.alu, tt, 0, -.016);
+    repeat(tt, box(.17, .012, .041), matte(0x3a6d93), 12, (o, i, a) => {
+      o.position.set(1.99 * Math.cos(a), .16, 1.99 * Math.sin(a)); o.rotation.y = -a;
+    });
+    contact(tt, 0, .153, 0, 3.25, 3.25, .39);
     V.part(tt, 'turntable');
     P.foodRoot = group(tt, 0, .16); buildFoods(m, m.cream); V.part(P.foodRoot, 'food');
 
@@ -382,13 +462,17 @@ const V = Kit.stage({
     const wg = group(scene), gx = [3.12, 5.35], gl = gx[1] - gx[0], gm = (gx[0] + gx[1]) / 2;
     mesh(box(gl, .07, .95), m.alu, wg, gm, 1.93, -1.3); mesh(box(gl, .74, .07), m.alu, wg, gm, 2.27, -1.78); mesh(box(.07, .74, .95), m.alu, wg, gx[1], 2.27, -1.3);
     mesh(box(gl, .74 * .3, .05), m.alu, wg, gm, 2.0, -.84);
-    mesh(box(gl, .03, .055), m.cut, wg, gm, 2.12, -.84); mesh(box(gl + .07, .03, .075), m.cut, wg, gm + .03, 2.65, -1.78); mesh(box(.075, .03, .95), m.cut, wg, gx[1], 2.65, -1.3); V.part(wg, 'waveguide');
+    mesh(box(gl, .03, .055), m.cut, wg, gm, 2.12, -.84);
+    repeat(wg, cyl(.032, .04, 'z', 8), m.steel, 6, (o, i) => o.position.set(gx[0] + .23 + i * .39, 1.94, -.83));
+    repeat(wg, cyl(.032, .04, 'x', 8), m.steel, 4, (o, i) => o.position.set(gx[1], 1.91 + i * .23, -1.73));
+    mesh(box(gl + .07, .03, .075), m.cut, wg, gm + .03, 2.65, -1.78); mesh(box(.075, .03, .95), m.cut, wg, gx[1], 2.65, -1.3); V.part(wg, 'waveguide');
 
     /* magnetron under the tunnel, its antenna poking in */
     const mg = P.mg = group(scene, 4.75, 0, -1.3);
     mesh(cyl(.13, .34, 'y', 24, .09), m.copper, mg, 0, 2.12); mesh(new THREE.SphereGeometry(.09, 16, 12), m.copper, mg, 0, 2.29);
     for (const y of [1.76, .72]) mesh(ring(.42, .16, .18), m.magnet, mg, 0, y);
-    mesh(cyl(.3, .9), m.copper, mg, 0, 1.24); for (let i = 0; i < 7; i++) mesh(box(1.0, .035, .95), m.alu, mg, 0, .9 + i * .115);
+    mesh(cyl(.3, .9), m.copper, mg, 0, 1.24);
+    repeat(mg, roundBox(1.0, .035, .95, .016, 1), m.alu, 7, (o, i) => o.position.y = .9 + i * .115).castShadow = true;
     for (const s of [-1, 1]) mesh(box(.05, 1.3, .7), m.steel, mg, s * .53, 1.24);
     mesh(roundBox(.8, .42, .8, .06), m.steel, mg, 0, .4); V.part(mg, 'magnetron');
     P.magGlow = mesh(cyl(.36, .8), glow(0xb07aff, .5), scene, 4.75, 1.24, -1.3); P.magGlow.castShadow = false;
@@ -396,16 +480,31 @@ const V = Kit.stage({
 
     /* fan, blowing across the fins */
     const fan = group(scene, 6.05, 1.24, -1.3); mesh(ring(.68, .61, .3, 'x'), m.dark, fan); for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + .78; const st = mesh(box(.05, .64, .06), m.dark, fan, .12, .32 * Math.cos(a), .32 * Math.sin(a)); st.rotation.x = a; } mesh(box(.12, .62, .5), m.dark, fan, 0, -.92);
-    P.fan = group(fan); mesh(cyl(.15, .24, 'x', 24), m.steel, P.fan, -.02); for (let i = 0; i < 5; i++) { const h = group(P.fan); h.rotation.x = i * TAU / 5; const b = mesh(roundBox(.03, .44, .3, .014), metal(0x4aa3d8, .1, .4), h, -.02, .34); b.rotation.y = .55; } V.part(fan, 'fan');
+    mesh(ring(.72, .68, .035, 'x'), m.alu, fan, .14);
+    P.fan = group(fan);
+    mesh(cyl(.15, .24, 'x', 24), m.steel, P.fan, -.02);
+    mesh(cyl(.065, .06, 'x', 6), m.alu, P.fan, -.15);
+    repeat(P.fan, Kit.fanBlade(.56), metal(0x2889bf, .12, .4), 5, (o, i, a) => o.rotation.x = a);
+    V.part(fan, 'fan');
 
     /* transformer: iron core, thick coil for the wall side, many thin turns for the high-voltage side */
     const tr = group(scene, 4.75, 0, .75);
-    for (let i = 0; i < 9; i++) { const z = -.48 + i * .12, d = .1; mesh(box(1.75, .2, d), m.steel, tr, 0, .1, z); mesh(box(1.75, .2, d), m.steel, tr, 0, 1.12, z); for (const x of [-.78, 0, .78]) mesh(box(.2, .84, d), m.steel, tr, x, .61, z); }
-    const coil = (y, h, n, mat) => { for (let i = 0; i < n; i++) mesh(roundBox(1.3, h / n * .9, 1.45, h / n * .4, 2), mat, tr, 0, y + (i + .5) * h / n); };
-    coil(.22, .28, 3, m.copper); coil(.56, .44, 9, metal(0xe0953a, .6, .35)); V.part(tr, 'transformer');
+    mesh(roundBox(2.15, .085, 1.43, .038, 2), m.dark, tr, 0, .042);
+    for (const x of [-.96, .96]) for (const z of [-.54, .54]) mesh(cyl(.074, .063, 'y', 6), m.alu, tr, x, .117, z);
+    repeat(tr, box(1.75, .18, .105), m.steel, 18, (o, i) => o.position.set(0, i < 9 ? .16 : 1.18, (i % 9 - 4) * .115)).castShadow = true;
+    repeat(tr, box(.2, .86, .105), m.steel, 27, (o, i) => o.position.set((Math.floor(i / 9) - 1) * .78, .67, (i % 9 - 4) * .115)).castShadow = true;
+    // Rounded turns wrap the centre limb of the laminated core. The two windings have different wire diameters.
+    const coil = (y, pitch, n, mat) => repeat(tr, Kit.winding(.605, .68, .12, pitch * .47), mat, n, (o, i) => o.position.y = y + pitch * i);
+    mesh(roundBox(1.13, .79, 1.31, .105, 3), m.dark, tr, 0, .665);
+    coil(.316, .085, 3, m.copper); coil(.615, .046, 10, metal(0xe68c34, .62, .31));
+    mesh(roundBox(1.29, .055, 1.42, .025, 2), m.cream, tr, 0, .555);
+    V.part(tr, 'transformer');
 
     /* wall plug, safety switch, wires. The switch sits before the transformer, so opening the door cuts everything after it */
-    const sw = group(scene, 3.42, 1.1, 2.2); mesh(roundBox(.34, .62, .3, .05), m.dark, sw); P.led = mesh(roundBox(.2, .2, .06, .03), new THREE.MeshStandardMaterial({ color: 0x1fb36b, emissive: 0x1fb36b, emissiveIntensity: .6, roughness: .5 }), sw, 0, .12, .16); P.lever = group(sw, -.1, -.12, .16); mesh(roundBox(.3, .07, .08, .03), m.steel, P.lever, -.12); V.part(sw, 'latch');
+    const sw = group(scene, 3.42, 1.1, 2.2);
+    mesh(roundBox(.26, .88, .22, .045, 2), m.steel, sw, 0, -.67);
+    mesh(roundBox(.48, .08, .5, .033, 2), m.dark, sw, 0, -1.05);
+    mesh(roundBox(.34, .62, .3, .05), m.dark, sw); P.led = mesh(roundBox(.2, .2, .06, .03), new THREE.MeshStandardMaterial({ color: 0x1fb36b, emissive: 0x1fb36b, emissiveIntensity: .6, roughness: .5 }), sw, 0, .12, .16); P.lever = group(sw, -.1, -.12, .16); mesh(roundBox(.3, .07, .08, .03), m.steel, P.lever, -.12); V.part(sw, 'latch');
     P.wireA = curve([[7.0, -.3, 1.5], [6.6, -.1, 1.5], [6.2, .12, 1.8], [5.2, .1, 2.1], [4.1, .1, 2.2], [3.65, .3, 2.2], [3.48, .8, 2.2]]);
     P.wireB = curve([[3.5, 1.4, 2.15], [3.62, 1.62, 1.9], [3.85, 1.2, 1.55], [4.15, .5, 1.35]]); P.wireC = curve([[5.4, .75, .6], [5.75, .7, .1], [5.5, .35, -.5], [5.1, .4, -.95]]);
     for (const c of [P.wireA, P.wireB, P.wireC]) mesh(pipe(c, .055), m.dark, scene);
@@ -414,6 +513,11 @@ const V = Kit.stage({
 
     /* door, hinged on the left */
     const dr = P.door = group(scene, DOOR.x, 0, DOOR.z), DW = 6.36, bar = .42, ph = DH - bar, pw = DW - 2 * bar - .12;
+    mesh(cyl(.057, 1.29, 'y', 20), m.steel, box3, DOOR.x, .665, DOOR.z);
+    for (const y of [.26, 1.1]) {
+      mesh(ring(.098, .06, .22), m.alu, dr, 0, y);
+      mesh(roundBox(.16, .12, .26, .03, 2), m.steel, box3, DOOR.x, y + .15, DOOR.z - .09);
+    }
     mesh(roundBox(DW, bar, .2, .07), m.dark, dr, DW / 2, bar / 2 - .06, 0);
     for (const [x, w] of [[bar / 2, bar], [DW - bar / 2 - .06, bar + .12]]) { mesh(box(w, DH - .1, .2), m.dark, dr, x, DH / 2 + .05, 0); mesh(box(w + .01, .035, .21), m.cut, dr, x, DH + .01, 0); }
     mesh(box(pw, .035, .09), m.cut, dr, bar + pw / 2, DH + .01, .02);
@@ -421,8 +525,11 @@ const V = Kit.stage({
     mesh(roundBox(.16, .1, .3, .03), m.steel, dr, DW - .07, 1.0, -.18);
     const holes = canvasTex(1024, 192, (c, w, h) => { c.fillStyle = 'rgba(32,42,54,.72)'; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-out'; for (let j = 0; j < 9; j++) for (let i = 0; i < 48; i++) { c.beginPath(); c.arc((i + (j % 2 ? .5 : 0) + .25) * w / 48, (j + .5) * h / 9, 7.4, 0, TAU); c.fill(); } });
     const pane = mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: holes, transparent: true, side: THREE.DoubleSide, depthWrite: false }), dr, bar + pw / 2, bar - .06 + ph / 2 + .03, 0); pane.renderOrder = 5;
-    const pn = mesh(box(pw, ph, .03), glass(0xcfe3ee, .12), dr, bar + pw / 2, bar - .06 + ph / 2 + .03, .07); pn.renderOrder = 6; V.part(dr, 'mesh');
+    const pn = mesh(box(pw, ph, .03), glass(0xcfe3ee, .12), dr, bar + pw / 2, bar - .06 + ph / 2 + .03, .07); pn.renderOrder = 6;
 
+    for (const y of [.32, 1.389]) mesh(roundBox(pw + .025, .048, .05, .02, 2), m.steel, dr, bar + pw / 2, y, .087);
+    mesh(roundBox(DW - .25, .046, .042, .015, 2), m.alu, dr, DW / 2, .054, .101);
+    V.part(dr, 'mesh');
     P.steam = dots(scene, 24, new THREE.SphereGeometry(.13, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .3, depthWrite: false }));
 
     const tag = (t, x, y, z, c) => V.tag('part', t, () => v3(x, y, z), c);
@@ -485,6 +592,9 @@ function drawOven(on, F, pw, t, dt) {
   P.door.rotation.y = -doorA * 2.45; P.lever.rotation.z = doorA * .5;
   P.led.material.color.set(S.open ? 0xe0392e : 0x1fb36b); P.led.material.emissive.set(S.open ? 0xe0392e : 0x1fb36b);
   P.lamp.intensity = lerp(P.lamp.intensity, on || S.open ? 4 : 0, Math.min(1, 6 * dt));
+  P.shade.emissiveIntensity = P.lamp.intensity * .53;
+  const heatLevel = clamp((t - F.start) / (F.max - F.start), 0, 1);
+  for (const { material, max } of P.heatDiscs) material.opacity = lerp(.055, max, heatLevel);
   P.tt.rotation.y = S.tt; P.fan.rotation.x = S.fan;
   for (const k of ORDER) P.food[k].visible = k === S.food;
   // standing wave: it only goes up and down, the still points never move and each wall is a still point

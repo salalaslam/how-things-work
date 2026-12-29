@@ -117,7 +117,7 @@
 <script src="../shared/kit.js"></script>
 <script>
 'use strict';
-const { $, clamp, lerp, ease, wrap, TAU, put, say, toggle, box, roundBox, cyl, ring, lathe, pipe, curve, metal, matte, glass, glow, mesh, group, dots } = Kit;
+const { $, clamp, lerp, ease, wrap, TAU, put, say, toggle, box, roundBox, cyl, ring, lathe, pipe, curve, metal, matte, glass, glow, mesh, group, dots, repeat, contact } = Kit;
 
 /* ================= THE STORY ================= */
 const ORDER = ['air', 'clean', 'cleaned', 'cool', 'liquid', 'separate', 'separated', 'store', 'stored', 'prep', 'prepped', 'full', 'leak', 'sealed', 'deliver', 'hospital'];
@@ -235,6 +235,12 @@ function shell(parent, pts, mat, cutMat, open = 130, x = 0, y = 0, z = 0) {
   for (const s of [a, -a]) { const m = mesh(face, cutMat, g); m.rotation.y = s - Math.PI / 2; }
   return g;
 }
+// The metal reinforcing bands stop at the same section plane as the shell.
+function shellBand(parent, x, r, y, mat, open = 130) {
+  const a = open * Math.PI / 360;
+  mesh(lathe([[r - .02, -.046], [r + .026, -.046], [r + .04, -.03],
+    [r + .04, .03], [r + .026, .046], [r - .02, .046]], 48, a, TAU - 2 * a), mat, parent, x, y);
+}
 const domed = (r, y0, y1, d, n = 9) => {                 // vessel outline from bottom centre to top centre
   const o = []; for (let i = 0; i <= n; i++) { const t = i / n * Math.PI / 2; o.push([r * Math.sin(t), y0 + d - d * Math.cos(t)]); }
   for (let i = 0; i <= n; i++) { const t = i / n * Math.PI / 2; o.push([r * Math.cos(t), y1 - d + d * Math.sin(t)]); } return o;
@@ -295,15 +301,30 @@ function build(V) {
   const liquid = (color, op = .72) => new THREE.MeshStandardMaterial({ color, transparent: true, opacity: op, roughness: .12, metalness: .05, depthWrite: false });
   const join = (c, u, r = .2) => { const p = c.getPointAt(u), t = c.getTangentAt(u), f = mesh(cyl(r, .1), m.steel, sc, p.x, p.y, p.z); f.quaternion.setFromUnitVectors(v3(0, 1, 0), t); };
   const line = (pts, r = .12, mat = m.glass, flanges = true) => { const c = bent(pts); mesh(tube(c, r), mat, sc); if (flanges) for (const u of [.004, .996]) join(c, u, r + .07); return c; };
-  const legs = (x, w, h, z = .45) => { for (const a of [-w, w]) for (const b of [-z, z]) mesh(cyl(.07, h, 'y', 14), m.dark, sc, x + a, h / 2, b); };
-  V.floor(0, .15);
+  const legs = (x, w, h, z) => {
+    for (const a of [-w, w]) for (const b of [-z, z]) {
+      mesh(cyl(.07, h, 'y', 14), m.dark, sc, x + a, h / 2, b);
+      mesh(cyl(.14, .06, 'y', 8), m.steel, sc, x + a, .03, b);
+    }
+  };
+  V.floor(-.2, .09);
+  // Mount the equipment on one skid, leaving a clear road in front of it.
+  mesh(roundBox(22.1, .19, 3.08, .065, 2), m.base, sc, -2.18, -.098);
+  mesh(roundBox(22, .07, .06, .02, 2), m.dark, sc, -2.18, -.105, 1.52);
+  repeat(sc, cyl(.033, .05, 'z', 6), m.alu, 26, (o, i) => o.position.set(-12.8 + i * .85, -.1, 1.54));
+  for (const [x, w, d] of [[-11, 4.3, 2.1], [-8.1, 1.7, 1.45], [-7, 1.6, 1.5], [-5, 4.5, 3],
+    [TW, 2.9, 2.3], [TK, 4.3, 3.1], [4, 4.4, 2.2], [CX, 5, 2.4]]) contact(sc, x, .002, 0, w, d, .32);
 
   /* 1. fan, filter and dryer */
   const duct = group(sc, -10.9, 1.75, 0); duct.rotation.z = -Math.PI / 2;            // the shell's own "up" now points along the line
   shell(duct, [[1.28, -1.75], [1.34, -1.72], [1.1, -1.3], [1.08, 1.2], [.16, 1.75], [.1, 1.7], [1, 1.15], [1.02, -1.3]], m.alu, m.cut, 150);
   P.fan = group(sc, -11.7, 1.75);
   mesh(cyl(.2, .5, 'x', 32), m.dark, P.fan); mesh(new THREE.SphereGeometry(.2, 24, 16), m.dark, P.fan, -.25);
-  for (let i = 0; i < 5; i++) { const b = group(P.fan); b.rotation.x = i * TAU / 5; const q = mesh(roundBox(.06, .74, .46, .028), m.brass, b, 0, .55); q.rotation.y = .6; }
+  repeat(P.fan, Kit.fanBlade(.95), m.brass, 5, (o, i, a) => o.rotation.x = a).castShadow = true;
+  mesh(ring(.216, .178, .07, 'x'), m.steel, P.fan, -.22);
+  mesh(cyl(.071, .095, 'x', 6), m.alu, P.fan, -.435);
+  shellBand(duct, 0, 1.085, -.16, m.steel, 150);
+  shellBand(duct, 0, 1.085, .7, m.steel, 150);
   for (const a of [0, 1, 2]) { const s = mesh(cyl(.035, .95, 'y', 10), m.steel, sc, -11.36, 1.75 + Math.cos(a * TAU / 3 + Math.PI) * .52, Math.sin(a * TAU / 3 + Math.PI) * .52); s.rotation.x = a * TAU / 3; }
   P.filterMat = m.cream.clone();
   const F = []; for (let i = 0; i <= 14; i++) F.push([(i % 2 ? .13 : -.13), -.68 + i * 1.36 / 14]);
@@ -311,6 +332,7 @@ function build(V) {
   for (const s of [-1, 1]) { mesh(box(.36, .07, 1.44), m.dark, sc, -10.45, 1.75 + s * .72); mesh(box(.36, 1.5, .07), m.dark, sc, -10.45, 1.75, s * .69).visible = s < 0; }
   for (const x of [-12.1, -10]) mesh(roundBox(.22, .7, 1.1, .04), m.dark, sc, x, .35);
   shell(sc, vessel(.62, .75, 3.05, .3, .07), m.alu, m.cut, 140, -8.1); legs(-8.1, .36, 1.05, .32);
+  for (const y of [1.12, 2.68]) shellBand(sc, -8.1, .62, y, m.steel, 140);
   P.beads = dots(sc, 330, new THREE.SphereGeometry(.075, 7, 5), matte(0xffffff, .5)); P.beadAt = [];
   for (let l = 0; l < 15; l++) for (let i = 0; i < 22; i++) { const r = Math.sqrt((i + .5) / 22) * .47, a = i * 2.4 + l; P.beadAt.push([-8.1 + r * Math.cos(a), 1.05 + l * .105, r * Math.sin(a), Math.random()]); }
   P.inPipe = bent([[-9.15, 1.75], [-8.95, 1.75], [-8.95, .35], [-8.1, .35], [-8.1, .8]]); mesh(tube(P.inPipe, .11), m.glass, sc); join(P.inPipe, .02); join(P.inPipe, .97);
@@ -321,11 +343,21 @@ function build(V) {
   P.fly = group(sc, K, .72, .32); mesh(ring(.5, .4, .12, 'z'), m.steel, P.fly); for (let i = 0; i < 3; i++) { const q = mesh(box(.07, .84, .06), m.steel, P.fly); q.rotation.z = i * Math.PI / 3; } mesh(cyl(.09, .2, 'z', 20), m.brass, P.fly);
   P.crankPin = mesh(cyl(.06, .16, 'z', 16), m.brass, sc); P.rod = mesh(box(.09, 1, .07), m.steel, sc);
   P.piston = group(sc, K, 1.9, 0); mesh(cyl(.35, .26), m.alu, P.piston); mesh(cyl(.357, .03), m.dark, P.piston, 0, .06);
-  mesh(new THREE.CylinderGeometry(.4, .4, 1.3, 40, 1, true), m.glass, sc, K, 2.12); mesh(cyl(.47, .1), m.steel, sc, K, 1.46); mesh(cyl(.47, .16), m.steel, sc, K, 2.82);
+  mesh(new THREE.CylinderGeometry(.4, .4, 1.3, 40, 1, true), m.glass, sc, K, 2.12);
+  for (const y of [1.54, 2.72]) mesh(ring(.44, .392, .045), m.dark, sc, K, y);
+  mesh(ring(.47, .21, .1), m.steel, sc, K, 1.46); mesh(cyl(.47, .16), m.steel, sc, K, 2.82);
+  for (const side of [-1, 1]) {
+    mesh(cyl(.045, 2.06, 'y', 12), m.steel, sc, K + side * .39, 1.82, -.12);
+    mesh(cyl(.072, .07, 'y', 6), m.dark, sc, K + side * .39, 2.92, -.12);
+  }
   const X0 = -6.1, X1 = -3.8, BH = 4.25, BZ = -.95, FZ = .6;
   const wall = (w, h, d, x, y, z) => mesh(box(w, h, d), m.box, sc, x, y, z), edge = (w, h, x, y) => mesh(box(w, h, .02), m.cut, sc, x, y, FZ + .01), xm = (X0 + X1) / 2, zm = (BZ + FZ) / 2, dz = FZ - BZ;
   wall(X1 - X0, BH, .14, xm, BH / 2 + .1, BZ); for (const x of [X0, X1]) { wall(.16, BH, dz, x, BH / 2 + .1, zm); edge(.16, BH, x, BH / 2 + .1); }
   for (const y of [.18, BH + .02]) { wall(X1 - X0, .16, dz, xm, y, zm); edge(X1 - X0 + .16, .16, xm, y); }
+  for (const x of [X0, X1]) {
+    mesh(roundBox(.27, .12, 1.65, .03, 2), m.dark, sc, x, .06, zm);
+    repeat(sc, cyl(.033, .025, 'z', 6), m.dark, 7, (o, i) => o.position.set(x, .26 + i * .66, FZ + .025));
+  }
   const hx = xm - .02, coil = []; for (let i = 0; i <= 130; i++) { const a = Math.PI + i / 130 * TAU * 6; coil.push([hx + .62 * Math.cos(a), 3.65 - i / 130 * 1.75, .62 * Math.sin(a) * .85 - .1]); }
   P.coil = curve(coil.map(q => v3(...q))); P.coilMat = metal(0xc98a4b, .5, .34); mesh(pipe(P.coil, .075, 260, 12), P.coilMat, sc);
   P.toBox = line([[-8.1, 3.0], [-8.1, 3.55], [K, 3.55], [K, 2.9]]);
@@ -337,7 +369,11 @@ function build(V) {
 
   /* 3. tower */
   P.toTower = line([[hx + .6, .62], [-3.25, .62], [-3.25, 3.4], [TW - .8, 3.4]], .1);
-  shell(sc, vessel(.88, .3, 6.7, .4, .09), m.alu, m.cut, 130, TW); mesh(ring(.8, .7, .45), m.dark, sc, TW, .22);
+  shell(sc, vessel(.88, .3, 6.7, .4, .09), m.alu, m.cut, 130, TW);
+  for (const y of [1, 2.45, 3.85, 5.25, 6.18]) shellBand(sc, TW, .88, y, m.steel);
+  mesh(ring(.8, .7, .45), m.dark, sc, TW, .225);
+  mesh(ring(.94, .73, .08), m.steel, sc, TW, .04);
+  repeat(sc, cyl(.038, .04, 'y', 6), m.dark, 14, (o, i, a) => o.position.set(TW + .87 * Math.sin(a), .095, .87 * Math.cos(a)));
   const holes = []; for (let i = 0; i < 26; i++) { const r = Math.sqrt((i + .6) / 26) * .7, a = i * 2.4, o = []; for (let k = 0; k < 8; k++) o.push([r * Math.cos(a) + .042 * Math.cos(k * TAU / 8), r * Math.sin(a) + .042 * Math.sin(k * TAU / 8)]); holes.push(o); }
   const disc = Array.from({ length: 40 }, (_, i) => [.79 * Math.cos(i * TAU / 40), .79 * Math.sin(i * TAU / 40)]), tray = Kit.slab(disc, .045, holes).rotateX(Math.PI / 2);
   P.trayLiq = TRAYS.map(y => { mesh(tray, m.steel, sc, TW, y); const l = mesh(cyl(.78, .09, 'y', 40), liquid(C.liq, .55), sc, TW, y + .07); l.renderOrder = 2; return l; });
@@ -347,7 +383,9 @@ function build(V) {
 
   /* 4. tank: a giant thermos flask */
   P.toTank = line([[TW + .8, .75], [-.55, .75], [-.55, 5.6], [TK, 5.6], [TK, 4.75]], .1);
-  shell(sc, vessel(1.35, .75, 5.2, .5, .1), m.white, m.cut, 130, TK); shell(sc, vessel(1.02, 1.05, 4.9, .42, .08), m.steel, m.cut, 130, TK); legs(TK, .75, 1.05, .6);
+  shell(sc, vessel(1.35, .75, 5.2, .5, .1), m.white, m.cut, 130, TK);
+  for (const y of [1.33, 2.42, 3.52, 4.61]) shellBand(sc, TK, 1.35, y, m.alu);
+  shell(sc, vessel(1.02, 1.05, 4.9, .42, .08), m.steel, m.cut, 130, TK); legs(TK, .75, 1.05, .6);
   const lp = domed(.93, 1.14, 4.8, .38).slice(0, 10); P.tankG = group(sc, TK, 1.14); const lm = liquid(C.lox);
   P.tankBowl = mesh(lathe([...lp.map(q => [q[0], q[1] - 1.14]), [0, .38]], 48), lm, P.tankG); P.tankLiq = mesh(cyl(.93, 1, 'y', 48), lm, P.tankG); P.tankBowl.renderOrder = P.tankLiq.renderOrder = 2;
 
@@ -357,7 +395,15 @@ function build(V) {
   mesh(tube(bent([[TK + .3, 1.0], [TK + .3, .35], [VX[0], .35], [VX[0], .6]]), .1), m.glass, sc);
   mesh(tube(bent([[VX[0], .6], [VX[0], 3.75], [VX[1], 3.75], [VX[1], .55], [VX[2], .55], [VX[2], 3.7]]), .07), P.finMat, sc);
   mesh(tube(bent([[VX[2], 3.7], [VX[2], 4.2], [8.25, 4.2]]), .1), m.glass, sc);
-  for (const x of VX) for (let i = 0; i < 8; i++) { const f = mesh(box(.24, 2.7, .02), P.finMat, sc, x + .17 * Math.cos(i * TAU / 8), 2.15, .17 * Math.sin(i * TAU / 8)); f.rotation.y = -i * TAU / 8; }
+  repeat(sc, box(.24, 2.7, .022), P.finMat, VX.length * 8, (o, i) => {
+    const a = i * TAU / 8;
+    o.position.set(VX[Math.floor(i / 8)] + .17 * Math.cos(a), 2.15, .17 * Math.sin(a));
+    o.rotation.y = -a;
+  }).castShadow = true;
+  for (const y of [.74, 3.56]) {
+    mesh(box(2, .08, .1), m.dark, sc, VX[1], y, -.28);
+    for (const x of VX) mesh(ring(.17, .065, .08), m.steel, sc, x, y);
+  }
   mesh(roundBox(2, .12, .8, .04), m.dark, sc, VX[1], .1); for (const x of [VX[0] - .32, VX[2] + .32]) mesh(box(.07, 3.6, .07), m.dark, sc, x, 1.85, -.28); mesh(box(2, .07, .07), m.dark, sc, VX[1], 3.62, -.28);
   mesh(roundBox(.5, .26, .6, .05), m.dark, sc, 2.75, .13); mesh(cyl(.26, .36, 'z', 32), m.green, sc, 2.75, .42); P.imp = group(sc, 2.75, .42, .2); for (let i = 0; i < 3; i++) { const q = mesh(box(.07, .38, .04), m.white, P.imp); q.rotation.z = i * Math.PI / 3; }
 
@@ -365,11 +411,29 @@ function build(V) {
   const bodyOut = [[.02, .16], [.3, .16], [.4, .22], [.42, .32], [.42, 2.5]], neck = [[.42, 2.5], [.4, 2.62], [.33, 2.76], [.22, 2.87], [.13, 2.93], [.13, 3.0]];
   const inB = [[.36, 2.5], [.36, .36], [.3, .26], [.02, .24]], inN = [[.06, 3.0], [.06, 2.9], [.2, 2.8], [.29, 2.7], [.345, 2.58], [.36, 2.5]];
   P.cyls = [];
-  const valve = (g, s = 1, y = 3) => { const v = group(g, 0, y); v.scale.setScalar(s); mesh(cyl(.085, .3, 'y', 24), m.brass, v, 0, .13); mesh(cyl(.055, .26, 'x', 20), m.brass, v, -.16, .16); mesh(cyl(.045, .1, 'y', 12), m.steel, v, 0, .32); const h = mesh(cyl(.13, .06, 'y', 8), m.dark, v, 0, .39); return v; };
+  const valve = g => {
+    const v = group(g, 0, 3);
+    mesh(cyl(.086, .3, 'y', 24), m.brass, v, 0, .13);
+    mesh(cyl(.135, .08, 'y', 6), m.brass, v, 0, .04);
+    mesh(cyl(.056, .27, 'x', 20), m.brass, v, -.16, .16);
+    mesh(cyl(.088, .1, 'x', 6), m.brass, v, -.21, .16);
+    mesh(cyl(.094, .055, 'y', 8), m.steel, v, 0, .263);
+    mesh(cyl(.043, .14, 'y', 16), m.brass, v, 0, .33);
+    mesh(new THREE.TorusGeometry(.143, .025, 8, 36).rotateX(Math.PI / 2), m.green, v, 0, .38);
+    repeat(v, cyl(.016, .276, 'x', 10), m.green, 3, (o, i) => { o.position.y = .38; o.rotation.y = i * Math.PI / 3; });
+    mesh(cyl(.045, .038, 'y', 6), m.steel, v, 0, .405);
+  };
+  const oxygenLabel = g => {
+    const tag = sign(g, 'O₂', .55, .31, 0, 1.94, 0, '#e9f7fa', '#113a60', .74);
+    // Wrap the printed band around the body so it reads correctly when the camera turns.
+    tag.geometry.dispose();
+    tag.geometry = new THREE.CylinderGeometry(.423, .423, .31, 18, 1, true, -.65, 1.3);
+  };
   for (const x of [CX - .95, CX, CX + .95]) {
     const g = group(sc, x), cut = x === CX;
     if (cut) { P.bodyMat = m.black.clone(); shell(g, [...bodyOut, ...inB], P.bodyMat, m.cut, 150); shell(g, [...neck, ...inN], m.white, m.cut, 150); P.cut = g; }
-    else { mesh(lathe([[0, .16], ...bodyOut.slice(1)], 40), m.black, g); mesh(lathe([...neck, [0, 3]], 40), m.white, g); }
+    else { mesh(lathe([[0, .16], ...bodyOut.slice(1)], 40), m.black, g); mesh(lathe([...neck, [0, 3]], 40), m.white, g); oxygenLabel(g); }
+    mesh(ring(.435, .37, .095), m.dark, g, 0, .227);
     valve(g); const c = bent([[x - .28, 3.16], [x - .42, 3.16], [x - .42, 4.2]], .2), h = mesh(tube(c, .05), m.brass, sc);
     const cap = group(g, 0, 3.2); mesh(lathe([[.0, .28], [.12, .27], [.2, .2], [.22, -.18], [.19, -.18], [.18, .18], [0, .24]].reverse(), 32), new THREE.MeshStandardMaterial({ color: 0x1fb36b, roughness: .35, side: THREE.DoubleSide }), cap); cap.visible = false;
     P.cyls.push({ g, hose: h, cap, cut });
@@ -378,8 +442,24 @@ function build(V) {
   for (const x of [CX - 1.55, CX + 1.55]) mesh(box(.09, 4.3, .09), m.dark, sc, x, 2.15, -.55);
   for (const y of [.9, 2.2]) mesh(box(3.2, .1, .06), m.dark, sc, CX, y, -.52); mesh(roundBox(3.2, .14, 1.1, .04), m.dark, sc, CX, .08); mesh(box(3.2, .07, .07), m.dark, sc, CX, 4.05, -.55);
   const G = group(sc, CX + .55, 4.72, .12); mesh(cyl(.05, .4), m.brass, G, 0, -.42, -.05); mesh(cyl(.44, .16, 'z', 48), m.dark, G); mesh(cyl(.39, .02, 'z', 48), m.white, G, 0, 0, .085);
-  for (let i = 0; i <= 20; i++) { const a = 2.36 - i / 20 * 4.71, big = i % 5 === 0, q = mesh(box(.014, big ? .09 : .05, .01), i >= 14 && i <= 16 ? m.green : m.black, G, Math.sin(-a) * .33, Math.cos(a) * .33, .1); q.rotation.z = a; }
+  mesh(ring(.445, .383, .065, 'z'), m.steel, G, 0, 0, .094);
+  const face = Kit.texture(512, 512, c => {
+    c.fillStyle = '#f5f8f8'; c.fillRect(0, 0, 512, 512); c.translate(256, 256);
+    c.strokeStyle = '#16ad75'; c.lineWidth = 15; c.beginPath(); c.arc(0, 0, 219, -.63, -.16); c.stroke();
+    for (let i = 0; i <= 40; i++) {
+      const a = -2.36 + i * 4.71 / 40, x = Math.sin(a), y = -Math.cos(a);
+      c.strokeStyle = '#102a42'; c.lineWidth = i % 5 ? 3 : 6;
+      const r = i % 5 ? 212 : 187;
+      c.beginPath(); c.moveTo(x * r, y * r); c.lineTo(x * 232, y * 232); c.stroke();
+      if (i % 10) continue;
+      c.fillStyle = '#102a42'; c.font = 'bold 43px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(i * 5, x * 147, y * 147);
+    }
+    c.font = 'bold 44px sans-serif'; c.fillText('bar', 0, 94);
+  });
+  mesh(new THREE.CircleGeometry(.385, 64), new THREE.MeshStandardMaterial({ map: face }), G, 0, 0, .104);
   P.needle = group(G, 0, 0, .115); mesh(box(.028, .32, .012), matte(0xc5372c), P.needle, 0, .12); mesh(cyl(.045, .03, 'z', 20), m.black, G, 0, 0, .12);
+
 
   /* soap foam for the leak test, brushed round the valve */
   P.foam = dots(sc, 40, new THREE.SphereGeometry(.045, 14, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: .8, roughness: .05 }));
@@ -387,22 +467,50 @@ function build(V) {
   P.brush = group(sc, 0, 0, 0); { const h = mesh(cyl(.035, .7, 'y', 14), m.brass, P.brush, 0, .5); mesh(roundBox(.16, .16, .08, .03), m.dark, P.brush, 0, .14); mesh(box(.14, .16, .06), m.cream, P.brush, 0, .0); P.brush.rotation.z = -.9; }
 
   /* 7. truck */
-  const T = P.truck = group(sc, 0, 0, 2); T.visible = false;
+  const T = P.truck = group(sc, 0, -.19, 2.27); T.visible = false;
   mesh(box(3.3, .14, 1.15), m.dark, T, 0, .5); mesh(roundBox(.95, 1.25, 1.15, .14), m.green, T, 1.35, 1.15); mesh(box(.5, .46, 1.18), metal(0x9fc7de, .2, .15), T, 1.5, 1.42); mesh(box(.04, .5, .9), metal(0x9fc7de, .2, .15), T, 1.82, 1.4); mesh(roundBox(.12, .16, .24, .04), matte(0xffe9a8), T, 1.82, .82, .36);
   mesh(roundBox(2.25, .14, 1.15, .04), m.alu, T, -.42, .62); for (const x of [-1.5, .68]) for (const z of [-.5, .5]) mesh(box(.06, 1.15, .06), m.alu, T, x, 1.2, z); for (const y of [1.15, 1.7]) for (const z of [-.5, .5]) mesh(box(2.2, .05, .05), m.brass, T, -.41, y, z);
   for (let i = 0; i < 4; i++) for (const z of [-.24, .24]) { const g = group(T, -1.2 + i * .52, .66, z); g.scale.set(.5, .5, .5); mesh(lathe([[0, .0], ...bodyOut.slice(1)], 28), m.black, g); mesh(lathe([...neck, [0, 3]], 28), m.white, g); mesh(cyl(.17, .4, 'y', 20), metal(0x1fb36b, 0, .4), g, 0, 3.15); }
-  P.wheels = []; for (const x of [-1, 1.2]) for (const z of [-.5, .5]) { const w = group(T, x, .33, z); mesh(cyl(.33, .22, 'z', 32), m.rubber, w); mesh(cyl(.18, .24, 'z', 6), m.alu, w); P.wheels.push(w); }
+  for (const z of [-.59, .59]) {
+    mesh(roundBox(.17, .046, .034, .015, 2), m.alu, T, 1.16, 1.1, z);
+    mesh(roundBox(.18, .13, .08, .02, 2), m.brass, T, 1.64, .9, z);
+  }
+  mesh(roundBox(.2, .13, 1.3, .04, 2), m.steel, T, 1.78, .59);
+  mesh(roundBox(.1, .28, .62, .03, 2), m.dark, T, 1.8, .93);
+  repeat(T, box(.04, .018, .56), m.alu, 4, (o, i) => o.position.set(1.85, .84 + i * .062, 0));
+  mesh(roundBox(.12, .16, .24, .04), matte(0xffe9a8), T, 1.82, .82, -.36);
+  P.wheels = [];
+  for (const x of [-1, 1.2]) for (const z of [-.53, .53]) {
+    const w = group(T, x, .33, z), rim = Kit.wheel(w, .33, m.rubber, m.alu, m.dark);
+    if (z < 0) rim.rotation.y = Math.PI;
+    P.wheels.push(w);
+  }
+  contact(T, 0, .001, 0, 5.1, 2.06, .38);
 
   /* 8. hospital bed */
   const H = group(sc, 0, 0, 0), wallM = matte(0xe3eef0), floorM = matte(0xbfd3d3), skin = matte(0xc98d62, .6);
-  mesh(box(3.9, .1, 2.4), floorM, H, 11.35, .05, -.2); mesh(box(3.9, 3.3, .1), wallM, H, 11.35, 1.75, -1.4); mesh(box(.1, 3.3, 2.4), wallM, H, 13.3, 1.75, -.2); mesh(box(.1, 3.3, .02), m.cut, H, 13.3, 1.75, 1.01); mesh(box(4, .1, .12), m.cut, H, 11.35, 3.43, -1.4);
+  mesh(roundBox(3.9, .29, 2.4, .045, 2), floorM, H, 11.35, -.045, -.2); mesh(box(3.9, 3.3, .1), wallM, H, 11.35, 1.75, -1.4); mesh(box(.1, 3.3, 2.4), wallM, H, 13.3, 1.75, -.2); mesh(box(.1, 3.3, .02), m.cut, H, 13.3, 1.75, 1.01); mesh(box(4, .1, .12), m.cut, H, 11.35, 3.43, -1.4);
   sign(H, 'HOSPITAL', 1.7, .34, 12.3, 3.02, -1.33, '#16834f'); mesh(box(1.1, .95, .03), m.white, H, 12.35, 2.15, -1.34); mesh(box(.98, .83, .03), matte(0xaedcf2, .3), H, 12.35, 2.15, -1.325); mesh(box(.04, .85, .04), m.white, H, 12.35, 2.15, -1.32);
+  mesh(box(3.85, .15, .08), m.alu, H, 11.35, .18, -1.31);
+  mesh(box(.08, .15, 2.3), m.alu, H, 13.21, .18, -.16);
+  mesh(box(1.18, .07, .16), m.white, H, 12.35, 1.67, -1.24);
+  mesh(box(1.03, .044, .06), m.white, H, 12.35, 2.13, -1.28);
+  for (const x of [11.84, 12.86]) mesh(box(.06, .96, .07), m.white, H, x, 2.15, -1.28);
+  mesh(box(.52, .52, .055), m.white, H, 10.97, 2.95, -1.3);
+  for (const [w, h] of [[.14, .39], [.39, .14]]) mesh(box(w, h, .05), m.green, H, 10.97, 2.95, -1.248);
   const bz = -.35;                                            // bed: head on the left, next to the cylinder
   for (const x of [11.05, 12.95]) for (const z of [-.4, .4]) { mesh(cyl(.035, .55, 'y', 12), m.steel, H, x, .42, bz + z); mesh(cyl(.08, .05, 'z', 16), m.rubber, H, x, .17, bz + z); }
   mesh(roundBox(2.2, .12, .95, .04), m.alu, H, 12, .72, bz); mesh(roundBox(1.55, .2, .9, .08), m.white, H, 12.32, .88, bz); const bk = mesh(roundBox(.95, .2, .9, .08), m.white, H, 11.3, 1.13, bz); bk.rotation.z = -.62; for (const x of [10.9, 13.1]) mesh(roundBox(.06, .62, .95, .03), m.alu, H, x, 1.0 + (x < 11 ? .3 : 0), bz);
+  contact(H, 12, .106, bz, 3.3, 1.8, .37);
+  contact(H, 9.95, .106, .15, 1.4, 1, .32);
+  for (const z of [-.48, .48]) {
+    mesh(tube(bent([[12.06, .74, bz + z], [12.06, 1.16, bz + z], [12.94, 1.16, bz + z], [12.94, .74, bz + z]], .08), .024), m.steel, H);
+    mesh(cyl(.02, .89, 'x', 12), m.steel, H, 12.5, .96, bz + z);
+  }
   const pil = mesh(roundBox(.42, .16, .66, .07), matte(0xdbe9f5), H, 11.12, 1.42, bz); pil.rotation.z = -.62;
   P.chest = mesh(new THREE.SphereGeometry(.3, 28, 20), matte(0x7fc7b4), H, 11.63, 1.2, bz); P.chest.scale.set(1.25, .72, .95); P.chest.rotation.z = -.5;
-  const bl = mesh(roundBox(1.35, .3, .86, .13), matte(0x4aa58d), H, 12.33, 1.06, bz);
+  mesh(roundBox(1.35, .3, .86, .13), matte(0x4aa58d), H, 12.33, 1.06, bz);
+  mesh(roundBox(.14, .314, .87, .07), matte(0x96d7ca), H, 11.83, 1.068, bz);
   const hd = group(H, 11.24, 1.66, bz + .02); hd.rotation.z = -.15; mesh(new THREE.SphereGeometry(.25, 32, 24), skin, hd);
   const hair = mesh(new THREE.SphereGeometry(.263, 32, 20, 0, TAU, 0, 1.45), matte(0x2b1c14, .8), hd, -.02, .015, -.01); hair.rotation.set(-.25, 0, .5); mesh(new THREE.SphereGeometry(.05, 14, 10), skin, hd, -.03, -.02, .245);
   hd.rotation.y = -.75; for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(.026, 12, 10), matte(0x14181d, .3), hd, .215, .045, .06 + s * .09 + .05);
@@ -413,6 +521,7 @@ function build(V) {
   mesh(roundBox(.75, .07, .6, .03), m.dark, tr, 0, .22); for (const x of [-.28, .28]) mesh(cyl(.09, .07, 'z', 18), m.rubber, tr, x, .18, .26); mesh(cyl(.025, 1.9, 'y', 10), m.steel, tr, -.32, 1.15, -.2); mesh(ring(.31, .285, .07), m.steel, tr, 0, 1.2); mesh(cyl(.02, .3, 'x', 10), m.steel, tr, -.28, 1.95, -.2);
   const sm = group(tr, 0, .16); sm.scale.set(.66, .62, .66); mesh(lathe([[0, .16], ...bodyOut.slice(1)], 40), m.black, sm); mesh(lathe([...neck, [0, 3]], 40), m.white, sm); mesh(cyl(.09, .42, 'y', 24), m.brass, sm, 0, 3.15);
   mesh(cyl(.1, .32, 'x', 28), m.brass, tr, .16, 2.18); mesh(cyl(.14, .1, 'z', 32), m.dark, tr, .1, 2.44); mesh(cyl(.12, .02, 'z', 32), m.white, tr, .1, 2.44, .055); const nd = mesh(box(.012, .1, .01), matte(0xc5372c), tr, .13, 2.45, .07); nd.rotation.z = -.9; mesh(cyl(.025, .18), m.brass, tr, .1, 2.28);
+  oxygenLabel(sm);
   const fx = P.fx = cx + .52; mesh(cyl(.035, .3, 'x', 14), m.brass, H, cx + .4, 2.18, cz); mesh(cyl(.1, .16, 'y', 28), m.green, H, fx, 2.18, cz);
   mesh(new THREE.CylinderGeometry(.085, .085, .72, 28, 1, true), m.clear, H, fx, 2.62, cz); mesh(cyl(.1, .05), m.green, H, fx, 3.0, cz); for (let i = 0; i <= 5; i++) mesh(box(.05, .01, .01), m.black, H, fx + .1, 2.32 + i * .11, cz + .04);
   P.ball = mesh(new THREE.SphereGeometry(.065, 20, 16), matte(C.O, .3), H, fx, 2.4, cz); P.cz = cz;
@@ -433,14 +542,15 @@ function build(V) {
   T1('Outer wall', ['tank'], TK + 1.2, 3.9, .7); T1('Empty space', ['tank'], TK + 1.0, 2.6, .75); T1('Liquid oxygen, −183 °C', ['tank'], TK - .1, 1.9, .9, 'var(--o)'); T1('Tower', ['tank'], TW, 4.2, .8);
   T1('Pump', ['fill'], 2.8, .95, .3); T1('Vaporizer', ['fill'], VX[1], 2.3, .4); T1('Cylinder', ['fill', 'check'], CX, .75, .5); T1('Valve', ['fill', 'check', 'valve'], CX + .1, 3.02, .35); T1('Pressure gauge', ['fill', 'check'], CX + .55, 4.72, .3); T1('Filling hose', ['check'], CX - .45, 3.6, .1);
   T1('Regulator', ['bed'], cx - .05, 2.62, cz + .1); T1('Flowmeter', ['bed'], fx + .1, 3.08, cz); T1('Bubble bottle', ['bed'], fx + .12, 1.32, cz + .1, 'var(--water)'); T1('Mask', ['bed'], 11.6, 1.5, bz + .35, 'var(--green)'); T1('Oxygen cylinder', ['bed'], cx, .85, cz + .3, 'var(--o)');
-  P.places = [['Air in', -11.7], ['Clean and dry', -9], ['Cold box', -5.2], ['Tower', TW], ['Tank', TK], ['Vaporizer', 4.3], ['Cylinders', CX], ['Hospital', 11.4]].map(([t, x], i) => V.tag('place', t, () => v3(x, i % 2 && V.size.w < 700 ? -.95 : -.45, 1.2)));
+  P.places = [['Air in', -11.7], ['Clean and dry', -9], ['Cold box', -5.2], ['Tower', TW], ['Tank', TK], ['Vaporizer', 4.3], ['Cylinders', CX], ['Hospital', 11.4]].map(([t, x], i) =>
+    V.tag('place', t, () => v3(x, V.size.w < 700 && i > 0 && i % 2 === 0 ? -1.95 : -.76, 1.6)));
   const note = (t, c, at) => V.tag('note', t, at, c);
   P.nN2 = note('Nitrogen out', '#1f5fc4', () => v3(-.55, 6.78)); P.nWarm = note('Getting warm', '#c2570a', () => v3(CX + 1, 1.15, .3)); P.nFull = note('Full!', '#16834f', () => v3(CX, 2.05, .5)); P.nMed = note('Medical oxygen', '#16834f', () => v3(CX, 2.42, .45));
   P.nEasy = note('Breathing easy', '#16834f', () => v3(11.75, 2.25, bz)); P.nOK = note('No bubbles growing', '#16834f', () => v3(CX + .55, 3.42, .3));
   P.tint = new THREE.Color(); P.c1 = new THREE.Color(0xc98a4b); P.c2 = new THREE.Color(0xe6f2fb); P.c3 = new THREE.Color(0x9fb0bf); P.c4 = new THREE.Color(0x232b34); P.c5 = new THREE.Color(0x7a2a1c); P.c6 = new THREE.Color(0x9a6a45); P.c7 = new THREE.Color(0xff7a1c);
 }
 
-const V = Kit.stage({ view: 'view', az: -.62, el: .3, azLim: [-1, 1], elLim: [-.02, .9], frame: () => VIEWS[here()], shadow: 14, far: 200, build, sorry: 'This browser can’t show the 3D factory. The buttons and explanations still work.' });
+const V = Kit.stage({ view: 'view', az: -.62, el: .3, rim: false, azLim: [-1, 1], elLim: [-.02, .9], frame: () => VIEWS[here()], shadow: 14, far: 200, build, sorry: 'This browser can’t show the 3D factory. The buttons and explanations still work.' });
 const Z = Kit.stage({ view: 'zoom', az: .35, el: .2, azLim: [-9, 9], frame: () => [{ x: [-2, 2], y: [-1, 1.5], z: [-.8, .8] }], shadow: 4, sorry: ' ', build(Z) {
   const sc = Z.scene; mesh(box(B.x * 2, B.y * 2, B.z * 2), glass(0xdceefa, .16), sc).receiveShadow = false;
   sc.add(new THREE.LineSegments(new THREE.EdgesGeometry(box(B.x * 2, B.y * 2, B.z * 2)), new THREE.LineBasicMaterial({ color: 0x6f8396 })));
