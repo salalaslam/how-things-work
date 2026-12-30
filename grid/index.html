@@ -1,0 +1,1191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Does Electricity Reach Your Home?</title>
+<meta name="description" content="Explore a 3D power grid for kids. Trace energy from a dam, wind turbines or solar panels over transmission lines, through a grid station and into a home.">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  :root { --accent: #1f62bf; --wire: #263c54; --energy: #ffcf23; }
+  .stage { background: linear-gradient(#b9dff7, #eff9fc 65%, #dce7ee); }
+  .key { align-items: center; gap: 5px 18px; padding-block: 0 4px; }
+  .key button { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; min-height: 44px; }
+  .key button::after { content: "?"; font-size: 12px; font-weight: 700; border: 1.5px solid; border-radius: 50%; width: 16px; height: 16px; line-height: 16px; }
+  .key button:hover { color: var(--accent); }
+  .key li:last-child { margin-left: auto; color: #425971; }
+  .key .energy { width: 30px; height: 4px; position: relative; background: var(--wire); }
+  .energy::before, .energy::after { content: ""; position: absolute; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--energy); border: 1px solid #9c5e07; }
+  .energy::before { left: 2px; } .energy::after { right: 2px; }
+  .place, button.part { background: #fffffff5; font-weight: 600; font-size: 14px; line-height: 1.4; padding: 4px 10px; border: 1px solid var(--c, #a3b9ce); border-radius: 8px; box-shadow: 0 2px 4px #16334f26; pointer-events: auto; }
+  .place::before, button.part::before { content: ""; position: absolute; inset: -6px -3px; }
+  .place:hover, button.part:hover { border-color: var(--ink); }
+  .place { color: white; background: var(--wire); border-color: #ffffffba; }
+  .place.off { background: var(--red); }
+  .say { display: flex; align-items: center; gap: 12px 22px; }
+  .say > div:first-child { flex: 1; }
+  .say h2 { font-size: clamp(19px, 1.55vw, 23px); }
+  .say a { color: #134e99; }
+  #progress { font-size: 14px; color: #1a59a2; display: inline-block; margin-right: 9px; vertical-align: 2px; }
+  .say p { font-size: clamp(15px, 1.13vw, 17px); }
+  .nav { display: flex; gap: 8px; align-items: center; }
+  .nav button { height: 51px; }
+  .nav .cta { display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 0; font-size: 16px; padding-inline: 16px; border-radius: 13px; }
+  .nav .flat { margin-bottom: 3px; width: 46px; }
+  .nav svg { vertical-align: middle; width: 20px; height: 20px; }
+  .body { gap: clamp(12px, 2vh, 24px); padding: 18px; }
+  .body h2 { font-size: 17px; margin: 0 0 10px; font-weight: 600; letter-spacing: -.012em; }
+  .sources .row { gap: 8px; }
+  .sources button { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; padding: 8px 1px; font-size: 14px; }
+  .sources svg { width: 54px; height: 43px; }
+  .sources button[aria-pressed=true] { background: #e7f1ff; border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: #124b94; }
+  .path { border-top: 1px solid var(--line); padding-top: 16px; }
+  .path ol { display: grid; list-style: none; counter-reset: stop; padding: 0; margin: 0; gap: 3px; }
+  .path li { position: relative; counter-increment: stop; }
+  .path li:not(:last-child)::before { content: ""; width: 3px; background: #cfdae4; top: 50%; bottom: -55%; position: absolute; left: 22px; }
+  .path button { width: 100%; display: flex; align-items: center; gap: 10px; font-size: 15px; text-align: left; font-weight: 500; line-height: 1.22; min-height: clamp(47px, 6.35vh, 62px); padding: 6px 9px 6px 8px; background: transparent; border: 1px solid transparent; border-radius: 12px; }
+  .path button::before { content: counter(stop); display: grid; place-items: center; flex: none; position: relative; width: 29px; height: 29px; background: #e4ecf5; color: #385775; border-radius: 50%; font-size: 14px; font-weight: 700; }
+  .path button:hover { border-color: #8babc5; }
+  .path button[aria-current] { background: #e7f1ff; border-color: #9bbdec; color: #134e99; font-weight: 600; }
+  .path button[aria-current]::before { color: white; background: var(--accent); }
+  .path b { font-size: 14px; margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .path .dead { color: var(--red); }
+  .path p { margin: 5px 0 0 9px; font-size: 14px; color: var(--muted); }
+  .controls { margin-top: auto; }
+  .breaker { min-height: 50px; display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; font-weight: 600; border: 1px solid #add8c5; background: #eaf9f1; color: #11603d; }
+  .breaker[aria-checked=false] { color: #a32921; background: #fef0ec; border-color: #f2b9ae; }
+  .breaker span { margin-left: auto; font-size: 14px; }
+  .breaker i { width: 38px; height: 23px; border-radius: 12px; background: currentColor; position: relative; }
+  .breaker i::before { content: ""; width: 17px; height: 17px; border-radius: 50%; position: absolute; top: 3px; left: 18px; background: white; }
+  .breaker[aria-checked=false] i::before { left: 3px; }
+  .usage { margin: 15px 0 9px; display: flex; gap: 10px; align-items: baseline; justify-content: space-between; }
+  .usage h2 { margin: 0; } .usage output { font-size: 22px; font-weight: 700; line-height: 1; }
+  .loads .flat { display: flex; align-items: center; justify-content: center; gap: 9px; padding: 8px; font-size: 15px; min-height: 60px; text-align: left; }
+  .loads svg { height: 32px; width: 32px; }
+  .loads .flat[aria-pressed=true] { background: #fff6ce; border-color: #e7be4c; }
+  .loads .flat:not([aria-pressed=true]) svg, .loads.off svg { filter: grayscale(1); }
+  .loads.off .flat { background: var(--soft); border-color: var(--line); }
+  .loads small { display: block; color: #495c70; margin-top: 2px; font-size: 13px; font-weight: 500; }
+  .loads [aria-pressed=true] small::after { content: " · On"; }
+  .loads [aria-pressed=false] small::after { content: " · Off"; }
+  #experiment { position: absolute; left: 50%; transform: translateX(-50%); bottom: 8px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #fffffff5; border: 1px solid #a3b9ce; border-radius: 14px; font-size: 14px; z-index: 1; }
+  #experiment b { white-space: nowrap; }
+  #experiment .seg { min-width: 162px; }
+  #loss { display: inline-block; font-weight: 700; color: #a72e1d; white-space: nowrap; }
+  #experiment:has([data-kv="132"][aria-pressed=true]) #loss { color: #11603d; }
+  /* Browsers without WebGL keep a tappable map and the voltage experiment. */
+  .diagram { display: flex; flex-direction: column; padding: 10px; align-items: center; }
+  .diagram #experiment { position: static; transform: none; }
+  .map { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); grid-template-rows: 1fr 1fr; gap: clamp(18px, 4vw, 42px); width: min(100%, 780px); flex: 1; min-height: 0; max-height: 465px; margin-block: auto; padding: 6px 0; }
+  .map button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: #fff; border: 2px solid #a6c4d4; border-radius: 14px; font-size: clamp(11px, 2vw, 16px); line-height: 1.2; font-weight: 500; min-width: 0; position: relative; }
+  .map button[aria-current] { border-color: var(--accent); background: #e4f1ff; }
+  .map button:nth-child(4) { grid-area: 2 / 3; }
+  .map button:nth-child(5) { grid-area: 2 / 2; }
+  .map button:nth-child(6) { grid-area: 2 / 1; }
+  .map svg { width: 65%; height: 42%; max-height: 102px; min-height: 0; }
+  .map button:not(:last-child)::after { content: "→"; color: var(--wire); font-size: clamp(15px, 3vw, 32px); line-height: 1; position: absolute; left: calc(100% + clamp(9px, 2vw, 21px) + 2px); transform: translate(-50%,-50%); top: 50%; }
+  .map button:nth-child(3)::after { content: "↓"; top: calc(100% + clamp(9px, 2vw, 21px) + 2px); left: 50%; }
+  .map button:nth-child(4)::after, .map button:nth-child(5)::after { content: "←"; left: calc(-2px - clamp(9px, 2vw, 21px)); }
+  .map.off button:nth-child(n+5) { background: #f5f6f7; color: var(--red); }
+  .map.off button:nth-child(4)::after { content: "×"; color: var(--red); }
+  .map.off button:nth-child(n+5) svg, .map.idle button:last-child svg { filter: grayscale(1); }
+  @media (min-width: 901px) { body { min-height: 566px; } }
+  @media (max-width: 1170px) and (min-width: 901px) {
+    .say { flex-direction: column; align-items: stretch; padding: 12px 16px; }
+    .nav { justify-content: end; } .nav button { height: 46px; }
+    .key { gap: 5px 12px; } .body { padding-inline: 14px; }
+    .path button { gap: 7px; font-size: 14px; }
+    .sources button { font-size: 13px; }
+  }
+  @media (min-width: 901px) and (max-height: 835px) {
+    .body { gap: 10px; padding: 12px 15px 14px; } .body h2 { margin-bottom: 7px; font-size: 16px; }
+    .path { padding-top: 10px; } .path ol { gap: 1px; } .path button { min-height: 44px; font-size: 14px; }
+    .sources svg { width: 46px; height: 35px; } .sources button { padding: 5px 1px; }
+    .breaker { min-height: 44px; } .usage { margin: 9px 0 3px; }
+    .loads .flat { min-height: 52px; padding-block: 5px; }
+  }
+  @media (max-width: 900px) {
+    body { display: grid; grid-template: auto / minmax(0, 1fr); padding: 10px 12px 20px; gap: 10px; }
+    aside, .body { display: contents; }
+    .sources { grid-row: 2; }
+    .sources h2 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    .sources button { flex-direction: row; background: white; gap: 6px; padding: 4px; font-size: 14px; }
+    .sources svg { width: 39px; height: 34px; }
+    .stage { min-height: 0; height: clamp(259px, 75vw, 52svh); }
+    .left { gap: 10px; } .say { padding: 12px 15px 14px; min-height: 0; }
+    .controls, .path { padding: 13px; border-radius: 16px; background: white; border: 1px solid var(--line); }
+    .controls { grid-row: 4; } .path { grid-row: 5; }
+    .loads .flat { min-height: 52px; } .usage { margin-top: 12px; }
+    .key { font-size: 12px; padding: 0 12px 2px; }
+    .nav .cta { min-height: 46px; }
+  }
+  @media (max-width: 700px) {
+    header { gap: 8px 10px; } .tools { width: 100%; gap: 5px; }
+    .tools button { flex: 1 0 auto; padding-inline: 5px; font-size: 13px; }
+    .say { flex-direction: column; align-items: stretch; gap: 10px; }
+    .nav button { height: 46px; } .nav .cta { flex: 1; }
+    .place, button.part { font-size: 12px; padding: 3px 7px; }
+    #experiment { font-size: 12px; gap: 6px; padding: 5px 8px; } #experiment .seg { min-width: 135px; } #experiment .seg button { font-size: 13px; padding: 3px 4px; }
+    .sources button { font-size: 13px; line-height: 1.14; gap: 4px; white-space: nowrap; }
+    .sources .row { gap: 5px; } .sources svg { width: 29px; }
+    .key li:last-child { font-size: 11px; } .key { gap: 4px; } .key button { gap: 5px; }
+    .key .energy { width: 26px; }
+    .say p { font-size: 15px; line-height: 1.38; }
+    .map button { padding: 3px; font-size: 11px; }
+    .diagram { padding: 4px 8px; }
+    .stage:has(.diagram) { min-height: 335px; }
+  }
+  @media (max-width: 380px) {
+    body { padding-inline: 7px; } .tools button, .sources button { font-size: 12px; }
+    .sources button { gap: 2px; } .sources svg { width: 24px; }
+    #experiment b { display: none; } .key li:last-child { max-width: 49%; }
+    .diagram + .key li:last-child { max-width: none; margin: auto; }
+    .loads small { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a href="../" aria-label="Back to all explainers"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="arrow" d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>How does electricity reach your home?</h1>
+  <div class="tools">
+    <button id="tNames" aria-pressed="false">Part names</button>
+    <button id="tWide" aria-pressed="true">Whole grid</button>
+    <button id="pause">Pause</button>
+    <button id="reset">Start again</button>
+  </div>
+</header>
+<main class="left">
+  <div class="stage">
+    <div class="view" id="view">
+      <div id="experiment" hidden>
+        <b>Try</b>
+        <div class="seg" role="group" aria-label="Compare line voltages for the same power">
+          <button data-kv="11" aria-pressed="false">11 kV</button>
+          <button data-kv="132" aria-pressed="true">132 kV</button>
+        </div>
+        <output id="loss"></output>
+      </div>
+    </div>
+    <ul class="key"><li><button id="flowKey" aria-label="What do the energy flow dots mean?"><i class="energy"></i>Energy flow</button></li><li id="hint">Drag to turn · Tap a part to explore</li></ul>
+  </div>
+  <div class="say">
+    <div aria-live="polite" aria-atomic="true"><h2><span id="progress" hidden></span><span id="sayH"></span></h2><p id="sayP"></p></div>
+    <div class="nav">
+      <button class="flat" id="prev" aria-label="Previous stop" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#arrow"/></svg></button>
+      <button class="cta" id="next"><span id="action">Follow the power</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </div>
+</main>
+
+<aside aria-label="Power grid controls">
+  <div class="body">
+    <div class="sources">
+      <h2 id="sourceTitle">Choose a power source</h2>
+      <div class="row three" role="group" aria-labelledby="sourceTitle">
+        <button data-source="dam" class="flat" aria-pressed="true">
+          <svg viewBox="0 0 60 48" aria-hidden="true" stroke="#203c57" stroke-width="2.2" stroke-linejoin="round">
+            <path fill="#65bbfb" d="M3 15H27V41H3Z"/><path d="M5 21h16M11 27h12M5 33h8" stroke="#e6f4ff"/>
+            <path d="M23 6H32L45 41H23Z" fill="#b5c5d5"/><path d="M19 6H35" stroke-width="4"/>
+            <path d="M32 41V29L44 21L56 29V41Z" fill="#fff"/><path d="M29 29L44 19L59 29Z" fill="#e64c39"/>
+            <path fill="#ffc928" d="M40 32H48V41H40Z"/>
+          </svg>Dam
+        </button>
+        <button data-source="solar" class="flat" aria-pressed="false">
+          <svg viewBox="0 0 60 48" aria-hidden="true" stroke="#203c57" stroke-width="2.3" stroke-linejoin="round">
+            <circle fill="#ffcd28" stroke="#eb9415" cx="44" cy="12" r="8"/><path d="M30 30V43M19 43H41" stroke-width="4"/>
+            <path d="M12 13H51L43 35H4Z" fill="#2065c0"/><path d="M11 24H46M25 14L18 34M38 14L31 34" stroke="#a9e0ff" stroke-width="1.8"/>
+          </svg>Solar farm
+        </button>
+        <button data-source="wind" class="flat" aria-pressed="false">
+          <svg viewBox="0 0 60 48" aria-hidden="true" stroke="#203c57" fill="#fff" stroke-width="2.2" stroke-linejoin="round">
+            <path d="M25 44L27 20H30L32 44Z"/><path d="M28 20Q21 8 30 2L30 20Q45 16 46 27L29 21Q23 37 12 31Z"/>
+            <circle cx="29" cy="20" r="3.6" fill="#ff8d33"/><path stroke="#4193ca" stroke-linecap="round" fill="none" d="M4 14H15Q21 14 18 10M8 19H18M41 36H52Q58 36 55 32"/>
+          </svg>Wind farm
+        </button>
+      </div>
+    </div>
+    <div class="path">
+      <h2>Voltage along the way</h2>
+      <ol id="stops">
+        <li><button data-stop="source"><span id="start">Dam</span><b>11 kV</b></button></li>
+        <li><button data-stop="up"><span id="upName">Step-up transformer</span><b id="upV">132 kV</b></button></li>
+        <li><button data-stop="lines">Transmission lines<b id="lineV">132 kV</b></button></li>
+        <li><button data-stop="station">Grid station<b>11 kV</b></button></li>
+        <li><button data-stop="street">Street transformer<b id="streetV">230 V</b></button></li>
+        <li><button data-stop="home">Your home<b id="homeV">230 V</b></button></li>
+      </ol>
+      <p>1 kilovolt (kV) = 1,000 volts (V)</p>
+    </div>
+    <div class="controls">
+      <button class="flat breaker" id="breaker" role="switch" aria-checked="true" aria-label="Grid station breaker">Grid station breaker <span id="state">On</span><i aria-hidden="true"></i></button>
+      <div class="usage"><h2>Power at home</h2><output id="watts" aria-label="Power used at home">70 W</output></div>
+      <div class="row loads" id="loads">
+        <button class="flat" id="lamp" aria-pressed="true">
+          <svg viewBox="0 0 40 40" aria-hidden="true" stroke="#3a404c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+            <path fill="#ffce35" d="M15 28C15 22 9 22 9 14a11 11 0 1 1 22 0c0 8-6 8-6 14Z"/>
+            <path d="M18 28L16 15L20 18L24 15L22 28" fill="none"/><path fill="#c3d1dc" d="M15 28H25V34L22 37H18L15 34Z"/><path d="M16 32H24"/>
+          </svg>
+          <span>Lamp<small>10 W</small></span>
+        </button>
+        <button class="flat" id="fan" aria-pressed="true">
+          <svg viewBox="0 0 40 40" aria-hidden="true" stroke="#29465e" stroke-width="2.1" stroke-linejoin="round">
+            <circle cx="20" cy="20" r="18" fill="#f9fcff"/>
+            <path fill="#50c5c4" d="M20 20C7 6 18 4 22 7Q29 12 20 20C41 16 34 31 28 31Q21 31 20 20C11 39 2 27 7 21Q11 16 20 20Z"/>
+            <circle cx="20" cy="20" r="3.7" fill="#ffe28b"/>
+          </svg>
+          <span>Fan<small>60 W</small></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<script src="../shared/three.min.js"></script>
+<script src="../shared/kit.js"></script>
+<script>
+'use strict';
+const { $, put, say, toggle, clamp, lerp, TAU, box, roundBox, cyl, ring, slab, pipe, curve, winding, metal, matte, glow, mesh, group, repeat, dots, texture } = Kit;
+const v = (x, y, z) => new THREE.Vector3(x, y, z);
+const SITES = {
+  dam: ['Dam', 'Water rushes down a pipe and spins a turbine. The turbine turns a <b>generator</b>, which makes alternating current (AC). <a href="../dam/">Look inside a dam</a>'],
+  solar: ['Solar farm', 'Sunlight makes <b>direct current</b> (DC) in solar panels. An <b>inverter</b> changes it to alternating current (AC). A transformer brings it up to 11 kV.'],
+  wind: ['Wind farm', 'Wind turns the blades. They spin a <b>generator</b> inside each turbine. Cables bring power from many turbines to one place. Here they meet at <b>11 kV</b>.']
+};
+// Each part name doubles as a button. The close-up meshes use the same explanations.
+const facts = {
+  'Reservoir': 'This lake stores water high above the river. The farther the water can fall, the more energy each litre can give to the turbine.',
+  'Spillway': 'The dam can let extra water spill safely down this slope. The water that turns the turbine takes a different route through the <b>blue pipe</b>.',
+  'Turbine': 'Fast water pushes the orange blades round. A shaft connects this spinning wheel to the generator just above it.',
+  'Generator': 'Inside the generator, magnets spin past coils of wire. The changing magnetic field pushes electric charges first one way, then the other. That’s <b>alternating current</b>.',
+  'Blades': 'Each blade is shaped a bit like an aeroplane wing. Wind flowing past the blades makes a force that turns the rotor and spins the generator.',
+  'Collector': 'Cables run down each tower and join a shared line. Together the turbines can supply much more power than one turbine alone.',
+  'Solar cells': 'Each small blue rectangle is a solar cell. Sunlight gives electric charges in the cell energy. Many cells work together to power the wires leaving the panel.',
+  'Inverter': 'In the panel wires, current flows one way. The inverter switches its output back and forth to match the <b>alternating current</b> on the grid.',
+  'Iron core': 'A changing current in the first coil makes a changing magnetic field. The iron guides that field through the other coil. The two wires never have to touch.',
+  'Fewer turns': 'Count the <b>3 thick loops</b> on the left. This coil carries the larger current, so it uses thicker wire to keep it cool.',
+  'More turns': 'This coil has <b>36 loops</b>. That’s 12 times as many as the other coil. Each loop adds a little more electrical push, so the voltage is 12 times higher.',
+  '11 kV in': 'In this example, each power source supplies the transformer at <b>11,000 volts</b>. Real power stations can start at different voltages.',
+  '132 kV out': 'The voltage is now <b>132,000 volts</b>. A transformer can raise the voltage, but it can’t make extra energy. The current gets smaller as the voltage rises.',
+  'Steel tower': 'These steel towers are called <b>pylons</b>. The wide arms keep the wires apart and the long legs keep them high above people, trees and roads.',
+  'Insulator': 'Steel carries electricity. The pale discs hold the live wire away from the steel tower. They’re made of materials such as glass or ceramic that make it very hard for current to pass.',
+  'Power lines': 'Wires get a little longer when they warm up and shorter when they cool. The gentle sag leaves room for the wires to change length without pulling too hard on the towers.',
+  'Step down': 'Look at the copper coils. The electricity comes in on the side with <b>more turns</b> and leaves on the side with fewer. This time, 132 kV becomes 11 kV.',
+  'To other homes': 'These homes have their own branch and transformer. Open the breaker for your street and watch their windows. Their lights stay on!',
+  'Street line': 'This local line runs from the grid station to the pole outside your house. When the breaker is closed it carries <b>11,000 volts</b>.',
+  'Transformer': 'The last transformer supplies <b>230 volts</b> for household appliances. Even this lower voltage can hurt you. Always stay away from power lines.',
+  'To the meter': 'Two wires run to this home. When an appliance is on, they form a complete path for the alternating current. The meter measures how much energy the home uses.'
+};
+const stops = [...document.querySelectorAll('[data-stop]')];
+const order = stops.map(b => b.dataset.stop);
+const initial = () => ({ source: 'dam', stop: 'wide', breaker: true, lamp: true, fan: true, kv: 132, paused: Kit.calm.matches, time: 0, spin: 0 });
+const S = initial(), P = {};
+const watts = () => S.breaker ? (S.lamp ? 10 : 0) + (S.fan ? 60 : 0) : 0;
+const here = () => S.stop === 'source' ? S.source : S.stop;
+
+/* These boxes frame the model at each stop. +z faces the viewer. */
+const frame = (x, y, z) => ({ x, y, z });
+const views = {
+  wide: [.145, .725, [
+    frame([-11, 11], [-.94, .08], [-6.5, 6.5]),
+    frame([-10.9, -5.5], [1, 4.7], [-6.4, -4]),
+    frame([-5, .4], [2.4, 4.76], [-5.15, -4.31]),
+    frame([.4, 10.7], [1, 2.4], [-6.2, -4]),
+    frame([-2.2, 3.1], [1, 5.45], [-2.6, -.15])
+  ]],
+  dam: [.2, .356, [frame([-10.8, -5.45], [-.17, 3.03], [-5.15, -1.01])]],
+  solar: [.225, .545, [frame([-10.42, -4.91], [0, 1.76], [1.32, 5.19])]],
+  wind: [-.56, .36, [frame([-5.42, .22], [.2, 4.8], [-5.4, -3.8])]],
+  up: [.23, .255, [frame([-5.92, -3.11], [0, 2.49], [-.6, .97])]],
+  lines: [-.29, .36, [frame([-3.42, 4.19], [-1.12, 5.35], [-2.3, .4])]],
+  station: [.025, .716, [frame([3.9, 7.99], [0, 2.6], [-4.18, .325])]],
+  street: [.096, .29, [frame([3.34, 6.96], [-.11, 3.37], [2.76, 5.49])]],
+  home: [-.16, .253, [frame([5.65, 10.68], [0, 3.75], [3.12, 5.91])]]
+};
+
+// Thin beams, fences and portal frames share one draw call per set.
+function beams(g, pairs, radius, mat) {
+  const y = v(0, 1, 0);
+  return repeat(g, cyl(1, 1, 'y', 6), mat, pairs.length, (o, i) => {
+    const [a, b] = pairs[i].map(p => v(...p)), d = b.clone().sub(a);
+    o.position.addVectors(a, b).multiplyScalar(.5);
+    o.scale.set(radius, d.length(), radius);
+    o.quaternion.setFromUnitVectors(y, d.normalize());
+  });
+}
+function sign(g, words, w, h, x, y, z, background, ink = '#fff') {
+  const map = texture(Math.round(96 * w / h), 96, (c, w, h) => {
+    c.fillStyle = background; c.fillRect(0, 0, w, h); c.fillStyle = ink;
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 62px sans-serif';
+    c.fillText(words, w / 2, h * .54, w * .9);
+  });
+  const m = mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, toneMapped: false }), g, x, y, z);
+  m.castShadow = false; return m;
+}
+function halo(g, x, y, z, size) {
+  const map = halo.map ||= texture(96, 96, c => {
+    const light = c.createRadialGradient(48, 48, 3, 48, 48, 48);
+    light.addColorStop(0, '#ffffb5'); light.addColorStop(.38, '#ffcc4599'); light.addColorStop(1, '#ffb52200');
+    c.fillStyle = light; c.fillRect(0, 0, 96, 96);
+  });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, toneMapped: false, depthWrite: false }));
+  s.scale.setScalar(size); s.position.set(x, y, z); s.raycast = () => {}; g.add(s); return s;
+}
+function bolt(g, x, y, z, scale = 1) {
+  const m = mesh(slab([[-.03, .14], [.08, .14], [.015, .016], [.085, .016], [-.045, -.16], [-.012, -.02], [-.086, -.02]], .012), P.gold, g, x, y, z);
+  m.scale.setScalar(scale); m.castShadow = false;
+}
+// An overhead span and its energy markers use the very same curve.
+function span(a, b, drop = .18) {
+  const mid = v(...a).lerp(v(...b), .5); mid.y -= 2 * drop;
+  return new THREE.QuadraticBezierCurve3(v(...a), mid, v(...b));
+}
+function cable(g, c, circuit, r = .032, mat = P.wire, section = '') {
+  if (Array.isArray(c)) c = curve(c, .23);
+  const len = c.getLength();
+  const m = mesh(pipe(c, r, Math.max(12, Math.ceil(len * 10)), 7), mat, g);
+  m.castShadow = false;
+  if (section) m.userData.part = section;
+  if (circuit) P.flows.push({ c, circuit, len, parent: g });
+  return m;
+}
+// Keep the normal navigation target until the parent assembly is in close-up.
+function detail(obj, topic) {
+  P.details.push([obj, topic]);
+  return obj;
+}
+
+/* A little valley. Grass, rock and snow share a faceted surface at the back.
+   Water follows the centreline all the way from the dam to the front edge. */
+function landscape(sc) {
+  const soil = matte(0xffffff, .94);
+  soil.map = texture(768, 120, (c, w, h) => {
+    c.fillStyle = '#c7925f'; c.fillRect(0, 0, w, h);
+    for (let k = 0; k < 4; k++) {
+      c.fillStyle = ['#bb7d50', '#a36846', '#965d3b', '#814c34'][k]; c.beginPath(); c.moveTo(0, h);
+      for (let i = 0; i <= w; i += 4) c.lineTo(i, 16 + k * 29 + 4 * Math.sin(k + TAU * i * 4 / w) + 3 * Math.cos(i * 9 * TAU / w));
+      c.lineTo(w, h); c.fill();
+    }
+    for (let i = 0; i < 720; i++) {
+      c.fillStyle = i % 2 ? '#ffe3ab40' : '#542f2e44'; c.beginPath();
+      c.ellipse(i * 177.51 % w, i * 47.63 % h, 1 + i % 5, 1 + i % 2, .13, 0, TAU); c.fill();
+    }
+  });
+  mesh(roundBox(21.98, .82, 12.98, .09, 2), soil, sc, 0, -.53).castShadow = false;
+  mesh(roundBox(22, .23, 13, .074, 2), matte(0x79b84f), sc, 0, -.115).castShadow = false;
+  const pos = [], colors = [], trees = [];
+  function face(a, b, c, colour) {
+    const rgb = new THREE.Color(colour).toArray(); pos.push(...a, ...b, ...c); colors.push(...rgb, ...rgb, ...rgb);
+  }
+  // A ring of foothills frames the reservoir.
+  function peak(x, z, rx, rz, h, snow) {
+    const top = [x + rx * .17, h, z], rim = [], base = [], n = 10;
+    const rock = [0x647d93, 0x526c7f, 0x7a94ab, 0x566d80], hill = [0x478747, 0x62a545, 0x589747, 0x498647];
+    for (let i = 0; i < n; i++) {
+      const a = TAU * i / n, k = .95 + .05 * Math.cos(i * 4);
+      const b = [clamp(x + k * rx * Math.sin(a), -10.96, 10.96), -.025, clamp(z + rz * Math.cos(a), -6.45, 6.43)];
+      base.push(b); rim.push(b.map((f, j) => lerp(top[j], f, .27 + .15 * (i % 2) + .04 * Math.sin(i))));
+    }
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, col = snow ? rock : hill;
+      face(base[i], base[j], rim[i], col[i % 4]); face(base[j], rim[j], rim[i], col[(i + 1) % 4]);
+      face(rim[i], rim[j], top, snow ? (i % 2 ? 0xeaffff : 0xc7e5f9) : hill[i % 4]);
+    }
+  }
+  for (const [x, h, r] of [[-10.3, 3.7, 1.72], [-8.6, 4.5, 2.1], [-6.3, 3.65, 1.9], [-4.4, 2.55, 1.7], [-2.65, 1.84, 1.5]]) {
+    peak(x, -6.13, r, 1.5, h, true);
+  }
+  for (const [x, h] of [[-4.8, 1.4], [-3.3, 1.26], [-1.8, .84], [.1, 1.18], [2.2, 1.43], [4.2, 1.29], [7, .94], [9.4, 1.2]]) peak(x, -5.95, 2.23, 1.52, h, false);
+  const hills = new THREE.BufferGeometry();
+  hills.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  hills.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); hills.computeVertexNormals();
+  mesh(hills, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }), sc);
+
+  const river = P.river = curve([[-8.3, .034, -3.05], [-7.55, .034, -2.37], [-5.15, .034, -2.65],
+    [-3.9, .034, -3.27], [-1.73, .034, -3.46], [.18, .034, -2.47], [.38, .034, -.65],
+    [-.8, .034, .78], [-.86, .034, 2.44], [.07, .034, 4.05], [-.8, .034, 6.51]], .42);
+  const ripples = P.ripples = texture(256, 512, (c, w, h) => {
+    c.fillStyle = '#139dcc'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 180; i++) {
+      c.fillStyle = ['#64d9e49e', '#a1f4e780', '#067acb75'][i % 3];
+      c.fillRect(i * 53.25 % w, i * 79.46 % h, 1.4 + i % 4, 2 + i % 20);
+    }
+  }, [1, 6]);
+  const water = P.water = matte(0xccf6ff, .56); water.map = ripples;
+  water.envMapIntensity = .35;
+  const rock = [], bank = matte(0xcaae71);
+  for (const [width, mat, dy] of [[.772, bank, -.018], [.65, water, 0]]) {
+    const strip = new THREE.PlaneGeometry(1, 1, 1, 112), p = strip.attributes.position;
+    for (let i = 0; i <= 112; i++) {
+      const a = river.getPointAt(i / 112), t = river.getTangentAt(i / 112);
+      for (let j = 0; j < 2; j++) {
+        const f = (2 * j - 1) * (width + .035 * Math.cos(i * .6) + .055 * Math.sin(i * .28));
+        const x = a.x - t.z * f, z = Math.min(6.49, a.z + t.x * f);
+        p.setXYZ(i * 2 + j, x, a.y + dy, i === 112 ? 6.49 : z);
+        if (!dy && i < 111 && ((i * 41 + j * 13) % 19 < 4)) rock.push([x, .06, z]);
+      }
+    }
+    strip.computeVertexNormals(); mat.side = THREE.DoubleSide; mesh(strip, mat, sc).castShadow = false;
+  }
+  const rocks = repeat(sc, new THREE.DodecahedronGeometry(1), matte(0x9ca39e), rock.length, (o, i) => {
+    const r = .035 + i * .721 % .09; o.scale.set(r, r * .72, r * 1.42); o.position.set(...rock[i]); o.rotation.set(.5, i * .46, .1);
+  }); rocks.castShadow = true;
+
+  // The road crosses the river on a short bridge, then turns past the grid station.
+  const track = matte(0x526271, .83), verge = matte(0xc6c7bb);
+  for (const [x, z, w, d] of [[3.48, 2.07, 14.65, 1.02], [8.45, -1.35, .91, 6.72]]) {
+    mesh(box(w + .19, .087, d + .19), verge, sc, x, .036, z);
+    mesh(box(w, .018, d), track, sc, x, .083, z);
+  }
+  const stripes = [];
+  for (let i = 0; i < 22; i++) if (i !== 18) stripes.push([-3.43 + .66 * i, .096, 2.07]);
+  for (let i = 0; i < 9; i++) stripes.push([8.45, .096, -4.3 + .66 * i]);
+  repeat(sc, box(.33, .007, .05), P.pale, stripes.length, (o, i) => {
+    o.position.set(...stripes[i]); if (i >= 21) o.rotation.y = Math.PI / 2;
+  });
+  for (const z of [1.53, 2.61]) {
+    mesh(box(2.38, .14, .12), P.concrete, sc, -.83, .092, z);
+    const bars = [];
+    for (const h of [.28, .425]) bars.push([[-1.98, h, z], [.32, h, z]]);
+    for (let i = 0; i < 7; i++) {
+      const x = -1.98 + i * 2.3 / 6; bars.push([[x, .14, z], [x, .45, z]]);
+    }
+    beams(sc, bars, .023, P.steel);
+  }
+
+  // Forests stay off the wires and out of the close-ups.
+  function grove(x, z, n, w, d, height = 1) {
+    for (let i = 0; i < n; i++) {
+      const u = (i * .618 + .36) % 1 - .5, t = (i * .379 + .61) % 1 - .5;
+      trees.push([x + w * u, z + d * t, height * (.55 + .52 * (Math.sin(9 * x + i * 4.9) * .5 + .5))]);
+    }
+  }
+  for (const patch of [[-10.44,-1.42,6,.65,1.92],[-5.16,-4.19,10,1.85,.89],[-2,-4.52,9,3,1.07],
+    [1.61,-4.54,15,4.26,1.12,1.25],[6.9,-4.97,16,5.85,.67],[10.62,-1.15,6,.38,4.8,.94],
+    [-3.25,4.52,11,2.46,2.76,1.15],[-2.11,.51,5,1.2,1.41,.75],[1.65,.6,8,1.48,1.41,.75],
+    [10.53,3.42,3,.34,1.66],[-10.1,6.05,5,1.49,.62,.66],[3.58,5.48,5,1.13,.98,.84],
+    [7.7,.78,3,.35,.72,.82],[-5.02,2.86,4,.85,.91,.8],[-5.82,5.9,4,1.52,.53,.64]]) grove(...patch);
+  repeat(sc, cyl(.05, .38, 'y', 6), P.wood, trees.length, (o, i) => {
+    const [x, z, s] = trees[i]; o.scale.setScalar(s); o.position.set(x, .175 * s, z);
+  });
+  const pines = repeat(sc, new THREE.ConeGeometry(.292, .62, 7), matte(0xffffff), trees.length * 3, (o, i) => {
+    const [x, z, s] = trees[Math.floor(i / 3)], k = i % 3, r = s * (1 - .16 * k);
+    o.position.set(x, (.49 + k * .225) * s, z); o.scale.set(r, .94 * s, r); o.rotation.y = i * .82;
+  });
+  pines.castShadow = true;
+  for (let i = 0; i < pines.count; i++) pines.setColorAt(i, new THREE.Color([0x136146, 0x187c54, 0x33985e][i % 3]).multiplyScalar(.78 + Math.floor(i / 3) * .752 % .43));
+  village(sc);
+}
+
+function village(sc) {
+  // This branch stays supplied when the breaker for our street opens.
+  const town = group(sc), windows = glow(0xffd754);
+  const roof = slab([[-.64, 0], [.64, 0], [0, .52]], 1.12);
+  for (const [i, z] of [-3.92, -2.1, -.3, 1.04].entries()) {
+    const home = group(town, 9.62, 0, z);
+    home.scale.setScalar(i === 3 ? .75 : 1);
+    mesh(box(1.08, .88, .92), matte([0xe2c193, 0xf4e9d0, 0xbadadc, 0xe4c9e3][i]), home, 0, .46);
+    mesh(roof, i % 2 ? P.red : P.blue, home, 0, .89);
+    mesh(box(.24, .48, .08), P.wood, home, 0, .27, .47);
+    for (const x of [-.32, .32]) {
+      mesh(box(.25, .28, .08), P.wire, home, x, .58, .46);
+      mesh(box(.2, .23, .08), windows, home, x, .58, .48);
+    }
+    mesh(box(.08, .3, .36), windows, home, -.53, .55);
+    mesh(box(1.22, .075, 1.04), P.pale, home, 0, .05);
+    mesh(box(.14, .46, .17), P.red, home, -.29, 1.17, -.18);
+  }
+  P.town = town;
+  const field = group(sc, -8.29, .01, -.12);
+  mesh(box(4.25, .025, 2.47), matte(0xbf963f), field);
+  repeat(field, cyl(.092, 3.96, 'x', 7), matte(0xf8c343), 10, (o, i) => o.position.set(0, .06, -1.09 + .24 * i));
+  const car = group(sc, 1.23, .12, 2.31);
+  mesh(roundBox(1.17, .26, .48, .084, 2), P.red, car, 0, .21);
+  mesh(roundBox(.63, .25, .43, .074, 2), P.wire, car, -.06, .38);
+  mesh(roundBox(.56, .06, .42, .03, 1), P.red, car, -.06, .5);
+  for (const s of [-1, 1]) {
+    mesh(box(.051, .24, .445), P.red, car, -.08, .38);
+    mesh(box(.053, .085, .112), P.pale, car, .57, .25, s * .144);
+    for (const x of [-.36, .36]) {
+      mesh(cyl(.13, .074, 'z', 14), P.wire, car, x, .136, s * .24);
+      mesh(cyl(.066, .08, 'z', 12), P.steel, car, x, .136, s * .244);
+    }
+  }
+}
+
+function dam(V) {
+  const g = group(V.scene), water = P.water.clone(); water.map = P.ripples.clone(); water.map.repeat.set(1.7, 1.62);
+  mesh(box(4.5, 2.04, 2.47), matte(0x117fae), g, -8.49, 1.02, -5.14);
+  detail(mesh(box(4.5, .06, 2.5), water, g, -8.49, 2.06, -5.14), 'Reservoir');
+  for (const x of [-10.78,-6.21]) mesh(box(.245, 2.193, 2.53), P.concrete, g, x, 1.088, -5.14);
+  const wall = slab([[-.36, 0], [.87, 0], [.22, 2.25], [-.36, 2.25]], 4.64).rotateY(-Math.PI / 2);
+  mesh(wall, P.concrete, g, -8.5, 0, -3.76);
+  mesh(box(4.72, .115, .68), P.pale, g, -8.5, 2.28, -3.84);
+  const rail = [];
+  for (const z of [-3.57, -4.12]) {
+    rail.push([[-10.8, 2.58, z], [-6.2, 2.58, z]]);
+    for (let i = 0; i <= 14; i++) rail.push([[-10.8 + i * .327, 2.34, z], [-10.8 + i * .327, 2.58, z]]);
+  }
+  beams(g, rail, .017, P.dark);
+  const buttress = slab([[-.28, 0], [1.02, 0], [.31, 2.4], [-.28, 2.4]], .18).rotateY(-Math.PI / 2);
+  for (const x of [-10.64, -9.84, -9.04, -8.24, -7.44, -6.23]) mesh(buttress, P.pale, g, x, 0, -3.76);
+  const chute = matte(0x65cbfc, .335);
+  const splashes = P.splashes = dots(g, 114, new THREE.IcosahedronGeometry(.067, 0), glow(0xe1fbff));
+  splashes.mesh.castShadow = false;
+  for (const x of [-9.44, -8.64, -7.84]) {
+    detail(mesh(box(.605, 1.62, .055), chute, g, x, .865, -3.103), 'Spillway').rotation.x = -.293;
+    mesh(box(.6, .51, .112), P.dark, g, x, 1.87, -3.35).rotation.x = -.284;
+    mesh(box(.63, .14, .67), P.red, g, x, 2.4, -3.89);
+  }
+  mesh(cyl(.23, .045, 'y', 44), water, g, -8.76, .048, -2.8).scale.set(6.93, 1, 3.25);
+  const house = group(g, -6.68, .048, -2.02);
+  mesh(box(1.79, .16, 1.5), P.concrete, house, 0, .032);
+  mesh(box(1.7, 1.37, .18), P.pale, house, 0, .77, -.62);
+  for (const x of [-.78, .78]) {
+    mesh(box(.13, 1.407, .14), P.pale, house, x, .79, .58);
+    mesh(box(.13, .866, 1.22), P.pale, house, x, 1.069, -.069);
+  }
+  mesh(box(1.98, .15, 1.62), P.red, house, 0, 1.56);
+  repeat(house, box(.04, .04, 1.59), P.red, 13, (o, i) => o.position.set(-.941 + .156 * i, 1.646, 0));
+  mesh(box(1.81, .256, .214), P.red, house, 0, 1.4, .692);
+  sign(house, 'POWER HOUSE', 1.65, .237, 0, 1.406, .805, '#bf342e');
+  // Water entering the turbine has a separate path from the spillway.
+  const inlet = P.inlet = curve([[-7.82, 1.31, -3.49], [-7.82, 1.087, -3.01], [-7.82, .468, -2.37],
+    [-7.63, .414, -1.886], [-7.32, .414, -1.818], [-7.046, .414, -1.818]]);
+  const waterPipe = matte(0x1377bc, .44);
+  detail(mesh(pipe(inlet, .159, 48, 14), waterPipe, g), 'Turbine');
+  for (const x of [-7.564, -7.146]) mesh(ring(.185, .123, .066, 'x', 20), P.steel, g, x, .415, -1.828);
+  mesh(cyl(.477, .099, 'y', 28), waterPipe, house, 0, .157, .22);
+  mesh(pipe([[-6.28, .308, -1.845], [-5.64, .277, -1.87], [-5.43, .061, -2.393]], .114, 20, 12), waterPipe, g);
+  // The shaft is shared by the turbine runner and the generator rotor.
+  const rotor = P.runner = group(house, 0, 0, .22);
+  mesh(cyl(.066, .97, 'y', 20), P.steel, rotor, 0, .71);
+  detail(mesh(cyl(.394, .075, 'y', 28), P.orange, rotor, 0, .255), 'Turbine');
+  detail(repeat(rotor, box(.084, .178, .26), P.orange, 9, (o, i, a) => {
+    o.position.set(Math.sin(a) * .284, .37, Math.cos(a) * .284); o.rotation.y = a + .58;
+  }), 'Turbine');
+  detail(mesh(cyl(.31, .4, 'y', 24), P.dark, rotor, 0, .941), 'Generator');
+  for (let i = 0; i < 4; i++) {
+    const a = TAU * i / 4;
+    detail(mesh(roundBox(.275, .347, .12, .022, 1), i % 2 ? P.blue : P.red, rotor, Math.sin(a) * .294, .95, Math.cos(a) * .294), 'Generator').rotation.y = a;
+  }
+  for (const x of [-.536, .536]) {
+    mesh(box(.172, .602, .32), P.dark, house, x, .915, .22);
+    detail(repeat(house, winding(.115, .198, .042, .028), P.copper, 7, (o, i) => o.position.set(x, .706 + i * .064, .22)), 'Generator');
+  }
+  mesh(box(1.46, .07, .475), P.steel, house, 0, 1.22, .22);
+  insulator(house, .61, 1.62, .05, .39);
+  cable(house, [[.586,.876,.271],[.687,1.24,.229],[.61,1.521,.05]], 'dam', .026);
+  V.part(g, 'dam');
+  cable(V.scene, span([-6.07, 2.06, -1.97], [-5.06, 1.97, .14], .25), 'dam', .038, P.wire, 'dam');
+}
+function wind(V) {
+  const g = group(V.scene), blades = P.blades = [];
+  const shape = slab([[-.064, .06], [-.124, .36], [-.046, 1.21], [.025, 1.43], [.051, 1.3], [.067, .22], [.046, .06]], .055);
+  for (const [x, z, y, size] of [[-3.98,-4.56,3.31,1],[-1.23,-4.97,2.93,.84]]) {
+    const mast = group(g, x, 0, z);
+    mesh(cyl(.19, y, 'y', 20, .085), P.pale, mast, 0, y / 2);
+    mesh(cyl(.31, .23, 'y', 20), P.concrete, mast, 0, .118);
+    detail(mesh(roundBox(.46, .38, .86, .11, 2), P.pale, mast, 0, y, -.106), 'Generator');
+    mesh(box(.47, .12, .416), P.blue, mast, 0, y, -.286);
+    const hub = detail(group(mast, 0, y, .36), 'Blades'); hub.scale.setScalar(size); blades.push(hub);
+    for (let i = 0; i < 3; i++) {
+      const blade = group(hub); blade.rotation.z = i * TAU / 3;
+      const m = mesh(shape, P.pale, blade); m.rotation.y = .22;
+      mesh(box(.08, .126, .058), P.red, blade, .006, 1.25).rotation.y = .22;
+    }
+    mesh(cyl(.202, .26, 'z', 24, .088), P.pale, hub, 0, 0, .108);
+    mesh(cyl(.091, .035, 'z', 24), P.red, hub, 0, 0, .235);
+    // A cutaway exposes the cable that runs down the inside of each tower.
+    cable(g, [[x, y - .15, z + .087], [x, 1.51, z + .156], [x, .342, z + .19],
+      [x + .02, .144, z + .334], [-3.51, .131, -4.03]], 'wind', .022, P.steel);
+  }
+  // Collector switchgear where the buried wind farm cables meet.
+  detail(mesh(roundBox(.8, .82, .62, .03, 2), P.blue, g, -3.53, .53, -4.05), 'Collector');
+  bolt(g, -3.53, .54, -3.734, 1.6);
+  insulator(g, -3.53, .94, -4.05, .53);
+  V.part(g, 'wind');
+  cable(V.scene, span([-3.53, 1.47, -4.05], [-5.06, 1.97, -.13], .24), 'wind', .038, P.wire, 'wind');
+}
+function solar(V) {
+  const g = group(V.scene), cells = matte(0xffffff, .66);
+  cells.envMapIntensity = .18;
+  cells.map = texture(512, 256, (c, w, h) => {
+    c.fillStyle = '#c7e6fb'; c.fillRect(0, 0, w, h);
+    for (let x = 0; x < 8; x++) for (let y = 0; y < 4; y++) {
+      c.fillStyle = ['#103884', '#18478f', '#143982', '#1449a0'][(x + 7 * y) % 4];
+      c.beginPath(); c.roundRect(2 + x * 64, 2 + y * 64, 60, 60, 8); c.fill();
+      c.fillStyle = '#89bcff';
+      for (const k of [20, 44]) c.fillRect(x * 64 + k, y * 64 + 2, 1.7, 60);
+    }
+  });
+  const rows = (o, i) => { o.position.set(-9.51 + i % 3 * 1.43, .584, 1.83 + Math.floor(i / 3) * 1.374); o.rotation.x = -.996; };
+  const panels = detail(repeat(g, box(1.388, .99, .067), P.pale, 9, rows), 'Solar cells'); panels.castShadow = true;
+  detail(repeat(g, new THREE.PlaneGeometry(1.33, .935), cells, 9, (o, i) => { rows(o, i); o.translateZ(.035); }), 'Solar cells');
+  repeat(g, box(.078, .62, .122), P.steel, 18, (o, i) => {
+    const n = Math.floor(i / 2); o.position.set(-9.51 + n % 3 * 1.43 + (i % 2 ? .44 : -.44), .296, 1.83 + Math.floor(n / 3) * 1.374);
+  }).castShadow = true;
+  const base = detail(group(g, -5.55, 0, 3.78), 'Inverter');
+  mesh(box(1.06, .146, .86), P.concrete, base, 0, .077);
+  mesh(roundBox(.82, 1.07, .602, .059, 2), P.pale, base, 0, .65);
+  mesh(roundBox(.867, .106, .666, .042, 2), P.blue, base, 0, 1.182);
+  sign(base, 'DC → AC', .714, .218, 0, .912, .31, '#20446d');
+  repeat(base, box(.524, .038, .05), P.dark, 5, (o, i) => o.position.set(0, .33 + .078 * i, .309));
+  insulator(base, 0, 1.24, 0, .36);
+  cable(g, [[-6.422, .351, 4.964], [-6.129, .216, 5.12], [-5.829, .161, 4.763], [-5.794, .408, 4.079]], 'solar', .032);
+  V.part(g, 'solar');
+  cable(V.scene, span([-5.55, 1.6, 3.78], [-5.06, 1.97, .41], .265), 'solar', .038, P.wire, 'solar');
+}
+
+/* The three phases are separated in depth. Use the coordinates of the actual
+   terminals for the end of each span so the lines stay attached when turned. */
+function insulator(parent, x, y, z, length, r = .082, count = 5) {
+  mesh(cyl(r * .5, length, 'y', 9), P.steel, parent, x, y + length / 2, z);
+  repeat(parent, cyl(r, .038, 'y', 12, r * .72), P.ceramic, count, (o, i) => o.position.set(x, y + length * ((i + .58) / (count + .5)), z));
+}
+function transformer(parent, x, z, up) {
+  const g = group(parent, x, 0, z);
+  mesh(roundBox(2.48, .21, 1.84, .04, 2), P.concrete, g, 0, .108);
+  mesh(roundBox(2.05, .18, 1.32, .046, 2), P.dark, g, 0, .275);
+  mesh(roundBox(2, .137, 1.23, .04, 2), P.blue, g, 0, 1.539);
+  mesh(box(1.92, 1.168, .48), P.blue, g, 0, .963, -.349);
+  // The front of the tank is cut open. The high-voltage winding has
+  // 36 turns of fine wire, the low-voltage winding 3 thick turns.
+  for (const s of [-1, 1]) {
+    const high = (s === 1) === up;
+    mesh(box(.25, 1.07, .27), P.dark, g, s * .442, .92, .26);
+    mesh(box(.147, 1.18, .95), P.blue, g, s * .88, .916);
+    repeat(g, box(.206, .972, .054), P.steel, 9, (o, i) => o.position.set(s * 1.04, .92, -.43 + i * .108));
+    const turns = high ? 36 : 3, pitch = .79 / turns;
+    const coil = repeat(g, winding(.282, .226, .089, high ? .0103 : .085), P.copper, turns, (o, i) => {
+      o.position.set(s * .442, .514 + (i + .5) * pitch, .26);
+    });
+    if (up) detail(coil, high ? 'More turns' : 'Fewer turns');
+    const terminals = group(g);
+    if (up) detail(terminals, high ? '132 kV out' : '11 kV in');
+    for (let i = -1; i <= 1; i++) {
+      const h = high ? .68 : .36;
+      insulator(terminals, s * .59, 1.61, .14 + i * .27, h, high ? .101 : .081, high ? 7 : 4);
+    }
+  }
+  for (const y of [.431, 1.38]) {
+    const core = mesh(box(1.36, .149, .328), P.dark, g, 0, y, .26);
+    if (up) detail(core, 'Iron core');
+  }
+  mesh(cyl(.19, 1.51, 'x', 20), P.steel, g, 0, 1.875, -.49);
+  for (const x of [-.44, .44]) mesh(box(.08, .24, .09), P.dark, g, x, 1.693, -.49);
+  mesh(box(.385, .445, .048), P.blue, g, 0, .912, .512); bolt(g, 0, .912, .539, 1.18);
+  P.ratings.push(sign(g, up ? '11 → 132 kV' : '132 → 11 kV', 1.192, .165, 0, .302, .677, '#193653'));
+  return g;
+}
+
+const AX = -4.47, AZ = 0, BX = 5.84, BZ = -1.98;
+const towers = [[-1.82, -.42], [2.08, -1.42]];
+function tower(parent, x, z) {
+  const g = group(parent, x, 0, z);
+  // Four legs taper up to the peak, with braces across each of the four faces.
+  const corners = [[-1,-1],[1,-1],[1,1],[-1,1]], braces = [], legs = [];
+  const levels = [[0,.56],[1.18,.394],[2.17,.266],[3.08,.18],[3.91,.168],[4.72,.135],[5.31,.046]];
+  const point = (j, i) => {
+    const [sx, sz] = corners[j % 4], [y, width] = levels[i];
+    return [width * sx, y, width * sz];
+  };
+  for (let j = 0; j < 4; j++) {
+    const [sx, sz] = corners[j];
+    mesh(roundBox(.27, .29, .27, .022, 1), P.concrete, g, sx * .53, .158, sz * .53);
+    for (let i = 1; i < levels.length; i++) {
+      legs.push([point(j, i - 1), point(j, i)]);
+      braces.push([point(j, i - 1), point(j + 1, i)], [point(j + 1, i - 1), point(j, i)], [point(j, i), point(j + 1, i)]);
+    }
+  }
+  for (const [height, width] of [[3.91, 1.05], [4.72, .76]]) {
+    for (const s of [-1, 1]) {
+      for (const k of [-1, 1]) {
+        const tip = [k * .078, height, s * width];
+        legs.push([tip, [k * .16, height, 0]], [tip, [k * .13, height + .423, 0]]);
+        braces.push([tip, [-k * .16, height, s * .4]]);
+      }
+    }
+  }
+  detail(beams(g, legs, .041, P.dark), 'Steel tower').castShadow = true;
+  detail(beams(g, braces, .025, P.steel), 'Steel tower').castShadow = true;
+  const discs = detail(group(g), 'Insulator');
+  for (const [y, dz] of [[4.23, -.76], [3.42, -1.05], [3.42, 1.05]]) {
+    insulator(discs, 0, y, dz, .49, .099, 6);
+    mesh(cyl(.2, .55, 'y', 8), P.hit, discs, 0, y + .245, dz);
+  }
+  mesh(box(.09, .096, .45), P.dark, g, 0, 5.32);
+  // A generous tap area inside the open truss.
+  detail(mesh(box(.66, 4.68, .78), P.hit, g, 0, 2.34), 'Steel tower');
+}
+function transmission(V) {
+  const sc = V.scene;
+  V.part(transformer(sc, AX, AZ, true), 'up');
+  const lines = group(sc); towers.forEach(([x, z]) => tower(lines, x, z));
+  const [t1, t2] = towers;
+  const wire = P.transmission = glow(0x203446), phases = detail(group(lines), 'Power lines');
+  for (const [i, [y, dz]] of [[4.23, -.76], [3.42, -1.05], [3.42, 1.05]].entries()) {
+    const a = [AX + .59, 2.29, AZ + .14 + (i - 1) * .27], b = [BX - .59, 2.29, BZ + .14 + (i - 1) * .27];
+    const p1 = [t1[0], y, t1[1] + dz], p2 = [t2[0], y, t2[1] + dz];
+    cable(phases, span(a, p1, .21), 'trunk', .033, wire);
+    cable(phases, span(p1, p2, .529), 'trunk', .033, wire);
+    cable(phases, span(p2, b, .3), 'trunk', .033, wire);
+  }
+  // The thinner top wire protects the conductors from lightning.
+  cable(lines, span([t1[0], 5.32, t1[1]], [t2[0], 5.32, t2[1]], .283), null, .015);
+  V.part(lines, 'lines');
+}
+
+function station(V) {
+  const g = group(V.scene);
+  mesh(roundBox(3.93, .078, 4.325, .033, 2), P.concrete, g, 5.986, .043, -1.916);
+  detail(transformer(g, BX, BZ, false), 'Step down');
+  // An outdoor switchyard with a second set of outgoing wires.
+  const fence = [];
+  for (const [a,b] of [[[4.06,-3.99],[7.86,-3.99]],[[4.06,-3.99],[4.06,.17]],[[7.86,-3.99],[7.86,.17]],[[4.06,.17],[7.86,.17]]]) {
+    const p = (t, h) => [lerp(a[0], b[0], t), h, lerp(a[1], b[1], t)];
+    for (let i = 0; i <= 21; i++) fence.push([p(i / 21, .056), p(i / 21, i % 3 ? .516 : .581)]);
+    for (const y of [.153, .483]) fence.push([p(0, y), p(1, y)]);
+  }
+  beams(g, fence, .016, P.dark);
+  sign(g, 'GRID STATION', 2.235, .38, 5.94, .363, .21, '#1c5694');
+  mesh(box(1.73, .974, .87), P.pale, g, 6.82, .563, -3.425);
+  mesh(box(1.86, .113, .987), P.blue, g, 6.82, 1.089, -3.425);
+  for (let i = 0; i < 3; i++) mesh(box(.33, .347, .05), P.dark, g, 6.27 + .536 * i, .655, -2.977);
+  for (const x of [4.48, 5.51]) {
+    mesh(cyl(.064, 1.475, 'y', 9), P.steel, g, x, .785, -3.526);
+    insulator(g, x, 1.514, -3.526, .651, .111);
+  }
+  mesh(box(1.27, .078, .083), P.dark, g, 4.992, 2.16, -3.526);
+  // A second feeder has its own street transformer and stays supplied.
+  cable(g, span([6.43,1.97,-2.11], [7.52,2.69,-3.31], .188), 'town');
+  mesh(cyl(.075, 2.47, 'y', 10), P.wood, g, 7.68, 1.274, -3.31);
+  mesh(box(.68, .098, .427), P.dark, g, 7.52, 1.825, -3.31);
+  mesh(cyl(.231, .521, 'y', 24), P.blue, g, 7.49, 2.116, -3.31);
+  mesh(cyl(.257, .083, 'y', 24), P.dark, g, 7.49, 2.403, -3.31);
+  insulator(g, 7.52, 2.444, -3.31, .246, .078, 3);
+  bolt(g, 7.49, 2.11, -3.075, .94);
+  cable(g, span([7.69,2.16,-3.31], [9.13,1.03,-3.82], .156), 'town', .024);
+  cable(g, span([7.69,2.12,-3.29], [9.13,1.03,-2.12], .151), 'town', .021);
+  const boxG = group(g, 6.259, .061, -.596);
+  mesh(roundBox(2.22, .575, .638, .07, 2), P.blue, boxG, 0, .31);
+  for (const x of [-.825,.825]) insulator(boxG, x, .59, 0, .623, .136, 6);
+  insulator(boxG, -1.017, .59, -.211, .366, .087, 4);
+  const breaker = group(boxG);
+  for (const x of [-.825,.825]) mesh(cyl(.138, .24, 'z', 20), P.copper, breaker, x, 1.236);
+  const lever = P.lever = group(breaker, .825, 1.236, 0);
+  mesh(roundBox(1.652, .113, .153, .043, 2), P.copper, lever, -.82, 0);
+  mesh(roundBox(.536, .216, .235, .044, 2), P.dark, lever, -.816, 0);
+  const lamp = P.breakerLight = glow(0x19ee80);
+  mesh(box(.431, .128, .028), lamp, lever, -.82, .008, .121);
+  sign(breaker, 'BREAKER', 1.25, .267, 0, .361, .333, '#22446a');
+  cable(g, span([6.43,1.97,-1.57], [7.084,1.297,-.596], .08), 'street');
+  V.part(g, 'station'); V.part(boxG, 'breaker'); V.part(P.town, 'station');
+  detail(P.town, 'To other homes');
+}
+
+const METER = [6.29, 1.574, 5.665];
+function distribution(V) {
+  const g = group(V.scene);
+  const p1 = [3.47, 2.805, .836], p2 = [4.62, 3.02, 4.07];
+  for (const [x, h, z] of [p1, p2]) {
+    mesh(cyl(.133, h, 'y', 16, .094), P.wood, g, x, h / 2, z);
+    mesh(cyl(.169, .34, 'y', 14), P.concrete, g, x, .17, z);
+    mesh(box(1.363, .112, .146), P.dark, g, x, h - .255, z);
+    for (const s of [-1, 1]) {
+      beams(g, [[[x, h - .674, z], [x + s * .56, h - .285, z]]], .034, P.steel);
+      insulator(g, x + s * .525, h - .197, z, .197, .081, 3);
+    }
+  }
+  // The model traces one circuit through the breaker, then over the road.
+  const a = [5.434, 1.297, -.596], b = [p1[0] - .525, p1[1], p1[2]], c = [p2[0] - .525, p2[1], p2[2]];
+  cable(g, span(a, b, .15), 'street', .037);
+  cable(g, span([5.242,1.017,-.807], [p1[0] + .525, p1[1], p1[2]], .135), null, .026);
+  detail(cable(g, span(b, c, .319), 'street', .038), 'Street line');
+  cable(g, span([p1[0] + .525, p1[1], p1[2]], [p2[0] + .525, p2[1], p2[2]], .3), null, .025);
+  const tank = detail(group(g, 4.99, 1.192, 4.109), 'Transformer');
+  mesh(box(1.27, .123, .68), P.dark, tank, -.18);
+  mesh(cyl(.446, .94, 'y', 32), P.blue, tank, 0, .523);
+  mesh(cyl(.473, .12, 'y', 32), P.dark, tank, 0, 1.018);
+  for (const y of [.109, .852]) mesh(ring(.453, .397, .063, 'y', 24), P.steel, tank, 0, y);
+  for (const x of [-.226,.226]) insulator(tank, x, 1.055, 0, .312, .113, 4);
+  bolt(tank, 0, .619, .456, 1.25);
+  sign(tank, '230 V', .548, .184, 0, .293, .449, '#22446a');
+  cable(g, span(c, [4.764, 2.559, 4.109], .074), 'street', .029);
+  cable(g, span([p2[0] + .525, p2[1], p2[2]], [5.216, 2.559, 4.109], .055), null, .025);
+  const service = detail(group(g), 'To the meter');
+  cable(service, span([5.41, 1.898, 4.11], METER, .21), 'home', .036);
+  cable(service, span([5.41, 1.702, 4.11], [METER[0], METER[1] - .19, METER[2]], .21), null, .028);
+  V.part(g, 'street');
+}
+
+function home(V) {
+  // Open the front wall and the near half of the roof to show two loads in parallel.
+  const g = group(V.scene, 8.35, 0, 4.45);
+  const paint = matte(0xffe0a9), floor = matte(0xe3ae73);
+  mesh(roundBox(4.23, .25, 2.657, .05, 2), P.concrete, g, 0, .139);
+  mesh(box(3.946, .09, 2.326), floor, g, 0, .298);
+  repeat(g, box(3.909, .014, .015), P.wood, 9, (o, i) => o.position.set(0, .342, -.985 + .247 * i));
+  mesh(slab([[-2,.27],[2,.27],[2,2.25],[0,3.34],[-2,2.25]], .158), paint, g, 0, 0, -1.068);
+  for (const s of [-1,1]) {
+    mesh(box(.143, 2.01, 2.31), paint, g, s * 1.916, 1.268);
+    mesh(box(.165, 2.04, .137), P.pale, g, s * 1.915, 1.268, 1.074);
+    mesh(box(2.494, .183, 1.345), P.red, g, s * 1.057, 2.846, -.598).rotation.z = -s * .481;
+    mesh(box(2.493, .115, .088), P.pale, g, s * 1.057, 2.778, .084).rotation.z = -s * .481;
+    mesh(box(.156, .182, 2.554), P.red, g, s * 2.124, 2.304, -.02);
+  }
+  mesh(box(.214, .177, 1.39), P.red, g, 0, 3.43, -.594);
+  mesh(box(.446, .832, .484), P.red, g, 1.348, 2.947, -.708);
+  mesh(box(.536, .128, .538), P.pale, g, 1.348, 3.362, -.708);
+  mesh(box(3.85, .151, .114), P.pale, g, 0, .387, -.942);
+  // A window, rug, side table and skirting board make the scale of the room clear.
+  mesh(box(1.15, 1.091, .063), P.pale, g, -.118, 1.75, -.969);
+  mesh(box(1.03, .961, .031), matte(0x81bee4), g, -.118, 1.75, -.921);
+  for (const [w,h] of [[1.12,.067],[.067,1.04]]) mesh(box(w, h, .064), P.pale, g, -.118, 1.75, -.89);
+  mesh(roundBox(1.822, .068, .844, .034, 2), matte(0x168c8d), g, .186, .364, .612);
+  for (const x of [-.512,.896]) for (const dx of [-.05, .05]) mesh(box(.037, .019, .799), P.pale, g, x + dx, .394, .612);
+  mesh(roundBox(.985, .13, .823, .045, 2), P.wood, g, -1.068, .916, .092);
+  for (const x of [-1.434, -.702]) for (const z of [-.19, .365]) mesh(box(.09, .547, .114), P.wood, g, x, .608, z);
+  const meter = group(g, -1.84, 1.46, 1.234);
+  mesh(roundBox(.44, .675, .228, .038, 2), P.dark, meter);
+  mesh(roundBox(.39, .568, .06, .022, 1), P.pale, meter, 0, .023, .112);
+  const meterMap = texture(256, 120, () => {});
+  P.meter = meterMap;
+  mesh(new THREE.PlaneGeometry(.36, .17), new THREE.MeshBasicMaterial({ map: meterMap, toneMapped: false }), meter, 0, .136, .15);
+  P.indicator = glow(0x38bb70);
+  mesh(cyl(.061, .043, 'z', 18), P.indicator, meter, 0, -.097, .151);
+
+  const lamp = group(g, -1.097, .985, .112);
+  mesh(cyl(.296, .084, 'y', 28), P.blue, lamp, 0, .042);
+  mesh(cyl(.044, .589, 'y', 14), P.steel, lamp, 0, .364);
+  mesh(cyl(.117, .174, 'y', 16), P.dark, lamp, 0, .608);
+  P.bulb = glow(0xffed87);
+  mesh(new THREE.SphereGeometry(.254, 24, 14), P.bulb, lamp, 0, .84);
+  P.lampHalo = halo(lamp, 0, .839, .134, 1.88);
+  P.roomLight = new THREE.PointLight(0xffb942, 3, 3.97);
+  P.roomLight.position.set(.052, .84, .24); lamp.add(P.roomLight);
+
+  const fan = group(g, .942, .368, .058), teal = matte(0x078785);
+  mesh(roundBox(.997, .141, .747, .065, 2), teal, fan, 0, .078);
+  mesh(cyl(.084, 1.05, 'y', 16), P.steel, fan, 0, .646);
+  mesh(cyl(.221, .42, 'z', 18), P.dark, fan, 0, 1.113);
+  mesh(new THREE.TorusGeometry(.627, .041, 8, 48), teal, fan, 0, 1.113, .207);
+  // Taps between the spinning blades should also reach the fan.
+  mesh(cyl(.617, .04, 'z', 20), P.hit, fan, 0, 1.113, .24);
+  const rotor = P.fan = group(fan, 0, 1.113, .238);
+  const blade = slab([[-.04,.046],[-.179,.35],[-.083,.548],[.125,.527],[.173,.436],[.066,.056]], .033);
+  for (let i = 0; i < 4; i++) mesh(blade, teal, rotor).rotation.z = TAU * i / 4;
+  mesh(cyl(.123, .13, 'z', 22), P.gold, rotor, 0, 0, .063);
+  const junction = [-1.697, .48, .708];
+  cable(g, [[-1.84,1.165,1.221],[-1.84,.512,1.221],junction], 'home', .032);
+  cable(g, [junction,[-1.58,.44,.259],[-1.408,.97,.154],[-1.097,1.022,.112]], 'lamp', .022);
+  cable(g, [junction,[-1.129,.417,.988],[.632,.412,.963],[.923,.432,.433]], 'fan', .022);
+  V.part(g, 'home'); V.part(meter, 'meter'); V.part(lamp, 'lamp'); V.part(fan, 'fan');
+}
+
+function labels(V) {
+  P.labels = [];
+  function label(where, name, x, y, z, target = name, side = 0, prominent = false) {
+    const t = V.tag(prominent ? 'place' : 'part', name, () => v(x, y, z), null, () => tap(target));
+    t.side = side;
+    t.el.hidden = true;
+    P.labels.push({ t, where }); return t.el;
+  }
+  const add = (...args) => label(...args, 0, true);
+  P.siteLabels = {
+    dam: add('wide', 'Dam', -8.69, 3.68, -4.17, 'dam'),
+    wind: add('wide', 'Wind farm', -2.44, 4.9, -4.35, 'wind'),
+    solar: add('wide', 'Solar farm', -8.1, .35, 5.59, 'solar')
+  };
+  add('wide', '132 kV', .28, 5.72, -1.54, 'lines');
+  add('wide', 'Grid station', 6.06, 3.12, -3.32, 'station');
+  P.homeLabel = add('wide', '230 V', 8.51, .32, 6.44, 'home');
+  label('wide', 'Dam', -8.34, 1.58, -3.45, 'dam');
+  label('wide', 'Wind farm', -2.62, 3.98, -4.33, 'wind');
+  label('wide', 'Solar farm', -8.02, .57, 5.4, 'solar');
+  label('wide', 'Step up', AX, 1.21, .37, 'up');
+  label('wide', 'Transmission', -.12, 3.17, -.58, 'lines');
+  label('wide', 'Grid station', BX, 1.91, -2.34, 'station');
+  label('wide', 'Street transformer', 4.62, 1.18, 4.03, 'street');
+  label('wide', 'Your home', 8.46, .52, 5.83, 'home');
+  label('dam', 'Reservoir', -8.22, 2.25, -4.69);
+  label('dam', 'Spillway', -8.53, .78, -3.09);
+  label('dam', 'Generator', -6.75, 1.02, -1.72, 'Generator', -1);
+  label('dam', 'Turbine', -6.71, .351, -1.64, 'Turbine', -1);
+  label('wind', 'Generator', -3.96, 3.41, -4.55, 'Generator', -1);
+  label('wind', 'Blades', -1.62, 2.44, -4.63, 'Blades', 1);
+  label('wind', 'Collector', -3.48, .97, -4);
+  label('solar', 'Solar cells', -8.36, .71, 2.95);
+  label('solar', 'Inverter', -5.54, 1.59, 3.97);
+  label('up', 'Iron core', AX, .411, .45);
+  label('up', 'Fewer turns', AX - .58, .844, .59, 'Fewer turns', -1);
+  label('up', 'More turns', AX + .58, .844, .59, 'More turns', 1);
+  label('up', '11 kV in', AX - .59, 2.18, .29);
+  label('up', '132 kV out', AX + .59, 2.43, .29);
+  label('lines', 'Steel tower', -1.82, 2.3, -.42);
+  label('lines', 'Insulator', 2.08, 3.57, -.37, 'Insulator', 1);
+  label('lines', 'Power lines', .26, 3.23, -.02);
+  label('station', 'Step down', BX - .31, 1.12, -1.62, 'Step down', -1);
+  label('station', 'Breaker', 6.89, 1.39, -.58, 'breaker', 1);
+  label('station', 'To other homes', 7.41, 2.5, -3.2);
+  label('street', 'Street line', 4.22, 3.04, 4.17);
+  label('street', 'Transformer', 4.78, 1.95, 4.48, 'Transformer', -1);
+  label('street', 'To the meter', 5.995, 1.03, 4.96);
+  label('home', 'Meter', 6.51, 1.456, 5.76, 'meter', -1);
+  label('home', 'Lamp', 7.24, 2.31, 4.51, 'lamp');
+  label('home', 'Fan', 9.26, 2.35, 4.67, 'fan');
+}
+
+function build(V) {
+  const sc = V.scene;
+  Object.assign(P, {
+    pale: matte(0xf1f5fa), concrete: matte(0xb8c5cc), blue: matte(0x2365ae),
+    red: matte(0xd63c2d), orange: matte(0xf7710a), wood: matte(0x93532d),
+    copper: metal(0xd96b27, .56, .31), gold: glow(0xffca28), wire: glow(0x20344a),
+    steel: metal(0x74889a, .593, .44), dark: metal(0x344960, .52, .432),
+    ceramic: metal(0xa5e8e6, .145, .25), flows: [], ratings: [], details: [], hit: glow(0xffffff, 0)
+  });
+  V.sun.position.set(-8, 19, 9);
+  V.renderer.toneMappingExposure = .82;
+  landscape(sc);
+  dam(V); solar(V); wind(V);
+  transmission(V); station(V); distribution(V); home(V);
+  for (const [obj, topic] of P.details) V.part(obj, { stop: obj.userData.part, topic });
+  P.dots = dots(sc, 220, new THREE.IcosahedronGeometry(1, 1), glow(0xffd319));
+  sc.updateMatrixWorld();
+  for (const flow of P.flows) flow.matrix = flow.parent.matrixWorld.clone();
+  labels(V);
+  V.floor(-.95, .14);
+  V.onTap = hit => {
+    if (typeof hit === 'string') tap(hit);
+    else tap(here() === hit.stop ? hit.topic : hit.stop);
+  };
+}
+const V = Kit.stage({ az: views.wide[0], el: views.wide[1], azLim: [-1.23, 1.25], elLim: [.12, 1.31],
+  fov: 18, near: .2, far: 200, shadow: 14, zoomLim: [.83, 2.3], frame: () => views[here()][2], build });
+
+function setLights() {
+  if (!V.ok) return;
+  pausedView = null;
+  const lit = S.breaker && S.lamp;
+  P.lampHalo.visible = lit; P.roomLight.intensity = lit ? 3 : 0;
+  P.bulb.color.setHex(lit ? 0xffef98 : 0x788998);
+  P.lever.rotation.z = S.breaker ? 0 : -1.08;
+  P.breakerLight.color.setHex(S.breaker ? 0x20dc7a : 0xfb402a);
+  P.indicator.color.setHex(S.breaker ? 0x2cbb70 : 0x5a5f68);
+  P.transmission.color.setHex(S.kv === 132 ? 0x203446 : 0xf43b17);
+  for (const sign of P.ratings) sign.visible = S.kv === 132;
+  const c = P.meter.image.getContext('2d');
+  c.fillStyle = '#163342'; c.fillRect(0, 0, 256, 120); c.fillStyle = '#a6ffc9';
+  c.textAlign = 'center'; c.font = 'bold 82px monospace'; c.fillText(watts() + 'W', 128, 86); P.meter.needsUpdate = true;
+  P.homeLabel.textContent = S.breaker ? '230 V' : 'Power off'; P.homeLabel.classList.toggle('off', !S.breaker);
+  put('hint', 'textContent', V.names ? 'Tap a name to explore' : 'Drag to turn · Tap a part to explore');
+  for (const { t, where } of P.labels) {
+    t.show = where === here() && (t.cls !== 'place' || !V.names && (!Object.values(P.siteLabels).includes(t.el) || t.el === P.siteLabels[S.source]));
+  }
+}
+function animate(dt) {
+  S.time += dt;
+  if (S.fan && S.breaker) S.spin += dt * 5;
+}
+// A paused model only needs another frame when a control, the camera or the viewport changes.
+let pausedView;
+function draw(real) {
+  if (!V.ok) return;
+  const { az, el, zoom } = V.cam;
+  if (S.paused && pausedView && pausedView.az === az && pausedView.el === el && pausedView.zoom === zoom && pausedView.size === V.size) return;
+  const previous = S.paused && V.camera.position.clone();
+  P.fan.rotation.z = -S.spin;
+  P.runner.rotation.y = S.time * 4;
+  P.blades.forEach((b, i) => b.rotation.z = .19 + .38 * i - S.time * (.97 + i * .17));
+  P.ripples.offset.y = (S.time * .54) % 1;
+  P.splashes.begin();
+  for (let i = 0; i < 90; i++) {
+    const f = (S.time * .94 + i * .419) % 1, x = -9.44 + (i % 3) * .8 + .246 * Math.sin(i * 3.25);
+    if (f < .8) {
+      const drop = (f / .8) ** 2;
+      P.splashes.add(x, 1.607 - drop * 1.47, -3.27 + .454 * drop, .61 + .24 * Math.sin(i));
+    } else {
+      const q = (f - .8) / .2;
+      P.splashes.add(x, .146 + .714 * q * (1 - q), -2.81 + .366 * q, 1.12 - q);
+    }
+  }
+  for (let i = 0; i < 21; i++) {
+    const p = P.inlet.getPointAt((S.time * .82 + i / 21) % 1);
+    P.splashes.add(p.x - .035, p.y + .053, p.z + .139, .52);
+  }
+  P.splashes.end();
+
+  // The dots track energy transfer. Individual charges in the AC wires oscillate.
+  const live = { [S.source]: true, trunk: true, town: true, street: watts() > 0,
+    home: watts() > 0, lamp: S.breaker && S.lamp, fan: S.breaker && S.fan };
+  const p = v(0, 0, 0);
+  P.dots.begin();
+  for (const { c, circuit, len, matrix } of P.flows) {
+    if (!live[circuit]) continue;
+    const n = Math.ceil(len / (circuit === 'town' ? .93 : .655));
+    const t = S.time * 1.56 / len;
+    for (let i = 0; i < n; i++) {
+      c.getPointAt((t + i / n) % 1, p); p.applyMatrix4(matrix);
+      P.dots.add(p.x, p.y, p.z, (here() === 'wide' ? .097 : .066) * (circuit === 'town' ? .65 : 1));
+    }
+  }
+  P.dots.end();
+  V.render(real);
+  pausedView = S.paused && (Kit.calm.matches || (real > 0 && V.camera.position.distanceToSquared(previous) < 1e-9))
+    ? { az, el, zoom, size: V.size } : null;
+}
+
+/* Use the same six stops and the same readings for the flat diagram. */
+function buildMap() {
+  $('tNames').hidden = $('pause').hidden = $('flowKey').hidden = true;
+  $('hint').textContent = '2D view · Tap a stop to explore';
+  $('view').classList.add('diagram');
+  $('view').querySelector('.nogl')?.remove();
+  const icons = [
+    '',
+    '<rect x="12" y="7" width="36" height="34" rx="3" fill="#718497"/><rect x="20" y="14" width="20" height="19" rx="2" fill="white"/><path stroke="#d6781b" stroke-width="6" d="M8 18h16M8 28h16M36 13h16M36 20h16M36 27h16M36 34h16"/>',
+    '<path d="M15 45L27 5h6l12 40-15-12zM14 14h32M9 24h42M22 24l16 12M38 24L22 36" fill="#bfccda"/><path d="M2 17 Q30 34 58 17" fill="none"/>',
+    '<path fill="#2e69ae" d="M8 18h44v24H8z"/><path d="M15 18V5m15 13V5m15 13V5M10 10h10m5 0h10m5 0h10"/><path d="M30 20l-8 12h7v9l9-14h-7l3-7Z" fill="#ffd73e" stroke="none"/>',
+    '<path stroke-width="5" d="M23 45V6M8 9h37"/><path d="M11 9V2m30 7V2M23 36h26"/><rect x="29" y="14" width="18" height="21" rx="3" fill="#2d76b8"/>',
+    '<path d="M9 19v24h42V19z" fill="#ffebc3"/><path d="M4 21L30 3l26 18z" fill="#eb624e"/><path d="M15 26h12v11H15z" fill="#ffdd22"/><path d="M34 43V26h10v17" fill="#966044"/>'
+  ];
+  const map = P.map = document.createElement('div'); map.className = 'map';
+  P.tiles = stops.map((b, i) => {
+    const tile = document.createElement('button');
+    tile.innerHTML = '<svg viewBox="0 0 60 48" aria-hidden="true" fill="none" stroke="#263f57" stroke-width="2.4" stroke-linejoin="round">' + icons[i] + '</svg><span></span><b></b>';
+    tile.onclick = () => visit(b.dataset.stop);
+    map.append(tile); return tile;
+  });
+  $('view').prepend(map);
+}
+function updateMap() {
+  P.map.classList.toggle('off', !S.breaker);
+  P.map.classList.toggle('idle', !watts());
+  const source = document.querySelector('[data-source][aria-pressed=true] svg');
+  P.tiles[0].firstChild.replaceWith(source.cloneNode(true));
+  const titles = [SITES[S.source][0], S.kv === 132 ? 'Step up' : 'No step-up', 'Long lines', 'Grid station', 'Street', 'Home'];
+  P.tiles.forEach((tile, i) => {
+    tile.querySelector('span').textContent = titles[i];
+    tile.querySelector('b').textContent = stops[i].querySelector('b').textContent;
+    if (order[i] === S.stop) tile.setAttribute('aria-current', 'step'); else tile.removeAttribute('aria-current');
+  });
+}
+
+/* Navigation and electricity use don't depend on WebGL. */
+function describe() {
+  switch (S.stop) {
+    case 'wide':
+      say('One grid, many sources', 'The <b>grid</b> connects power stations to homes. Real grids share power from many sources at once. Pick one to follow its energy to your lamp and fan.');
+      break;
+    case 'source': say(...SITES[S.source]); break;
+    case 'up':
+      say('A stronger electrical push', 'Voltage is the electrical push. Inside a <b>transformer</b>, a changing magnetic field links two coils. The second has 12 times as many turns, so 11 kV becomes <b>132 kV</b>.');
+      break;
+    case 'lines':
+      if (S.kv === 132) say('Why such high voltage?', 'Tall towers hold the wires high above the ground. At 132 kV, less charge needs to flow each second to carry the same power. Less <b>current</b> means cooler wires. Try 11 kV.');
+      else say('Hot wires waste energy', 'At 11 kV the same power needs <b>12 times the current</b>. The same wires lose 12 × 12, or <b>144 times</b> as much energy as heat each second! Try 132 kV again.');
+      break;
+    case 'station':
+      say('One station, many streets', 'At a <b>grid station</b> (substation), a transformer lowers 132 kV to 11 kV. Wires branch out to different streets. Try the <b>breaker</b>, a switch that can disconnect one branch.');
+      break;
+    case 'street':
+      if (S.breaker) say('The last transformer', 'Local <b>distribution lines</b> bring 11 kV into the neighbourhood. A transformer on a pole lowers the voltage again. One pair of wires brings <b>230 V</b> to your home.');
+      else say('No power on this street', 'The <b>breaker</b> at the grid station has disconnected this branch. Turn it on and the street transformer can lower 11 kV to 230 V for your home.');
+      break;
+    case 'home':
+      if (!S.breaker) say('The power is out', 'The breaker at the grid station is open. Your home gets <b>0 V</b>. Switch the breaker on to bring the power back.');
+      else if (!watts()) say('Both switches are off', 'The house is using <b>0 watts</b>, but there’s still <b>230 V</b> at the sockets. Turn on the lamp or fan to draw power.');
+      else say('What’s using the power?', 'Our example home gets <b>230 V</b>. The lamp uses energy to make light. The fan uses it to move air. Try both switches and see how the power changes in <b>watts (W)</b>.');
+      break;
+  }
+}
+function refresh() {
+  for (const b of document.querySelectorAll('[data-source]')) b.setAttribute('aria-pressed', b.dataset.source === S.source);
+  for (const b of stops) {
+    if (b.dataset.stop === S.stop) b.setAttribute('aria-current', 'step');
+    else b.removeAttribute('aria-current');
+  }
+  put('start', 'textContent', SITES[S.source][0]);
+  put('upName', 'textContent', S.kv === 132 ? 'Step-up transformer' : 'No step-up');
+  for (const id of ['homeV', 'streetV']) {
+    put(id, 'textContent', S.breaker ? '230 V' : '0 V'); $(id).classList.toggle('dead', !S.breaker);
+  }
+  for (const id of ['lamp', 'fan']) $(id).setAttribute('aria-pressed', S[id]);
+  $('loads').classList.toggle('off', !S.breaker);
+  $('breaker').setAttribute('aria-checked', S.breaker);
+  put('state', 'textContent', S.breaker ? 'On' : 'Off');
+  put('watts', 'textContent', watts() + ' W');
+  put('pause', 'textContent', S.paused ? 'Resume' : 'Pause');
+  $('tWide').setAttribute('aria-pressed', S.stop === 'wide');
+  $('progress').hidden = S.stop === 'wide';
+  put('progress', 'textContent', (order.indexOf(S.stop) + 1) + ' / ' + order.length);
+  $('prev').hidden = S.stop === 'wide';
+  put('action', 'textContent', S.stop === 'wide' ? 'Follow the power' : S.stop === 'home' ? 'Whole grid' : 'Next stop');
+  $('experiment').hidden = S.stop !== 'lines';
+  for (const b of document.querySelectorAll('[data-kv]')) b.setAttribute('aria-pressed', +b.dataset.kv === S.kv);
+  put('loss', 'textContent', S.kv === 132 ? '1× heat loss' : '144× heat loss');
+  for (const id of ['upV', 'lineV']) put(id, 'textContent', S.kv + ' kV');
+  if (V.ok) setLights(); else updateMap();
+}
+let lastStop = 'source';
+function visit(stop) {
+  S.stop = stop; S.kv = 132;
+  if (stop !== 'wide') lastStop = stop;
+  const [az, el] = views[here()];
+  Object.assign(V.cam, { az, el, zoom: 1 });
+  refresh(); describe();
+}
+function tap(name) {
+  if (SITES[name]) { S.source = name; visit('source'); return; }
+  if (facts[name]) { say(name, facts[name]); return; }
+  if (name === 'breaker') {
+    if (S.stop !== 'station') visit('station'); else flipBreaker();
+  } else if (name === 'meter') {
+    visit('home');
+    say('Your electricity meter', 'The meter counts the energy your home uses over time. Our display shows the <b>power right now</b> in watts. A 10 W lamp on for 100 hours uses one kilowatt-hour of energy.');
+  } else if (name === 'lamp' || name === 'fan') {
+    if (S.stop !== 'home') visit('home'); else appliance(name);
+  } else visit(name);
+}
+function flipBreaker() {
+  S.breaker = !S.breaker;
+  if (!['station','home','wide','street'].includes(S.stop)) visit('wide');
+  refresh();
+  if (S.breaker) say('The street is connected again', 'The breaker closes and the home gets <b>230 V</b> again. Only appliances with their switches on draw power.');
+  else say('Just one street goes dark', 'The breaker opens a gap in the circuit. Your lamp and fan lose power, but the grid station is still supplying <b>other homes</b>. Switch the breaker on to reconnect.');
+  revealScene();
+}
+function appliance(name) {
+  S[name] = !S[name];
+  if (S.stop !== 'home') visit('home'); else { refresh(); describe(); }
+  if (S.breaker && watts()) {
+    const items = S.lamp && S.fan ? '10 W for the lamp + 60 W for the fan' : S.lamp ? '10 W for the lamp' : '60 W for the fan';
+    say(watts() + ' watts at home', items + '. Switching appliances changes how much <b>power</b> the home uses. The supply stays at <b>230 volts</b>.');
+  }
+  revealScene();
+}
+function revealScene() {
+  if (innerWidth <= 900 && V.el.getBoundingClientRect().top < 0) document.querySelector('main').scrollIntoView({ block: 'start' });
+}
+for (const b of document.querySelectorAll('[data-source]')) b.onclick = () => tap(b.dataset.source);
+for (const b of stops) b.onclick = () => {
+  visit(b.dataset.stop);
+  revealScene();
+};
+for (const b of document.querySelectorAll('[data-kv]')) b.onclick = () => { S.kv = +b.dataset.kv; refresh(); describe(); };
+for (const name of ['lamp', 'fan']) $(name).onclick = () => appliance(name);
+$('breaker').onclick = flipBreaker;
+$('flowKey').onclick = () => say('Are those dots electrons?', 'In alternating current (AC), the electrons in the wires wiggle back and forth. The <b>yellow dots</b> show which way energy goes. We’ve slowed them down so you can follow along.');
+$('next').onclick = () => { visit(order[order.indexOf(S.stop) + 1] || 'wide'); revealScene(); };
+$('prev').onclick = () => { visit(order[order.indexOf(S.stop) - 1] || 'wide'); revealScene(); };
+$('tWide').onclick = () => visit(S.stop === 'wide' ? lastStop : 'wide');
+const names = toggle('tNames', on => { V.names = on; setLights(); });
+$('pause').onclick = () => { S.paused = !S.paused; refresh(); };
+$('reset').onclick = () => { Object.assign(S, initial()); lastStop = 'source'; names(false); visit('wide'); };
+if (!V.ok) buildMap();
+visit('wide');
+if (V.ok) Kit.loop(animate, draw, () => S.paused ? 0 : 1);
+</script>
+</body>
+</html>

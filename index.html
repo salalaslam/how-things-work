@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How Things Work</title>
-<meta name="description" content="Interactive animations for kids: a stick-shift gearbox, a hand riveter, how oxygen gets into a cylinder, car engines and exhaust pipes, how a microwave works, how fast the space station flies, how a dam makes electricity, how a car keeps its engine cool, how eyes adjust to the dark, how a plant grows from a seed, and how cybersecurity Capture the Flag contests work.">
+<meta name="description" content="Interactive animations for kids: a stick-shift gearbox, a hand riveter, how oxygen gets into a cylinder, car engines and exhaust pipes, how a microwave works, how fast the space station flies, how a dam makes electricity, how electricity travels from power stations through the grid to a home, how a car keeps its engine cool, how eyes adjust to the dark, how a plant grows from a seed, and how cybersecurity Capture the Flag contests work.">
 <style>
   @font-face { font-family: Lexend; src: url(shared/lexend.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
   :root {
@@ -68,6 +68,7 @@
   .microwave { --c: var(--mw); }
   .iss { --c: var(--iss); }
   .dam { --c: var(--dam); }
+  .powergrid { --c: #2563eb; grid-column: 1 / -1; }
   .cooling { --c: var(--cool); }
   .eyes { --c: #6442be; }
   .plant { --c: #4d7c0f; grid-column: 1 / -1; }
@@ -321,6 +322,37 @@
         </svg>
         <h3>Dam power</h3>
         <p>Open the gate and let falling water spin a turbine to light up a whole town.</p>
+        <span class="go">Play ▶</span>
+      </a>
+
+      <a class="card powergrid" href="grid/">
+        <svg viewBox="0 0 150 150" aria-hidden="true">
+          <rect width="150" height="150" rx="20" fill="#deefff"/>
+          <circle cx="126" cy="26" r="14" fill="#ffc928"/>
+          <path fill="#92d598" d="M0 103Q34 82 80 100T150 95V130Q150 150 130 150H20Q0 150 0 130Z"/>
+          <g stroke="#253d59" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+            <path fill="none" d="M24 66Q50 81 71 42Q94 80 124 74V95M24 77Q50 93 71 59Q93 88 124 83"/>
+            <path class="flow" fill="none" stroke="#ffc928" stroke-dasharray="5 11" d="M24 66Q50 81 71 42Q94 80 124 74V95"/>
+            <path d="M20 104L23 47H26L29 104Z" fill="#fff"/>
+            <g class="spin" style="transform-origin:24px 46px;animation-duration:3.5s" fill="#fff" stroke-width="2.4">
+              <path id="grid-blade" d="M24 46Q16 33 24 17Q29 23 24 46Z"/>
+              <use href="#grid-blade" transform="rotate(120 24 46)"/>
+              <use href="#grid-blade" transform="rotate(240 24 46)"/>
+              <circle cx="24" cy="46" r="4" fill="#f97316"/>
+            </g>
+            <path fill="#b5c9dc" d="M52 122L65 58V34L72 16L79 34V58L92 122L72 99Z"/>
+            <path fill="none" d="M64 61L84 82H60L80 61M62 83L90 117M82 83L54 117M52 42L65 34H79L92 42ZM47 59L65 49H79L97 59Z"/>
+            <path fill="#2563eb" d="M14 100H46L39 121H7Z"/>
+            <path fill="none" stroke="#a7e0ff" stroke-width="2" d="M24 102L18 119M35 102L29 119M13 110H40"/>
+            <path fill="none" d="M23 122V129H31"/>
+            <path fill="#fff7dc" d="M100 100H140V131H100Z"/>
+            <path fill="#ef5350" d="M95 102L120 81L145 102Z"/>
+            <path fill="#ffdc52" d="M106 109H117V120H106Z"/>
+            <path fill="#ad633a" d="M124 131V111H134V131Z"/>
+          </g>
+        </svg>
+        <h3>Power grid</h3>
+        <p>Follow electricity from a dam, solar farm or wind farm through a grid station to your home.</p>
         <span class="go">Play ▶</span>
       </a>
     </section>
