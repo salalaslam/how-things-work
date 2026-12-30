@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a Plant Grows From a Seed</title>
+<meta name="description" content="A 3D bean seed for kids, planted behind glass. Water it, keep it warm, give it sunlight and watch the root, stem, leaves, flowers and new beans grow.">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  /* Colour is the lesson: blue is water, orange is food (sugar), grey is carbon dioxide, red is oxygen. */
+  :root { --water: #1f7fe0; --food: #f08a00; --co2: #6b7785; --oxy: #e0342b; --accent: #1f6fd0; }
+  .view { transition: background .8s; } #view.cold { background: #cfe2f3; } #view.dark { background: #39435c; }
+  .status { position: absolute; left: 14px; top: 12px; margin: 0; padding: 4px 11px; border-radius: 9px; background: rgba(255,255,255,.9); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; z-index: 1; }
+  .hint { padding: 4px 11px; border-radius: 9px; background: rgba(255,255,255,.8); }
+  .sun { position: absolute; left: 16px; top: 54px; width: 76px; height: 76px; pointer-events: none; transition: opacity .8s, transform .8s; }
+  .dark .sun { opacity: 0; transform: translateY(-40px); }
+  .inset { flex: 1 1 190px; min-height: 130px; max-height: 300px; background: #eaf3e4; }
+  .inset svg { position: absolute; inset: 32px 0 4px; width: 100%; height: calc(100% - 36px); }
+  .inset text { font: 600 13px var(--sans); fill: var(--ink); }
+  .inset .cap { position: absolute; left: 14px; right: 14px; top: 8px; margin: 0; font-size: 14px; font-weight: 600; }
+  .body { flex: 0 0 auto; gap: 12px; padding: 14px 18px 16px; } .body h3 { margin-bottom: 5px; font-size: 14px; }
+  .cta { touch-action: none; min-height: 56px; }
+  .top { display: flex; justify-content: space-between; font-size: 14px; } .top b { font-weight: 600; }
+  .damp { position: relative; height: 14px; border-radius: 7px; overflow: hidden; margin-top: 5px;
+          background: linear-gradient(90deg, #ecd9b8 10%, #d8efdc 10% 92%, #f3c9c4 92%); }
+  .damp i { position: absolute; inset: 0; transform-origin: left; background: var(--water); opacity: .85; }
+  .steps { gap: 0; } .steps li { padding: 3px 8px; }
+  @media (min-width: 901px) and (max-height: 880px) {
+    .steps { display: flex; gap: 5px; align-items: center; min-height: 36px; } .steps li { padding: 0; gap: 7px; background: none !important; }
+    .steps li:not(.now) span { display: none; } .steps li.now { flex: 1; font-size: 14px; line-height: 1.15; }
+  }
+  @media (min-width: 901px) and (max-height: 760px) { .body { gap: 8px; padding: 10px 16px 12px; } .cta { min-height: 48px; } }
+  /* phones: the watering button stays on screen, so you can watch while you press it */
+  @media (max-width: 900px) {
+    body { padding-bottom: 92px; } .cta { position: fixed; left: 16px; right: 16px; bottom: 10px; z-index: 5; }
+    .hint { top: auto; bottom: 8px; } .status { font-size: 14px; } .sun { width: 54px; height: 54px; top: 48px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .view, .sun { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <a href="../" aria-label="Back to all demos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>How does a plant grow from a seed?</h1>
+  <div class="tools">
+    <button id="tNames" aria-pressed="false">Part names</button>
+    <button id="tSlow" aria-pressed="false">Slow motion</button>
+    <button id="reset">Start again</button>
+  </div>
+</header>
+
+<div class="left">
+  <div class="stage">
+    <div class="view" id="view">
+      <p class="status" id="status"></p><p class="hint">Drag to look around</p>
+      <svg class="sun" viewBox="0 0 80 80" aria-hidden="true"><path d="M40 3v12M40 65v12M3 40h12M65 40h12M14 14l8 8M58 58l8 8M66 14l-8 8M22 58l-8 8" stroke="#ffb703" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="40" r="19" fill="#ffc928"/></svg>
+    </div>
+    <ul class="key">
+      <li style="--c:var(--water)"><i></i>Water</li>
+      <li style="--c:var(--food)"><i></i>Food (sugar)</li>
+      <li style="--c:var(--co2)"><i></i>Carbon dioxide</li>
+      <li style="--c:var(--oxy)"><i></i>Oxygen</li>
+    </ul>
+  </div>
+  <div class="say" aria-live="polite"><h2 id="sayH"></h2><p id="sayP"></p></div>
+</div>
+
+<aside>
+  <div class="inset">
+    <p class="cap" id="cap"></p>
+    <svg id="zSeed" viewBox="0 0 340 170" aria-hidden="true">
+      <path d="M78 84C78 34 122 14 170 16C224 18 262 46 262 88C262 132 222 156 184 152C160 149 158 128 140 128C104 130 78 118 78 84Z" fill="#fbeecb" stroke="#8a4b22" stroke-width="7"/>
+      <g id="zFood" fill="#f08a00"></g>
+      <path d="M150 128Q128 122 118 104" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round"/>
+      <path d="M150 128Q128 122 118 104" fill="none" stroke="#c9b56a" stroke-width="11" stroke-linecap="round"/>
+      <path d="M120 106Q98 92 108 70Q126 82 120 106ZM120 106Q122 82 144 78Q144 98 120 106Z" fill="#a8cf6a" stroke="#4d7c0f" stroke-width="2"/>
+      <g id="zWater" fill="#1f7fe0"></g>
+      <g stroke="#536579" stroke-width="1.5"><path d="M66 58L104 78M66 132L134 124M268 40L240 60"/></g>
+      <text x="62" y="50" text-anchor="end">baby</text><text x="62" y="65" text-anchor="end">leaves</text>
+      <text x="62" y="130" text-anchor="end">baby</text><text x="62" y="145" text-anchor="end">root</text>
+      <text x="272" y="34">food</text><text x="272" y="49">store</text>
+      <text x="272" y="128">seed</text><text x="272" y="143">coat</text><path d="M268 126L257 116" stroke="#536579" stroke-width="1.5"/>
+    </svg>
+    <svg id="zLeaf" viewBox="0 0 340 170" aria-hidden="true" hidden>
+      <g id="zRays" stroke="#ffb703" stroke-width="6" stroke-linecap="round" stroke-dasharray="14 12"><path d="M96 0L128 46M130 -6L162 40M164 -10L196 38"/></g>
+      <path d="M76 104C96 44 176 24 272 66C232 134 136 146 76 104Z" fill="#6fb544" stroke="#3b7a1e" stroke-width="4" id="zBlade"/>
+      <path d="M18 156Q42 116 76 104Q170 92 262 68M120 99L146 62M164 92L194 56M124 98L156 124M170 91L206 114" fill="none" stroke="#3b7a1e" stroke-width="3" stroke-linecap="round"/>
+      <g id="zDots"></g>
+      <text x="8" y="40">sunlight</text><text x="58" y="164">water in, sugar out</text>
+      <text x="334" y="20" text-anchor="end">oxygen out</text><text x="334" y="150" text-anchor="end">carbon dioxide in</text>
+    </svg>
+    <svg id="zPod" viewBox="0 0 340 170" aria-hidden="true" hidden>
+      <path d="M22 62Q170 6 320 96Q176 176 50 96Q32 84 22 62Z" fill="#a9d36f" stroke="#4d8a22" stroke-width="5"/>
+      <path d="M22 62L4 44" stroke="#4d8a22" stroke-width="8" stroke-linecap="round"/>
+      <path d="M46 68Q170 28 300 95Q176 150 62 90Z" fill="#dff0bf"/>
+      <g id="zBeans" fill="#a9643a" stroke="#6d3a1c" stroke-width="2"></g>
+      <text x="170" y="164" text-anchor="middle">Every bean is a new seed</text>
+    </svg>
+  </div>
+  <div class="body">
+    <button class="cta" id="main"></button>
+    <div>
+      <div class="top"><span>Water in the soil</span><b id="wet"></b></div>
+      <div class="damp"><i id="wetBar"></i></div>
+    </div>
+    <div class="row">
+      <div><h3 id="lLight">Light</h3><div class="seg" role="group" aria-labelledby="lLight"><button id="sunny" aria-pressed="true">Sunny</button><button id="dark" aria-pressed="false">Dark</button></div></div>
+      <div><h3 id="lHeat">Air</h3><div class="seg" role="group" aria-labelledby="lHeat"><button id="warm" aria-pressed="true">Warm</button><button id="cold" aria-pressed="false">Cold</button></div></div>
+    </div>
+    <div>
+      <label class="top" for="time"><span>Time machine</span><b id="day"></b></label>
+      <input class="slide" id="time" type="range" min="0" max="1000" value="0">
+      <div class="ends"><span>seed</span><span>new beans</span></div>
+    </div>
+    <ol class="steps" id="steps"></ol>
+  </div>
+</aside>
+
+<script src="../shared/three.min.js"></script>
+<script src="../shared/kit.js"></script>
+<script>
+'use strict';
+const { $, clamp, lerp, ease, TAU, put, say, toggle, slider, box, roundBox, cyl, pipe, metal, matte, glass, mesh, group, dots, repeat, texture, contact } = Kit;
+
+/* ================= THE STORY =================
+   S.u runs from 0 (dry seed) to 1 (ripe pods). The whole plant is drawn from S.u, so the time machine can jump anywhere. */
+const STEPS = [[0, 'Drink and swell'], [.1, 'Root grows down'], [.21, 'Stem pushes up'], [.36, 'Out into the light'], [.48, 'Leaves make food'], [.71, 'Flowers open'], [.83, 'Pods full of beans']];
+const DAYS = [[0, 0], [.1, 2], [.21, 4], [.36, 8], [.48, 12], [.71, 35], [.83, 44], [1, 70]];
+const LENGTH = 60;                                       // seconds from seed to beans when everything goes well
+const DRY = .1, SOGGY = .92, NEEDS_LIGHT = .5;           // after this the seed's own food has run out
+$('steps').innerHTML = STEPS.map(s => `<li><span>${s[1]}</span></li>`).join('');
+
+const fresh = () => ({ u: 0, water: 0, lit: true, warm: true, holding: false, pale: 0, wilt: 0, pour: 0 });
+const S = { ...fresh(), clock: 0, slow: false };
+const part = (v, a, b) => ease((v - a) / (b - a));
+const kf = (t, u) => { for (let i = 1; i < t.length; i++) if (u <= t[i][0]) return lerp(t[i - 1][1], t[i][1], clamp((u - t[i - 1][0]) / (t[i][0] - t[i - 1][0]), 0, 1)); return t[t.length - 1][1]; };
+const stageNo = () => { let k = 0; STEPS.forEach((s, i) => { if (S.u >= s[0]) k = i; }); return k; };
+const store = () => 1 - part(S.u, .08, .52);             // food left in the seed
+
+function trouble() {                                     // what is stopping it?
+  if (S.u >= 1) return 'done';
+  if (S.water <= DRY) return 'dry';
+  if (S.water >= SOGGY) return 'soggy';
+  if (!S.warm) return 'cold';
+  if (!S.lit && S.u >= NEEDS_LIGHT) return 'dark';
+  return '';
+}
+const toward = (v, to, by) => v < to ? Math.min(to, v + by) : Math.max(to, v - by);
+function step(dt) {
+  S.clock += dt;
+  if (S.holding) S.water = Math.min(1, S.water + dt * .34);
+  else S.water = Math.max(0, S.water - dt * (S.water > .88 ? .05 : S.water < DRY ? .004 : .027));
+  S.pour = toward(S.pour, S.holding ? 1 : 0, dt * 4);
+  const bad = trouble();
+  if (!bad) S.u = Math.min(1, S.u + dt / LENGTH);
+  S.pale = toward(S.pale, !S.lit && S.u > .38 ? 1 : 0, dt * (S.lit ? .4 : .16));
+  const sad = S.u < .42 || S.u >= 1 ? 0 : { dry: 1, dark: .55, soggy: .45, cold: .3 }[bad] || 0;
+  S.wilt = toward(S.wilt, sad, dt * (sad > S.wilt ? .25 : .6));
+}
+
+/* ================= SHAPE OF THE PLANT ================= */
+const v3 = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const SEED_Y = -.9, SZ = .12;                            // the seed sits in the gap between soil and glass
+let seedNo = 7; const rnd = (a = 0, b = 1) => { seedNo = (seedNo * 16807) % 2147483647; return a + (b - a) * seedNo / 2147483647; };
+
+/* Stem: below the seed leaves it bends over into a hook, then straightens in the light. */
+const hook = u => kf([[0, 2], [.21, 2], [.3, 2.7], [.38, 2.6], [.47, 0]], u);
+const lower = u => kf([[0, 0], [.2, 0], [.36, 1.65], [.41, 1.98], [.52, 2.15]], u) * (1 + .3 * S.pale);
+const upper = u => kf([[0, 0], [.45, 0], [.52, .75], [.6, 2.1], [.71, 3.9], [.83, 4.6]], u) * (1 + .12 * S.pale);
+function stemShape(u) {
+  const L = lower(u), h = hook(u), w = Math.min(L, .95), n = 34, pts = [v3(0, SEED_Y, SZ)], p = pts[0].clone();
+  for (let i = 0; i < n; i++) {
+    const s = (i + .5) / n * L, a = w > 0 ? h * ease((s - (L - w)) / w) : h;
+    p.x += Math.sin(a) * L / n; p.y += Math.cos(a) * L / n; pts.push(p.clone());
+  }
+  const node = p.clone(), top = upper(u), up = s => v3(node.x + .09 * Math.sin(s * 2.3) * Math.min(1, s), node.y + s, SZ + .07 * Math.sin(s * 1.7));
+  if (top > .01) for (let i = 1; i <= 34; i++) pts.push(up(top * i / 34));
+  return { pts, node, h, L, top, up };
+}
+const rootLen = u => kf([[0, 0], [.08, 0], [.21, 1], [.48, 2.2], [.8, 2.55]], u);
+const rootAt = s => v3(.13 * Math.sin(s * 2.1) - .03 * s, SEED_Y - s, SZ - .03);
+const SIDE = Array.from({ length: 24 }, (_, i) => ({ s: .16 + i * .085, dir: i % 2 ? 1 : -1, len: (1.9 - i * .055) * rnd(.65, 1), fall: rnd(.25, .8), wob: rnd(0, TAU), z: rnd(-.03, .12) }));
+function sideRoot(q, u) {
+  const len = q.len * part(u, .17 + q.s * .16, .62 + q.s * .13); if (rootLen(u) < q.s || len < .02) return null;
+  const a = rootAt(q.s), pts = [];
+  for (let i = 0; i <= 14; i++) { const s = len * i / 14; pts.push(v3(a.x + q.dir * (s * .92 - .07 * s * s), Math.max(-3.5, a.y - q.fall * s * (.35 + .4 * s) + .05 * Math.sin(s * 7 + q.wob) * Math.min(1, s * 2)), a.z + q.z * Math.min(1, s))); }
+  return pts;
+}
+
+/* A tube whose centre line can change every frame. */
+function strand(parent, mat, rings, round = 9) {
+  const N = rings + 1, pos = new Float32Array(N * round * 3), nor = new Float32Array(N * round * 3), ix = [];
+  for (let i = 0; i < rings; i++) for (let j = 0; j < round; j++) { const a = i * round + j, b = i * round + (j + 1) % round; ix.push(a, b, a + round, b, b + round, a + round); }
+  const g = new THREE.BufferGeometry(); g.setIndex(ix);
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  const m = mesh(g, mat, parent); m.frustumCulled = false;
+  const t = v3(0, 0), n = v3(0, 0), b = v3(0, 0);
+  m.shape = (pts, radius) => {                           // radius(0..1)
+    m.visible = !!pts && pts.length > 1; if (!m.visible) return;
+    n.set(0, 0, 1);
+    for (let i = 0; i < N; i++) {
+      const f = i / rings * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(f)), r = radius(i / rings);
+      t.subVectors(pts[Math.min(pts.length - 1, k + 1)], pts[k]).normalize(); n.addScaledVector(t, -n.dot(t)).normalize(); b.crossVectors(t, n);
+      for (let j = 0; j < round; j++) {
+        const c = Math.cos(j / round * TAU), s = Math.sin(j / round * TAU), o = (i * round + j) * 3;
+        for (const [d, e] of [[0, 'x'], [1, 'y'], [2, 'z']]) { const q = n[e] * c + b[e] * s; nor[o + d] = q; pos[o + d] = lerp(pts[k][e], pts[k + 1][e], f - k) + q * r; }
+      }
+    }
+    g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
+  };
+  return m;
+}
+const along = (pts, t) => { const f = clamp(t, 0, 1) * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(f)); return pts[k].clone().lerp(pts[k + 1], f - k); };
+
+function leafGeo() {                                     // one leaf blade along +x, folded a little at the middle vein
+  const nx = 14, nv = 8, p = [], uv = [], ix = [];
+  for (let i = 0; i <= nx; i++) for (let j = 0; j <= nv; j++) {
+    const t = i / nx, v = j / nv * 2 - 1, w = .4 * Math.sin(Math.PI * Math.pow(t, .62)) + .002;
+    p.push(t - .07 * v * v * (1 - t), .17 * Math.abs(v) * w - .3 * t * t + .012 * Math.sin(t * 22) * v * v, v * w); uv.push(t, .5 + v / 2);
+  }
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setIndex(ix); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g;
+}
+
+/* ================= 3D ================= */
+const P = {}, NODES = [[1.3, .5], [1.9, 3.5], [2.5, 1.35], [3.05, 4.5], [3.6, 5.9], [4.1, 2.6]];      // [height up the stem, compass angle]
+const FLOWERS = [[1.3, 5.6], [1.9, 4.1], [2.5, 5.2], [3.05, 3.5], [3.6, 0], [4.1, 4.7]];
+const camK = () => part(S.u, .22, .7);
+function frame() {
+  const k = camK();
+  return [{ x: [lerp(-1.7, -3.4, k), lerp(1.7, 3.4, k)], y: [lerp(-2.15, -3.75, k), lerp(1.05, 6.35, k)], z: [-.3, .4] }];
+}
+
+function build(V) {
+  const sc = V.scene, wood = matte(0xb98453, .75), rim = matte(0x966538, .75);
+  V.sun.target.position.set(0, 1, 0); sc.add(V.sun.target); V.floor(-4.2, .13);
+
+  /* planter with a glass front */
+  P.soil = new THREE.MeshStandardMaterial({ roughness: 1, map: texture(1024, 512, (c, w, h) => {
+    c.fillStyle = '#a57c5a'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 5200; i++) { const r = rnd(1.5, 8), l = rnd(-28, 24); c.fillStyle = `rgba(${150 + l},${108 + l},${76 + l},.65)`; c.beginPath(); c.ellipse(rnd(0, w), rnd(0, h), r, r * rnd(.5, 1), rnd(0, 3), 0, TAU); c.fill(); }
+  }) });
+  mesh(box(7.8, 3.7, 2.3), P.soil, sc, 0, -1.87, -1.15);
+  mesh(roundBox(8.4, .3, 3.2, .06), wood, sc, 0, -3.88, -1);
+  for (const s of [-1, 1]) mesh(roundBox(.26, 4.1, 2.95, .06), wood, sc, s * 4.03, -1.75, -.98);
+  mesh(roundBox(8.3, 4.1, .2, .06), wood, sc, 0, -1.75, -2.42);
+  mesh(roundBox(7.8, .22, .16, .05), rim, sc, 0, -3.64, .42);
+  const pane = mesh(box(7.8, 3.6, .05), glass(0xcfe6f2, .1), sc, 0, -1.8, .42); pane.renderOrder = 6;
+  contact(sc, 0, -4.18, -.9, 10.5, 5, .4);
+  const crumb = new THREE.DodecahedronGeometry(1, 0);
+  repeat(sc, crumb, P.soil, 420, o => { const r = rnd(.03, .1); o.position.set(rnd(-3.85, 3.85), rnd(-.02, .03), rnd(-2.25, .22)); o.scale.set(r * 1.3, r, r); o.rotation.set(rnd(0, 3), rnd(0, 3), 0); }).castShadow = true;
+  repeat(sc, crumb, P.soil, 300, o => { const r = rnd(.03, .09); o.position.set(rnd(-3.8, 3.8), rnd(-3.55, -.05), 0); o.scale.set(r, r, r * .7); o.rotation.set(rnd(0, 3), rnd(0, 3), 0); });
+  repeat(sc, new THREE.IcosahedronGeometry(1, 2), matte(0xa9a59c, .8), 26, o => { const r = rnd(.06, .16); o.position.set(rnd(-3.6, 3.6), rnd(-3.4, -1.9), -.02); o.scale.set(r * 1.3, r * .85, r * .6); o.rotation.z = rnd(0, 3); });
+  P.mound = dots(sc, 20, crumb, P.soil); P.moundAt = Array.from({ length: 20 }, () => [rnd(-.25, .85), rnd(.02, .24), rnd(.05, .11), rnd(-.12, .28)]);
+  P.worm = dots(sc, 34, new THREE.SphereGeometry(1, 12, 8), matte(0xd98a86, .5));
+
+  /* roots, stem */
+  const m = P.m = { root: matte(0xf3e6c8, .65), stem: matte(0x8dbb55, .6), leaf: null, coat: new THREE.MeshStandardMaterial({ color: 0x8a4522, roughness: .42, side: THREE.DoubleSide }), store: matte(0xf5e6b8, .55) };
+  P.root = strand(sc, m.root, 40, 10); P.sides = SIDE.map(() => strand(sc, m.root, 14, 6)); P.stem = strand(sc, m.stem, 72, 12);
+
+  /* the seed: two fat seed leaves inside a coat. Local +y points away from the stem. */
+  P.head = group(sc); P.halves = []; P.coat = group(sc); P.shells = [];
+  const bean = new THREE.SphereGeometry(1, 28, 20);
+  for (const s of [-1, 1]) {
+    const h = group(P.head); const c = mesh(bean, m.store, h, s * .085, .4, 0); c.scale.set(.13, .4, .27); P.halves.push([h, s]);
+    const k = group(P.coat), e = mesh(new THREE.SphereGeometry(1, 20, 20, s > 0 ? Math.PI / 2 : -Math.PI / 2, Math.PI), m.coat, k, 0, .41, 0); e.scale.set(.235, .45, .305); P.shells.push([k, s]);
+  }
+
+  /* leaves */
+  const veins = texture(256, 256, c => {
+    c.fillStyle = '#cfcfcf'; c.fillRect(0, 0, 256, 256); c.strokeStyle = '#fff'; c.lineCap = 'round';
+    c.lineWidth = 7; c.beginPath(); c.moveTo(0, 128); c.lineTo(256, 128); c.stroke(); c.lineWidth = 3;
+    for (let x = 4; x < 230; x += 34) for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x, 128); c.quadraticCurveTo(x + 34, 128 + s * 55, x + 74, 128 + s * 124); c.stroke(); }
+  });
+  m.leaf = new THREE.MeshStandardMaterial({ map: veins, roughness: .55, emissive: 0x2c5c18, emissiveIntensity: .55, side: THREE.DoubleSide });
+  const blade = leafGeo(), leaves = P.leaves = [];
+  const leaf = (at, az, three) => {
+    const g = group(sc), tilt = group(g), R = three ? .72 : .3; g.rotation.set(.6, az, 0);        // leaves lean towards the viewer
+    mesh(pipe([[0, 0, 0], [R * .5, R * .42, 0], [R, R * .55, 0]], .026, 14, 7), m.stem, tilt);
+    const add = (x, turn, size) => { const b = group(tilt, x, R * .55, 0); b.rotation.set(0, turn, three ? .06 : -.05); mesh(blade, m.leaf, b).scale.setScalar(size); };
+    if (three) { mesh(cyl(.02, .2, 'x', 7), m.stem, tilt, R + .1, R * .55, 0); add(R + .18, 0, 1.4); add(R, 1.25, 1.2); add(R, -1.25, 1.2); } else add(R, 0, 1.35);
+    leaves.push({ g, tilt, at, three, off: rnd(0, TAU) });
+  };
+  leaf(.6, .25, false); leaf(.6, Math.PI + .25, false); for (const [s, a] of NODES) leaf(s, a, true);
+  P.bud = mesh(bean, m.leaf, sc); P.bud.scale.set(.06, .13, .06);
+
+  /* flowers that turn into pods */
+  const petal = matte(0xeacbf4, .5), petal2 = matte(0xfaf0fd, .5); m.pod = matte(0x7fb946, .5); m.inside = matte(0xd9eeb0, .6); m.bean = matte(0x9a5530, .35);
+  P.flowers = FLOWERS.map(([at, az], i) => {
+    const g = group(sc); g.rotation.y = az;
+    mesh(pipe([[0, 0, 0], [.25, .16, 0], [.46, .1, 0]], .018, 12, 7), m.stem, g);
+    const f = group(g, .46, .1, 0), pod = group(g, .46, .1, 0); f.rotation.z = -.25;
+    const back = mesh(bean, petal, f, .04, .13, 0); back.scale.set(.045, .19, .2); back.rotation.z = .35;
+    for (const s of [-1, 1]) { const w = mesh(bean, petal2, f, .15, .02, s * .055); w.scale.set(.15, .085, .035); w.rotation.y = -s * .3; }
+    mesh(bean, m.inside, f, .1, -.02, 0).scale.set(.12, .055, .05);
+    const open = i === 0, body = strand(pod, m.pod, 48, 12), line = Array.from({ length: 25 }, (_, k) => v3(.16 * Math.sin(k / 24 * 2.4), -1.25 * k / 24, 0));
+    body.shape(line, t => t > .93 ? lerp(.09, .012, (t - .93) / .07) : Math.min(1, .25 + t * 7) * (.085 + .022 * Math.cos((t - .15) / .155 * TAU)));
+    body.scale.z = .75;
+    if (open) {                                          // one pod is split so you can see in
+      const inn = strand(pod, m.inside, 40, 10); inn.shape(line.slice(2, 23), t => .078 * Math.sin(Math.PI * clamp(t * .96 + .02, 0, 1)) ** .35); inn.scale.z = .5; inn.position.z = .035;
+      for (let k = 0; k < 5; k++) { const p = along(line, .16 + k * .155), b = mesh(bean, m.bean, pod, p.x, p.y, .075); b.scale.set(.062, .088, .045); }
+      pod.rotation.y = -az;
+    }
+    return { g, f, pod, at, i };
+  });
+
+  /* bee */
+  const bee = P.bee = group(sc), yellow = matte(0xffc21a, .6), black = matte(0x2a2320, .6);
+  mesh(bean, yellow, bee).scale.set(.2, .135, .135); for (const x of [-.09, .03]) mesh(cyl(.136, .045, 'x', 20), black, bee, x);
+  mesh(bean, black, bee, .2, .02).scale.setScalar(.09);
+  P.wings = [-1, 1].map(s => { const w = group(bee, 0, .1, s * .03); const k = mesh(bean, glass(0xe8f5ff, .65), w, -.03, .02, s * .15); k.scale.set(.08, .012, .16); return [w, s]; });
+
+  /* watering can: spout points right */
+  const can = P.can = group(sc), tin = metal(0x2f86d8, .25, .4), body = mesh(cyl(.5, .8, 'y', 36, .42), tin, can); body.castShadow = true;
+  mesh(pipe([[.35, -.22, 0], [.8, .05, 0], [1.15, .5, 0]], .075, 24, 12), tin, can); const rose = mesh(cyl(.08, .16, 'y', 24, .2), tin, can, 1.2, .58); rose.rotation.z = -.75;
+  mesh(pipe([[-.36, .32, 0], [-.85, .35, 0], [-.85, -.2, 0], [-.45, -.25, 0]], .05, 30, 10), tin, can);
+  P.drops = dots(sc, 60, new THREE.SphereGeometry(1, 8, 6), matte(0x2f8cf0, .25));
+
+  /* water (blue) and food (orange) travelling inside the plant */
+  P.flow = dots(sc, 90, new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), { seeThrough: true });
+
+  /* names */
+  const q = shape = stemShape(S.u), here = f => () => f();
+  P.tags = {
+    coat: V.tag('part', 'Seed coat', here(() => P.coat.position.clone().add(v3(-.12, S.u > .4 ? .1 : .16, .2))), '#8a4522'),
+    store: V.tag('part', 'Seed leaves (food store)', here(() => P.head.localToWorld(v3(0, .45, .2))), '#f08a00'),
+    root: V.tag('part', 'Main root', here(() => rootAt(rootLen(S.u) * .85)), '#b89b5e'),
+    side: V.tag('part', 'Side roots', here(() => { const p = sideRoot(SIDE[5], S.u); return p ? p[10] : v3(0, 0); }), '#b89b5e'),
+    stem: V.tag('part', 'Stem', here(() => along(shape.pts, S.u < .45 ? .55 : .42)), '#5d9130'),
+    leaf: V.tag('part', 'Leaf', here(() => P.leaves[S.u > .6 ? 2 : 0].tilt.localToWorld(v3(1.1, .3, 0))), '#3f8a22'),
+    flower: V.tag('part', 'Flower', here(() => P.flowers[4].f.getWorldPosition(v3(0, 0))), '#b76bd0'),
+    pod: V.tag('part', 'Pod with new beans', here(() => P.flowers[0].pod.localToWorld(v3(.1, -.7, .1))), '#5d9130'),
+  };
+  P.tags.root.side = 1; P.tags.store.side = 1;
+}
+let shape;
+
+const col = {}; const C = x => col[x] || (col[x] = new THREE.Color(x));
+function drawPlant() {
+  const u = S.u, c = S.clock, m = P.m, q = shape = stemShape(u), green = part(u, .37, .47) * (1 - S.pale);
+  /* soil and sky */
+  P.soil.color.setHex(0xffffff).lerp(C(0x74675f), clamp(S.water * 1.15, 0, 1));
+  V.sun.intensity = lerp(V.sun.intensity, S.lit ? 2.15 : .35, .08); V.sun.color.lerp(C(S.warm ? 0xfff7eb : 0xbfdcff), .08);
+  V.scene.environmentIntensity = lerp(V.scene.environmentIntensity, S.lit ? 1 : .5, .08);
+
+  /* colours: white in the dark soil, green in the light, yellow without light */
+  m.stem.color.set(0xf0e8bd).lerp(C(0x86b84e), green).lerp(C(0xe6dc92), S.pale * .5);
+  m.leaf.color.set(0xf0e48a).lerp(C(0x58ab38), Math.max(0, green)).lerp(C(0xb9a950), S.wilt * .3); m.leaf.emissiveIntensity = S.lit ? .55 : .15;
+  m.store.color.set(0xf5e6b8).lerp(C(0x9cc25a), green).lerp(C(0xc9a94c), part(u, .54, .66));
+  m.pod.color.set(0x7fb946).lerp(C(0xc9b45c), part(u, .94, 1) * .7);
+
+  /* roots and stem */
+  const rl = rootLen(u), fat = .6 + .4 * part(u, .3, .8), thick = lerp(.075, .115, part(u, .4, .85)) * (1 - .3 * S.pale);
+  P.root.shape(rl > .02 ? Array.from({ length: 30 }, (_, i) => rootAt(rl * i / 29)) : null, t => thick * Math.pow(1.02 - t, .45));
+  P.sides.forEach((s, i) => s.shape(sideRoot(SIDE[i], u), t => .032 * fat * (1.08 - t)));
+  P.stem.shape(q.L > .02 ? q.pts : null, t => thick * (q.top > .01 ? 1 - .68 * t * t : 1));
+
+  /* seed */
+  const swell = lerp(.8, 1, part(u, 0, .09)), shrink = 1 - .75 * part(u, .52, .68), gone = u > .7, open = part(u, .4, .49) * 1.25, crack = part(u, .06, .12) * .1 + part(u, .3, .39) * .12;
+  P.head.position.copy(q.node); P.head.rotation.z = -q.h; P.head.visible = !gone;
+  for (const [h, s] of P.halves) { h.rotation.z = -s * (open + crack * .3); h.scale.setScalar(swell * shrink); }
+  const drop = part(u, .385, .425);                      // the empty coat slips off
+  P.coat.position.copy(q.node).lerp(v3(1.45, .1, -.35), drop); P.coat.position.y += Math.sin(drop * Math.PI) * .35;
+  P.coat.rotation.set(0, 0, lerp(-q.h, -1.5, drop)); P.coat.scale.setScalar(swell * 1.02);
+  for (const [h, s] of P.shells) h.rotation.z = -s * crack * (1 + drop);
+  P.mound.begin(); const lift = part(u, .29, .37); if (lift > 0) for (const [x, y, r, z] of P.moundAt) P.mound.add(x, y * lift - .02, z, r); P.mound.end();
+
+  /* leaves, flowers, pods */
+  for (const l of P.leaves) {
+    const k = ease((q.top - l.at + (l.three ? .25 : .55)) / (l.three ? 1.3 : .9)); l.g.visible = k > .02; if (!l.g.visible) continue;
+    l.g.position.copy(q.up(Math.min(l.at, q.top))); l.g.scale.setScalar(k * (1 - .35 * S.pale) * (l.three ? 1 - .06 * l.at : 1));
+    l.tilt.rotation.z = lerp(.95, .12, k) - S.wilt * .95 + .025 * Math.sin(c * 1.3 + l.off);
+  }
+  P.bud.visible = q.top > .05; P.bud.position.copy(q.up(q.top)); P.bud.position.y += .06;
+  for (const f of P.flowers) {
+    const d = f.i * .008, b = part(u, .69 + d, .76 + d) * (1 - part(u, .825 + d, .86 + d)), p = part(u, .83 + d, .96);
+    f.g.visible = u > .69 + d; f.g.position.copy(q.up(Math.min(f.at, q.top)));
+    f.f.visible = b > .02; f.f.scale.setScalar(Math.max(.01, b * 1.25)); f.pod.visible = p > .02; f.pod.scale.setScalar(Math.max(.01, p));
+  }
+
+  /* bee goes from flower to flower */
+  const bz = (u - .735) / .1; P.bee.visible = bz > 0 && bz < 1;
+  if (P.bee.visible) {
+    const stops = [v3(-5, 6, 2), ...[4, 2, 5, 0].map(i => { const f = P.flowers[i]; return f.f.getWorldPosition(v3(0, 0)).add(v3(-.3, .16, .2)); }), v3(6, 7, 2)], f = bz * 5, k = Math.min(4, Math.floor(f));
+    P.bee.position.copy(stops[k]).lerp(stops[k + 1], ease((f - k) * 1.5)); P.bee.position.y += .04 * Math.sin(c * 9); P.bee.rotation.y = .2 * Math.sin(c * 2);
+    for (const [w, s] of P.wings) w.rotation.x = -s * (.35 + .5 * Math.sin(c * 55));
+  }
+
+  /* worm */
+  P.worm.begin(); for (let i = 0; i < 34; i++) { const t = i * .035, a = c * .5 - i * .16; P.worm.add(-2.9 + t + .1 * Math.sin(c * .25), -2.75 + .09 * Math.sin(a), .05, .062 * Math.sin(Math.PI * (i + 3) / 39) ** .4 * (1 + .1 * Math.sin(a * 2)), i > 20 && i < 25 ? 0xffc4bb : 0xffffff); } P.worm.end();
+
+  /* watering */
+  const k = camK(), size = lerp(.55, 1, k); P.can.visible = S.pour > .01; P.can.scale.setScalar(size * Math.max(.01, S.pour));
+  P.can.position.set(lerp(-1.6, -3.1, k), lerp(.75, 1.9, k), .3); P.can.rotation.z = -.75 * S.pour;
+  P.can.updateMatrixWorld(); P.drops.begin();
+  if (S.pour > .6) { const a = P.can.localToWorld(v3(1.28, .66, 0)); for (let i = 0; i < 40; i++) { const t = (c * 1.7 + i * .618) % 1, w = ((i * 7) % 11) / 11 - .5; P.drops.add(a.x + (.35 + w * .5) * t * size * 1.6, lerp(a.y, .02, t * t * .7 + t * .3), a.z + w * .35 * t, .035 * size + .012); } }
+  P.drops.end();
+
+  /* travelling water and food */
+  P.flow.begin(); const r = lerp(.032, .05, k), ok = S.water > DRY && S.warm;
+  if (S.water > DRY) for (let i = 0; i < 22 && u < .2; i++) {             // soaking into the seed
+    const t = (c * .3 + i * .618) % 1, a = i * 2.4, d = lerp(1.15, .12, t); P.flow.add(.38 + Math.cos(a) * d, -1.05 + Math.sin(a) * d * .75, .3, r * .8 * Math.min(1, (1 - t) * 4), 0x1f7fe0);
+  }
+  if (ok && rl > .3) {
+    const down = Array.from({ length: 16 }, (_, i) => rootAt(rl * (1 - i / 15))), n1 = 8 + Math.round(14 * k);
+    const whole = u > .4 ? [...down.slice(0, -1), ...q.pts.filter((_, i) => i % 3 === 0)] : down;
+    for (let i = 0; i < n1; i++) { const p = along(whole, (c * .11 + i / n1) % 1); P.flow.add(p.x + .035, p.y, p.z + .1, r, 0x1f7fe0); }
+    const fed = u < .52 || S.lit, src = u < .5 ? [q.node, ...q.pts.slice().reverse(), ...down.slice().reverse()] : [...q.pts.slice().reverse(), ...down.slice().reverse()];
+    if (fed) for (let i = 0; i < n1; i++) { const p = along(src, (c * .09 + i / n1) % 1); P.flow.add(p.x - .035, p.y, p.z + .1, r, 0xf08a00); }
+  }
+  P.flow.end();
+
+  const T = P.tags; T.coat.show = u < .55; T.store.show = u > .3 && u < .68; T.root.show = u > .12; T.side.show = u > .4; T.stem.show = u > .26; T.leaf.show = u > .5; T.flower.show = u > .74 && u < .84; T.pod.show = u > .88;
+}
+const V = Kit.stage({ view: 'view', az: .22, el: .16, azLim: [-1.1, 1.1], elLim: [-.02, 1.1], shadow: 9, frame, build });
+
+/* ================= CLOSE-UP PICTURES ================= */
+const NS = 'http://www.w3.org/2000/svg', circles = (id, n) => Array.from({ length: n }, () => $(id).appendChild(document.createElementNS(NS, 'circle')));
+const spot = (e, x, y, r, fill) => { e.setAttribute('cx', x.toFixed(1)); e.setAttribute('cy', y.toFixed(1)); e.setAttribute('r', Math.max(0, r).toFixed(1)); if (fill) e.setAttribute('fill', fill); };
+const foods = circles('zFood', 34), soak = circles('zWater', 10), bits = circles('zDots', 24);
+foods.forEach((e, i) => { const r = Math.sqrt((i + .5) / 34), a = i * 2.4; e.setAttribute('cx', 192 + 56 * r * Math.cos(a)); e.setAttribute('cy', 82 + 50 * r * Math.sin(a)); });
+const beans = Array.from({ length: 5 }, (_, i) => { const e = document.createElementNS(NS, 'ellipse'); e.setAttribute('cx', 88 + i * 43); e.setAttribute('cy', [79, 80, 85, 91, 95][i]); $('zBeans').append(e); return e; });
+const ROUTES = [[[20, 154], [74, 106], [150, 95], '#1f7fe0'], [[300, 138], [240, 112], [180, 92], '#6b7785'], [[180, 84], [230, 50], [292, 28], '#e0342b'], [[170, 98], [84, 110], [30, 162], '#f08a00']];
+function drawZoom() {
+  const u = S.u, view = u < .44 ? 0 : u < .83 ? 1 : 2, c = S.clock;
+  ['zSeed', 'zLeaf', 'zPod'].forEach((id, i) => { const h = i !== view; if ($(id).hasAttribute('hidden') !== h) $(id).toggleAttribute('hidden', h); });
+  if (view === 0) {
+    const left = store() * 34; foods.forEach((e, i) => e.setAttribute('r', (5 * clamp(left - i, 0, 1)).toFixed(1)));
+    soak.forEach((e, i) => { const t = (c * .35 + i * .618) % 1, a = i * TAU / 10 + .3; spot(e, 170 + Math.cos(a) * lerp(150, 70, t), 86 + Math.sin(a) * lerp(92, 45, t), S.water > DRY ? 4.5 * Math.min(1, (1 - t) * 4) : 0); });
+    put('cap', 'textContent', u < .02 && S.water <= DRY ? 'Inside the seed: a baby plant, asleep' : u < .1 ? 'Inside the seed: soaking up water' : 'The baby plant eats its packed lunch');
+  } else if (view === 1) {
+    const on = S.lit && S.water > DRY && S.warm; $('zRays').style.opacity = S.lit ? 1 : 0; $('zRays').style.strokeDashoffset = -(c * 26 % 26); $('zBlade').setAttribute('fill', S.pale > .5 ? '#d9d27a' : '#6fb544');
+    bits.forEach((e, i) => { const [a, b, d, f] = ROUTES[i % 4], t = (c * .28 + i / 24 * 1.7) % 1, s = 1 - t; spot(e, s * s * a[0] + 2 * s * t * b[0] + t * t * d[0], s * s * a[1] + 2 * s * t * b[1] + t * t * d[1], on ? 5.5 * Math.min(1, t * 8, s * 8) : 0, f); });
+    put('cap', 'textContent', on ? 'Inside a leaf: a tiny food factory' : !S.lit ? 'No light: the food factory is shut' : S.water <= DRY ? 'No water: the food factory is shut' : 'Too cold: the food factory slows down');
+  } else {
+    const k = lerp(.25, 1, part(u, .83, .97)); beans.forEach(e => { e.setAttribute('rx', 18 * k); e.setAttribute('ry', 14 * k); });
+    put('cap', 'textContent', u < .97 ? 'Inside a pod: new beans getting fatter' : 'Inside a pod: ripe beans');
+  }
+}
+
+/* ================= WORDS ================= */
+function words() {
+  const u = S.u, bad = trouble();
+  if (S.holding && S.water < SOGGY && bad !== 'done') return ['Glug, glug, glug', 'Water sinks between the bits of soil. <b>Stop before the red end</b>: seeds and roots need air too!'];
+  if (bad === 'dry') return u < .02 ? ['A sleeping bean', 'This dry bean looks like a pebble, but a <b>baby plant</b> is asleep inside. It’s waiting for <b>water</b>. Press and hold the blue button!']
+    : ['Too thirsty to grow', u < .42 ? 'The soil is dry, so growing has <b>stopped</b>. Give it some water!' : 'Water keeps a plant stiff, like air in a balloon. Without it the leaves <b>flop</b>. Water it and watch them lift!'];
+  if (bad === 'soggy') return ['Too much water!', 'The water has filled the little <b>air gaps</b> in the soil, and roots need air to <b>breathe</b>. Wait a moment for it to drain.'];
+  if (bad === 'cold') return ['Brrr, too cold', 'Beans like to be <b>warm</b>. In the cold, growing stops and the plant waits. That’s why we plant beans in <b>spring</b>.'];
+  if (bad === 'dark') return ['Out of food!', 'The seed’s packed lunch is all gone, and leaves can’t make food without <b>light</b>. Bring back the sunshine!'];
+  if (!S.lit && u > .38) return ['Hunting for light', 'In the dark it grows <b>tall, thin and yellow</b>, using up its last food to reach for light. How long can it last?'];
+  if (bad === 'done') return ['One bean made lots of beans!', 'Each pod is full of <b>new seeds</b>. Plant one, and the whole story starts again. That’s a <b>life cycle</b>!'];
+  return [
+    ['The seed drinks', 'Water soaks in and the bean <b>swells up</b> until its coat splits. The baby plant wakes up!'],
+    ['First, a root', 'The root comes out first and always turns <b>down</b>, because it can feel which way <b>gravity</b> pulls. It holds on tight and drinks water.'],
+    ['Pushing up', S.lit ? 'The stem bends into a <b>hook</b> and pushes up through the soil. The hook keeps the soft baby leaves safe. Try switching to <b>Dark</b>: it still grows!' : 'It’s dark, and it’s <b>still growing</b>! Under the soil it’s always dark. The food packed <b>inside the seed</b> keeps it going.'],
+    ['Hello, sunshine!', 'In the light the stem <b>straightens</b> and turns <b>green</b>. The two fat halves of the bean open. They still hold the last of its food.'],
+    ['Leaves make food', 'Leaves use <b>sunlight</b> to turn <b>water</b> and <b>carbon dioxide</b> from the air into <b>sugar</b>. That’s photosynthesis. The empty seed leaves shrivel and drop off.'],
+    ['Flowers and a bee', 'A bee comes for sweet nectar and moves yellow <b>pollen</b> about. Pollen helps a flower make seeds. Bean flowers can also use their <b>own</b> pollen.'],
+    ['Flowers turn into pods', 'The petals fall off and a tiny <b>pod</b> grows where each flower was. Inside, new beans get fatter and fatter.'],
+  ][stageNo()];
+}
+const rows = [...$('steps').children], main = $('main'), setTime = slider('time', v => { S.u = v / 1000; if (S.water < .4) S.water = .6; });
+function panel() {
+  const n = stageNo(), done = S.u >= 1, day = Math.floor(kf(DAYS, S.u)), top = shape || stemShape(S.u);
+  rows.forEach((r, i) => { const c = done || i < n ? 'done' : i === n ? 'now' : ''; if (r.className !== c) r.className = c; });
+  const tall = Math.max(0, Math.max(...top.pts.map(p => p.y))) * 7.5;
+  put('status', 'textContent', `Day ${day} · ` + (tall < .3 ? 'under the soil' : `${Math.max(1, Math.round(tall))} cm tall`)); put('day', 'textContent', `Day ${day}`); setTime(Math.round(S.u * 1000));
+  $('time').setAttribute('aria-valuetext', `Day ${day}, ${STEPS[n][1]}`);
+  put('main', 'textContent', done ? 'Plant a new bean' : S.holding ? 'Watering… let go to stop' : 'Press and hold to water'); main.classList.toggle('down', S.holding); main.style.setProperty('--accent', done ? '#4d7c0f' : '#1f6fd0');
+  $('wetBar').style.transform = `scaleX(${S.water.toFixed(3)})`; put('wet', 'textContent', S.water <= DRY ? 'Too dry' : S.water >= SOGGY ? 'Too wet' : 'Just right');
+  $('view').classList.toggle('dark', !S.lit); $('view').classList.toggle('cold', !S.warm);
+  for (const [id, on] of [['sunny', S.lit], ['dark', !S.lit], ['warm', S.warm], ['cold', !S.warm]]) if ($(id).getAttribute('aria-pressed') !== String(on)) $(id).setAttribute('aria-pressed', on);
+  say(...words());
+}
+function draw(dt) { if (V.ok) { drawPlant(); V.render(dt); } else shape = stemShape(S.u); drawZoom(); panel(); }
+
+/* ================= CONTROLS ================= */
+function reset() { Object.assign(S, fresh()); V.cam.zoom = 1; }
+const press = () => { if (S.u >= 1) reset(); else S.holding = true; }, letGo = () => { S.holding = false; };
+main.addEventListener('pointerdown', e => { if (e.button) return; main.setPointerCapture(e.pointerId); press(); });
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) main.addEventListener(n, letGo);
+main.addEventListener('contextmenu', e => e.preventDefault());
+main.addEventListener('click', e => { if (e.detail === 0) { if (S.u >= 1) reset(); else S.water = Math.min(.85, S.water + .4); } });   // screen readers click without holding
+$('sunny').addEventListener('click', () => { S.lit = true; }); $('dark').addEventListener('click', () => { S.lit = false; });
+$('warm').addEventListener('click', () => { S.warm = true; }); $('cold').addEventListener('click', () => { S.warm = false; });
+toggle('tNames', v => { V.names = v; }); toggle('tSlow', v => { S.slow = v; }); $('reset').addEventListener('click', reset);
+for (const b of document.querySelectorAll('button')) if (b !== main) b.addEventListener('click', e => { if (e.detail) b.blur(); });         // after a tap, the space bar waters again
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || (e.key !== ' ' && e.key !== 'Enter')) return;
+  const other = e.target.closest && e.target.closest('button, a, input'); if (other && other !== main) return;
+  e.preventDefault(); if (!e.repeat) press();
+});
+addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { letGo(); if (e.target === main) e.preventDefault(); } });
+addEventListener('blur', letGo);
+
+Kit.loop(step, draw, () => S.slow ? .35 : 1);
+</script>
+</body>
+</html>
