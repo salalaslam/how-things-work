@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How Things Work</title>
-<meta name="description" content="Interactive animations for kids: a stick-shift gearbox, a hand riveter, how oxygen gets into a cylinder, car engines and exhaust pipes, how a microwave works, how fast the space station flies, how a dam makes electricity, how a car keeps its engine cool, how eyes adjust to the dark, and how cybersecurity Capture the Flag contests work.">
+<meta name="description" content="Interactive animations for kids: a stick-shift gearbox, a hand riveter, how oxygen gets into a cylinder, car engines and exhaust pipes, how a microwave works, how fast the space station flies, how a dam makes electricity, how a car keeps its engine cool, how eyes adjust to the dark, how a plant grows from a seed, and how cybersecurity Capture the Flag contests work.">
 <style>
   @font-face { font-family: Lexend; src: url(shared/lexend.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
   :root {
@@ -70,6 +70,7 @@
   .dam { --c: var(--dam); }
   .cooling { --c: var(--cool); }
   .eyes { --c: #6442be; }
+  .plant { --c: #4d7c0f; grid-column: 1 / -1; }
   .capture { --c: #2563eb; }
   .pupil { transform-origin: 75px 81px; animation: dilate 4s ease-in-out infinite alternate; }
   @keyframes dilate { to { transform: scale(2.1); } }
@@ -382,6 +383,23 @@
         </svg>
         <h3>Space Station</h3>
         <p>Race the space station against a car, a plane and a cheetah. It flies 7.7 km every second!</p>
+        <span class="go">Play ▶</span>
+      </a>
+
+      <a class="card plant" href="plant/">
+        <svg viewBox="0 0 150 150" aria-hidden="true">
+          <rect width="150" height="150" rx="20" fill="#e3f4d4"/>
+          <circle cx="122" cy="28" r="14" fill="#ffc928"/>
+          <path d="M0 92H150V130Q150 150 130 150H20Q0 150 0 130Z" fill="#8a5a3a"/>
+          <path d="M75 108V146M75 118Q60 122 50 136M75 124Q92 126 102 140" fill="none" stroke="#fbeecb" stroke-width="5" stroke-linecap="round"/>
+          <path d="M75 108V38" fill="none" stroke="#4d8a22" stroke-width="7" stroke-linecap="round"/>
+          <g fill="#6fb544" stroke="#3b7a1e" stroke-width="3" stroke-linejoin="round">
+            <path d="M75 74Q36 78 24 50Q62 40 75 74Z"/><path d="M75 62Q82 30 120 50Q110 76 75 62Z"/><path d="M75 42Q58 24 75 8Q92 24 75 42Z"/>
+          </g>
+          <ellipse cx="75" cy="106" rx="17" ry="11" fill="#a9643a" stroke="#5f3117" stroke-width="3"/>
+        </svg>
+        <h3>Seed to plant</h3>
+        <p>Water a bean, give it sunshine and watch it grow roots, leaves, flowers and new beans.</p>
         <span class="go">Play ▶</span>
       </a>
     </section>
