@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How Things Work</title>
-<meta name="description" content="Interactive animations for kids: a stick-shift gearbox, a hand riveter, how oxygen gets into a cylinder, car engines and exhaust pipes, how a microwave works, how fast the space station flies, how a dam makes electricity, how electricity travels from power stations through the grid to a home, how a car keeps its engine cool, how eyes adjust to the dark, how a plant grows from a seed, and how cybersecurity Capture the Flag contests work.">
+<meta name="description" content="Interactive animations for kids: a stick-shift gearbox, a hand riveter, how oxygen gets into a cylinder, car engines and exhaust pipes, how a microwave works, how fast the space station flies, how a dam makes electricity, how electricity travels from power stations through the grid to a home, how a car keeps its engine cool, how eyes adjust to the dark, how a plant grows from a seed, how a chick grows in an egg, and how cybersecurity Capture the Flag contests work.">
 <style>
   @font-face { font-family: Lexend; src: url(shared/lexend.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
   :root {
@@ -72,6 +72,7 @@
   .cooling { --c: var(--cool); }
   .eyes { --c: #6442be; }
   .plant { --c: #4d7c0f; grid-column: 1 / -1; }
+  .egg { --c: #b45309; grid-column: 1 / -1; }
   .capture { --c: #2563eb; }
   .pupil { transform-origin: 75px 81px; animation: dilate 4s ease-in-out infinite alternate; }
   @keyframes dilate { to { transform: scale(2.1); } }
@@ -432,6 +433,23 @@
         </svg>
         <h3>Seed to plant</h3>
         <p>Water a bean, give it sunshine and watch it grow roots, leaves, flowers and new beans.</p>
+        <span class="go">Play ▶</span>
+      </a>
+
+      <a class="card egg" href="egg/">
+        <svg viewBox="0 0 150 150" aria-hidden="true">
+          <rect width="150" height="150" rx="20" fill="#fff0d2"/>
+          <ellipse cx="75" cy="132" rx="56" ry="10" fill="#d4a94c"/>
+          <g stroke="#7a4a1c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+            <circle cx="75" cy="66" r="34" fill="#ffd84f"/>
+            <path d="M75 32Q70 22 76 14M75 32Q82 24 88 20" fill="none"/>
+            <path d="M66 70L75 64L84 70L75 82Z" fill="#f2953a"/>
+            <path d="M31 84L43 95L54 83L65 96L76 84L87 96L98 83L108 95L119 84Q124 134 75 136Q26 134 31 84Z" fill="#e8b88a"/>
+          </g>
+          <circle cx="61" cy="59" r="5" fill="#1e293b"/><circle cx="89" cy="59" r="5" fill="#1e293b"/>
+        </svg>
+        <h3>Egg to chick</h3>
+        <p>Keep an egg warm, turn it, see the chick grow inside and tap to help it peck out.</p>
         <span class="go">Play ▶</span>
       </a>
     </section>
