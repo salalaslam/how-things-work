@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a Chick Grows in an Egg</title>
+<meta name="description" content="A 3D hen’s egg for kids with a window in its shell. Keep it warm, turn it, watch the heart, eyes, wings and feathers grow for 21 days, then help the chick peck its way out.">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+  /* Colour is the lesson: orange is food from the yolk, red is oxygen going in, grey is carbon dioxide going out. */
+  :root { --food: #f08a00; --co2: #6b7785; --oxy: #e0342b; --accent: #b45309; }
+  .view { transition: background .8s; } #view.cold { background: #cfe2f3; } #view.hot { background: #ffd2bd; }
+  .status { position: absolute; left: 14px; top: 12px; margin: 0; padding: 4px 11px; border-radius: 9px; background: rgba(255,255,255,.9); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; z-index: 1; }
+  .hint { padding: 4px 11px; border-radius: 9px; background: rgba(255,255,255,.8); }
+  .sun { position: absolute; left: 16px; top: 54px; width: 76px; height: 76px; pointer-events: none; transition: opacity .8s, transform .8s; }
+  .lamp { opacity: var(--on, 0); }
+  .inset { flex: 1 1 190px; min-height: 130px; max-height: 300px; background: #2a2233; color: #fff; }
+  .inset svg { position: absolute; inset: 32px 0 4px; width: 100%; height: calc(100% - 36px); }
+  .inset text { font: 600 13px var(--sans); fill: #fff; }
+  .inset .cap { position: absolute; left: 14px; right: 14px; top: 8px; margin: 0; font-size: 14px; font-weight: 600; }
+  .body { flex: 0 0 auto; gap: 12px; padding: 14px 18px 16px; } .body h3 { margin-bottom: 5px; font-size: 14px; }
+  .cta { touch-action: none; min-height: 56px; }
+  .top { display: flex; justify-content: space-between; font-size: 14px; } .top b { font-weight: 600; }
+  .timer { height: 12px; border-radius: 6px; overflow: hidden; margin-top: 5px; background: #e3eaf0; }
+  .timer i { display: block; height: 100%; transform-origin: left; background: var(--green); } .timer.late i { background: var(--red); }
+  #heat { --track: linear-gradient(90deg, #a9cdf0 0 64%, #7ccf9a 64% 76%, #f3a08c 76%); }
+  .cta.wait, .cta.wait:active { background: #dbe3ea; color: var(--muted); box-shadow: 0 6px 0 #c2ced8; transform: none; cursor: default; }
+  .steps { gap: 0; } .steps li { padding: 3px 8px; }
+  @media (min-width: 901px) and (max-height: 880px) {
+    .steps { display: flex; gap: 5px; align-items: center; min-height: 36px; } .steps li { padding: 0; gap: 7px; background: none !important; }
+    .steps li:not(.now) span { display: none; } .steps li.now { flex: 1; font-size: 14px; line-height: 1.15; }
+  }
+  @media (min-width: 901px) and (max-height: 760px) { .body { gap: 8px; padding: 10px 16px 12px; } .cta { min-height: 48px; } }
+  /* phones: the main button stays on screen, so you can watch while you press it */
+  @media (max-width: 900px) {
+    body { padding-bottom: 92px; } .cta { position: fixed; left: 16px; right: 16px; bottom: 10px; z-index: 5; }
+    .hint { top: auto; bottom: 8px; } .status { font-size: 14px; } .sun { width: 54px; height: 54px; top: 48px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .view, .sun { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <a href="../" aria-label="Back to all demos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>How does a chick grow in an egg?</h1>
+  <div class="tools">
+    <button id="tNames" aria-pressed="false">Part names</button>
+    <button id="tWhole" aria-pressed="false">Whole egg</button>
+    <button id="tSlow" aria-pressed="false">Slow motion</button>
+    <button id="reset">Start again</button>
+  </div>
+</header>
+
+<div class="left">
+  <div class="stage">
+    <div class="view" id="view">
+      <p class="status" id="status"></p><p class="hint">Drag to look around</p>
+      <svg class="sun lamp" id="lamp" viewBox="0 0 80 80" aria-hidden="true"><path d="M12 62l-6 12M31 66l-3 13M50 66l3 13M69 62l6 12" stroke="#ff8a3d" stroke-width="5" stroke-linecap="round"/><path d="M40 0v12" stroke="#40566e" stroke-width="5"/><circle cx="40" cy="42" r="15" fill="#ffd257"/><path d="M12 44Q14 12 40 10Q66 12 68 44Z" fill="#c5372c"/></svg>
+    </div>
+    <ul class="key">
+      <li style="--c:var(--food)"><i></i>Food from the yolk</li>
+      <li style="--c:var(--oxy)"><i></i>Oxygen in</li>
+      <li style="--c:var(--co2)"><i></i>Carbon dioxide out</li>
+    </ul>
+  </div>
+  <div class="say" aria-live="polite"><h2 id="sayH"></h2><p id="sayP"></p></div>
+</div>
+
+<aside>
+  <div class="inset">
+    <p class="cap" id="cap"></p>
+    <svg id="torch" viewBox="0 0 340 170" aria-hidden="true">
+      <defs><radialGradient id="shine" cx="50%" cy="75%" r="75%"><stop offset="0" stop-color="#ffe08a"/><stop offset=".6" stop-color="#ff9d3c"/><stop offset="1" stop-color="#c4501c"/></radialGradient>
+        <clipPath id="eggClip"><path d="M170 6C206 6 230 50 230 90C230 132 204 158 170 158C136 158 110 132 110 90C110 50 134 6 170 6Z" transform="rotate(180 170 82)"/></clipPath></defs>
+      <path d="M120 176L104 150H236L220 176Z" fill="#6d7686"/>
+      <g clip-path="url(#eggClip)"><rect x="100" width="140" height="170" fill="url(#shine)"/>
+        <g id="tVeins" fill="none" stroke="#a3201a" stroke-linecap="round" stroke-width="2.6"><path d="M0 0Q-18 -16 -44 -14M-24 -14Q-34 -28 -50 -34M0 0Q-8 -26 -20 -46M0 0Q14 -24 34 -36M16 -22Q18 -38 12 -52M0 0Q26 -4 52 -12M0 0Q24 16 44 34M0 0Q-2 24 6 50M0 0Q-22 14 -38 36M-20 12Q-36 12 -50 20"/></g>
+        <path id="tBody" fill="#3d1410" d="M-30 -6C-34 -34 2 -40 12 -22C32 -32 48 -10 32 6C38 28 8 40 -10 30C-28 26 -32 10 -30 -6Z"/>
+        <circle id="tHeart" r="5" fill="#ff3b30"/>
+        <path id="tAir" fill="#fff2c4" opacity=".85"/>
+      </g>
+      <g id="tAirName"><text x="16" y="34">air pocket</text><path d="M88 30L142 24" stroke="#fff" stroke-width="1.5"/></g>
+      <text id="tName" x="250" y="96"></text><path d="M246 92L196 92" stroke="#fff" stroke-width="1.5"/>
+      <text x="250" y="166">torch</text>
+    </svg>
+  </div>
+  <div class="body">
+    <button class="cta" id="main"></button>
+    <div>
+      <label class="top" for="heat"><span>Warmth</span><b id="temp"></b></label>
+      <input class="slide" id="heat" type="range" min="20" max="45" step="0.5" value="20">
+      <div class="ends"><span>cool room</span><span>too hot</span></div>
+    </div>
+    <div>
+      <div class="top"><span>Time since the last turn</span><b id="turnT"></b></div>
+      <div class="timer" id="timer"><i id="turnBar"></i></div>
+    </div>
+    <div>
+      <label class="top" for="time"><span>Time machine</span><b id="day"></b></label>
+      <input class="slide" id="time" type="range" min="0" max="1000" value="0">
+      <div class="ends"><span>new egg</span><span>fluffy chick</span></div>
+    </div>
+    <ol class="steps" id="steps"></ol>
+  </div>
+</aside>
+
+<script src="../shared/three.min.js"></script>
+<script src="../shared/kit.js"></script>
+<script>
+'use strict';
+const { $, clamp, lerp, ease, TAU, put, say, toggle, slider, creased, metal, matte, mesh, group, dots, repeat, pipe, contact } = Kit;
+
+/* ================= THE STORY =================
+   S.u runs from 0 (new egg) to 1 (fluffy chick). Everything is drawn from S.u, so the time machine can jump anywhere. */
+const STEPS = [[0, 'A tiny white spot'], [.1, 'The heart starts to beat'], [.24, 'Eyes, wings and legs'], [.42, 'Beak and feathers'], [.6, 'Filling up the egg'], [.76, 'The first breath'], [.86, 'Pecking out!']];
+const DAYS = [[0, 0], [.1, 2], [.24, 4], [.42, 9], [.6, 14], [.76, 19], [.86, 20], [.95, 21], [1, 21]];
+const LENGTH = 62, TURN = 15, COLD = 36, HOT = 39;       // seconds for the whole story; seconds between turns; °C limits
+const STILL = .728, PECK = .86, OUT = .955;              // day 18: stop turning; pecking starts; the chick is out
+$('steps').innerHTML = STEPS.map(s => `<li><span>${s[1]}</span></li>`).join('');
+
+const fresh = () => ({ u: 0, set: 20, temp: 20, since: 0, spin: 1, peck: 0 });
+const S = { ...fresh(), clock: 0, slow: false, whole: false };
+const part = (v, a, b) => ease((v - a) / (b - a));
+const kf = (t, u) => { for (let i = 1; i < t.length; i++) if (u <= t[i][0]) return lerp(t[i - 1][1], t[i][1], clamp((u - t[i - 1][0]) / (t[i][0] - t[i - 1][0]), 0, 1)); return t[t.length - 1][1]; };
+const stageNo = () => { let k = 0; STEPS.forEach((s, i) => { if (S.u >= s[0]) k = i; }); return k; };
+function trouble() {
+  if (S.u >= 1) return 'done';
+  if (S.u >= OUT) return '';
+  if (S.temp < COLD) return 'cold';
+  if (S.temp > HOT) return 'hot';
+  if (S.since >= TURN && S.u < STILL) return 'turn';
+  return '';
+}
+function step(dt) {
+  S.clock += dt; S.temp += (S.set - S.temp) * Math.min(1, dt * 2.5);
+  S.spin = Math.min(1, S.spin + dt / 1.7); S.peck = Math.max(0, S.peck - dt * 4);
+  if (trouble()) return;
+  if (S.u > 0 && S.u < STILL) S.since += dt;
+  S.u = Math.min(1, S.u + dt / LENGTH * (S.u >= PECK && S.u < OUT ? .3 : 1));      // pecking is up to you, but never gets stuck
+}
+
+/* ================= SHAPES ================= */
+const v3 = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+let seedNo = 11; const rnd = (a = 0, b = 1) => { seedNo = (seedNo * 16807) % 2147483647; return a + (b - a) * seedNo / 2147483647; };
+/* The egg lies on its side along x with the round end, where the air pocket is, on the right. */
+const EL = 2.4, ER = 1.8, eggR = t => ER * Math.sqrt(Math.max(0, 1 - t * t)) * (1 + .12 * t);
+const eggAt = (th, phi, k = 1) => { const t = -Math.cos(th), r = eggR(t) * k; return v3(EL * t * k, r * Math.sin(phi), r * Math.cos(phi)); };
+const N = 88, WIN = 16, STEP = TAU / N;                  // the window spans WIN steps either side of the front
+const JAG = Array.from({ length: N }, (_, j) => [0, 1, 0, -1][j % 4] * rnd(.03, .075));
+const rip = j => Math.acos(-(.42 + JAG[((j % N) + N) % N]));                       // the jagged line where the shell will break
+function shellPatch(from, to, j0, j1, n = 26) {          // a piece of shell with real thickness: brown outside, cream inside
+  const pos = [], col = [], IN = .955, brown = new THREE.Color(0xe3ad7c), cream = new THREE.Color(0xfff6e6);
+  const at = (i, j, k) => eggAt(lerp(from(j), to(j), i / n), j * STEP, k);
+  const quad = (a, b, c, d, q) => { for (const p of [a, b, c, b, d, c]) { pos.push(p.x, p.y, p.z); col.push(q.r, q.g, q.b); } };
+  for (let j = j0; j < j1; j++) {
+    for (let i = 0; i < n; i++) { quad(at(i, j, 1), at(i + 1, j, 1), at(i, j + 1, 1), at(i + 1, j + 1, 1), brown); quad(at(i, j, IN), at(i, j + 1, IN), at(i + 1, j, IN), at(i + 1, j + 1, IN), cream); }
+    for (const i of [0, n]) quad(at(i, j, 1), at(i, j + 1, 1), at(i, j, IN), at(i, j + 1, IN), cream);
+  }
+  for (const j of [j0, j1]) for (let i = 0; i < n; i++) quad(at(i, j, 1), at(i, j, IN), at(i + 1, j, 1), at(i + 1, j, IN), cream);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return creased(g);
+}
+/* A tube whose centre line can change every frame. */
+function strand(parent, mat, rings, round = 9) {
+  const rows = rings + 1, pos = new Float32Array(rows * round * 3), nor = new Float32Array(rows * round * 3), ix = [];
+  for (let i = 0; i < rings; i++) for (let j = 0; j < round; j++) { const a = i * round + j, b = i * round + (j + 1) % round; ix.push(a, b, a + round, b, b + round, a + round); }
+  const g = new THREE.BufferGeometry(); g.setIndex(ix);
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  const m = mesh(g, mat, parent); m.frustumCulled = false;
+  const t = v3(0, 0), n = v3(0, 0), b = v3(0, 0);
+  m.shape = (pts, radius) => {                           // radius(0..1)
+    m.visible = !!pts && pts.length > 1; if (!m.visible) return;
+    n.set(0, 0, 1);
+    for (let i = 0; i < rows; i++) {
+      const f = i / rings * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(f)), r = radius(i / rings);
+      t.subVectors(pts[Math.min(pts.length - 1, k + 1)], pts[k]).normalize(); n.addScaledVector(t, -n.dot(t)).normalize(); b.crossVectors(t, n);
+      for (let j = 0; j < round; j++) {
+        const c = Math.cos(j / round * TAU), s = Math.sin(j / round * TAU), o = (i * round + j) * 3;
+        for (const [d, e] of [[0, 'x'], [1, 'y'], [2, 'z']]) { const q = n[e] * c + b[e] * s; nor[o + d] = q; pos[o + d] = lerp(pts[k][e], pts[k + 1][e], f - k) + q * r; }
+      }
+    }
+    g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
+  };
+  return m;
+}
+const along = (pts, t) => { const f = clamp(t, 0, 1) * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(f)); return pts[k].clone().lerp(pts[k + 1], f - k); };
+
+
+/* ================= 3D ================= */
+const P = {}, D0 = v3(.05, .62, .78).normalize();        // the spot on the yolk where the chick starts
+const E1 = v3(1, 0, 0).addScaledVector(D0, -D0.x).normalize(), E2 = v3(0, 0).crossVectors(D0, E1);
+const onYolk = (rho, a) => D0.clone().multiplyScalar(Math.cos(rho)).addScaledVector(E1, Math.cos(a) * Math.sin(rho)).addScaledVector(E2, Math.sin(a) * Math.sin(rho));
+const outK = () => part(S.u, .945, .972);                // 0 in the shell, 1 standing outside
+function frame() {
+  const k = part(S.u, .93, .97), z = part(S.u, .0, .12);
+  return [{ x: [lerp(-2.55, -2.3, z) , lerp(2.55, 5, k)], y: [-2.1, lerp(1.95, 2.05, k)], z: [-1, 1.2] }];
+}
+function build(V) {
+  const sc = V.scene, ball = new THREE.SphereGeometry(1, 32, 22);
+  V.renderer.localClippingEnabled = true; V.floor(-2.12, .15); contact(sc, 0, -2.1, 0, 7.4, 6, .4);
+  const straw = matte(0xffffff, .8), st = repeat(sc, new THREE.CylinderGeometry(.028, .028, 1, 5), straw, 620, o => {
+    const a = rnd(0, TAU), r = rnd(.55, 1.12); o.position.set(2.45 * r * Math.cos(a), -2.02 + rnd(0, .62) * Math.pow(r, 3), 1.95 * r * Math.sin(a));
+    o.rotation.set(rnd(-.2, .2), -a + rnd(-.6, .6), 0); o.rotateX(Math.PI / 2 + rnd(-.25, .25)); o.scale.y = rnd(.7, 1.5);
+  }); st.castShadow = true;
+  const q = new THREE.Color(); for (let i = 0; i < 620; i++) st.setColorAt(i, q.set([0xe6c36a, 0xd4a94c, 0xf0d58c, 0xc4954a][i % 4]));
+
+  /* shell: main part and cap, each with a removable front */
+  P.egg = group(sc); P.shell = group(P.egg); P.cap = group(P.shell);
+  const m = P.m = { shell: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, side: THREE.DoubleSide }), blood: matte(0xc4261d, .45), flesh: matte(0xf3aaa0, .5), beak: matte(0xf2a13a, .45), leg: matte(0xf0a040, .55), black: metal(0x15131a, .1, .15) };
+  m.front = m.shell.clone(); m.front.transparent = true;
+  const zero = () => 0, end = () => Math.PI;
+  mesh(shellPatch(zero, rip, WIN, N - WIN), m.shell, P.shell); mesh(shellPatch(rip, end, WIN, N - WIN), m.shell, P.cap);
+  P.fronts = [mesh(shellPatch(zero, rip, -WIN, WIN), m.front, P.shell), mesh(shellPatch(rip, end, -WIN, WIN), m.front, P.cap)];
+  /* the crack runs both ways round from the first hole */
+  P.cracks = [1, -1].map(d => { const c = mesh(pipe(new THREE.CatmullRomCurve3(Array.from({ length: 45 }, (_, i) => eggAt(rip(3 + d * i), (3 + d * i) * STEP, 1.004)), false, 'catmullrom', 0), .014, 176, 6), matte(0x3a2218, .9), P.shell); return c; });
+  const hole = eggAt(rip(3), 3 * STEP, 1); P.hole = group(P.shell, hole.x, hole.y, hole.z); P.hole.quaternion.setFromUnitVectors(v3(0, 0, 1), v3(hole.x * .3, hole.y, hole.z).normalize());
+  mesh(new THREE.CircleGeometry(.2, 7), matte(0x2b1812, 1), P.hole, 0, 0, .012);
+  P.poke = mesh(new THREE.ConeGeometry(.1, .34, 16).rotateX(Math.PI / 2), m.beak, P.hole);
+  P.chips = dots(sc, 14, new THREE.TetrahedronGeometry(1), matte(0xe3ad7c, .6)); P.chipAt = Array.from({ length: 14 }, () => [rnd(.3, 2.4), rnd(1.5, 2.3), rnd(.05, .11)]);
+
+  /* egg white, air pocket, yolk */
+  P.cut = new THREE.Plane(v3(-1, 0, 0), 1.9);
+  P.whiteMat = new THREE.MeshStandardMaterial({ color: 0xfff0c2, transparent: true, opacity: .26, roughness: .08, depthWrite: false, clippingPlanes: [P.cut] });
+  const jelly = []; for (let i = 0; i <= 40; i++) { const t = -Math.cos(i / 40 * Math.PI); jelly.push(new THREE.Vector2(eggR(t) * .945, EL * t * .945)); }
+  P.white = mesh(new THREE.LatheGeometry(jelly, 56).rotateZ(-Math.PI / 2), P.whiteMat, P.egg); P.white.renderOrder = 5;
+  P.skin = mesh(ball, new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: .5, roughness: .4, depthWrite: false, side: THREE.DoubleSide }), P.egg); P.skin.renderOrder = 4;
+  P.yolk = group(P.egg); mesh(ball, matte(0xff9408, .3), P.yolk);
+  P.spot = mesh(ball, matte(0xfff8e4, .5), P.yolk); P.spot.position.copy(D0).multiplyScalar(.985); P.spot.quaternion.setFromUnitVectors(v3(0, 0, 1), D0);
+  P.veins = [];
+  const vein = (pts, r, born, parent) => { const g = pipe(pts, r, 26, 6); P.veins.push({ g, born, m: mesh(g, m.blood, parent), n: g.index.count }); };
+  for (let i = 0; i < 11; i++) {                         // blood vessels spreading over the yolk to fetch food
+    const a = i / 11 * TAU, bend = rnd(-.4, .4), far = rnd(.95, 1.35), way = t => a + bend * t + .1 * Math.sin(t * 9 + i);
+    vein(Array.from({ length: 9 }, (_, k) => onYolk(.08 + far * k / 8, way(k / 8)).multiplyScalar(1.008)), .02, 0, P.yolk);
+    for (const s of [-1, 1]) { const t0 = rnd(.3, .6); vein(Array.from({ length: 6 }, (_, k) => onYolk(.08 + far * (t0 + k / 5 * .42), way(t0) + s * .42 * k / 5).multiplyScalar(1.006)), .011, .35, P.yolk); }
+  }
+  for (let i = 0; i < 13; i++) {                         // and lining the shell to fetch oxygen
+    const a0 = rnd(1.7, 4.6), a1 = a0 + rnd(-.8, .8), t0 = 1.35 + rnd(-.3, .3), t1 = i % 2 ? rnd(.35, .7) : rnd(1.9, 2.15);
+    const line = k => eggAt(lerp(t0, t1, k), lerp(a0, a1, k) + .07 * Math.sin(k * 11 + i), .94);
+    vein(Array.from({ length: 9 }, (_, k) => line(k / 8)), .024, 1, P.egg);
+    for (const s of [-1, 1]) vein(Array.from({ length: 5 }, (_, k) => { const f = .45 + k * .1; return eggAt(lerp(t0, t1, f), lerp(a0, a1, .45) + s * k * .09, .938); }), .013, 1.35, P.egg);
+  }
+
+  /* the chick, side on, looking right */
+  const c = P.chick = group(sc); P.body = group(c); P.head = group(c); P.bodyM = mesh(ball, m.flesh, P.body);
+  P.headM = mesh(ball, m.flesh, P.head);
+  const down = P.down = matte(0xffc21a, .85), tuft = new THREE.ConeGeometry(.034, .2, 5).translate(0, .06, 0), up = v3(0, 1, 0);
+  const fuzz = (parent, n, skip) => repeat(parent, tuft, down, n, (o, i) => {
+    const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996, d = v3(r * Math.cos(a), y, r * Math.sin(a)); if (skip(d)) { o.scale.setScalar(.0001); return; }
+    o.position.copy(d); o.quaternion.setFromUnitVectors(up, d.clone().add(v3(-.75, -.35 + rnd(-.3, .3), rnd(-.3, .3))).normalize()); });
+  P.fuzzB = fuzz(P.body, 2300, () => false); P.fuzzH = fuzz(P.head, 1300, d => d.x > .86 || (Math.abs(d.z) > .8 && Math.hypot(d.x - .42, d.y - .2) < .22));
+  P.eyes = [-1, 1].map(s => { const e = group(P.head, .42, .2, s * .87); mesh(ball, m.black, e); const w = mesh(ball, matte(0xffffff, .2), e, .35, .42, s * .82); w.scale.setScalar(.22); return [e, w]; });
+  P.beak = group(P.head, .9, -.08, 0); const cone = new THREE.ConeGeometry(1, 1, 20).translate(0, .5, 0).rotateZ(-Math.PI / 2);
+  const top = mesh(cone, m.beak, P.beak, 0, .05, 0); top.scale.set(.62, .22, .25); const low = mesh(cone, m.beak, P.beak, 0, -.08, 0); low.scale.set(.48, .13, .2);
+  P.tooth = mesh(ball, matte(0xffffff, .3), P.beak, .44, .13, 0); P.tooth.scale.setScalar(.055);
+  P.wing = [-1, 1].map(s => { const w = group(c); mesh(ball, m.flesh, w, -.35, -.05, 0).scale.set(.62, .36, .13); const f = repeat(w, tuft, down, 260, (o, i) => { const y = 1 - 2 * (i + .5) / 260, r = Math.sqrt(1 - y * y), a = i * 2.4; o.position.set(-.35 + .62 * r * Math.cos(a), -.05 + .36 * y, .13 * r * Math.sin(a)); o.rotation.z = 1.7 + rnd(-.3, .3); }); return { w, f, s }; });
+  P.tail = strand(c, m.flesh, 24, 12);
+  P.legs = [-1, 1].map(s => ({ s, leg: strand(c, m.leg, 20, 8), toes: [0, 1, 2].map(() => strand(c, m.leg, 8, 6)) }));
+  P.heart = mesh(ball, new THREE.MeshBasicMaterial({ color: 0xff2b1f, depthTest: false, transparent: true, toneMapped: false }), c); P.heart.renderOrder = 9;
+  P.flow = dots(sc, 80, new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), { seeThrough: true });
+
+  const w = (o, x = 0, y = 0, z = 0) => () => o.localToWorld(v3(x, y, z)), T = (id, text, at, color) => { P.tags[id] = V.tag('part', text, at, color); }; P.tags = {};
+  T('shell', 'Shell', () => eggAt(1.1, 1.25), '#b9793f'); T('air', 'Air pocket', () => v3((P.cut.constant + EL) / 2, .1, .3), '#5d93bb'); T('yolk', 'Yolk (food)', w(P.yolk, -.5, -.45, .75), '#f08a00');
+  T('white', 'Egg white', () => v3(-1.75, .25, .6), '#c9ad5e'); T('spot', 'White spot: the chick starts here', w(P.spot), '#8a7a52'); T('heart', 'Heart', w(P.heart), '#e0342b');
+  T('vein', 'Blood vessels', w(P.yolk, -.45, .55, .7), '#c4261d'); T('eye', 'Eye', w(P.eyes[1][0]), '#15131a'); T('beak', 'Beak', w(P.beak, .3, 0, 0), '#d9822b');
+  T('tooth', 'Egg tooth', w(P.tooth), '#6b7785'); T('wing', 'Wing', w(P.wing[1].w, -.4, 0, .15), '#c99a12'); T('leg', 'Leg', () => P.chick.localToWorld(P.knee.clone()), '#d9822b');
+}
+
+const tmp = {}, C = x => tmp[x] || (tmp[x] = new THREE.Color(x)), mix3 = (a, b, k) => v3(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k));
+function drawEgg() {
+  const u = S.u, c = S.clock, m = P.m, grow = part(u, .16, .6), out = outK();
+  const wob = S.peck * .035 * Math.sin(c * 40) + (u > .8 && u < .94 ? .012 * Math.sin(c * 5) * Math.max(0, Math.sin(c * .9)) : 0);
+  P.egg.rotation.z = wob; P.shell.rotation.x = TAU * ease(S.spin);
+
+  /* shell */
+  const shut = Math.max(S.whole ? 1 : 0, part(u, .825, .855)); m.front.opacity = shut; m.front.depthWrite = shut > .98; for (const f of P.fronts) { f.visible = shut > .01; f.castShadow = shut > .5; }
+  const k = clamp((u - PECK - .004) / .07, 0, 1), pop = part(u, .935, .953);
+  P.cracks.forEach(q => { q.visible = k > .02 && pop < .01; q.geometry.setDrawRange(0, Math.floor(176 * k) * 36); });
+  P.hole.visible = k > 0 && pop < .01; P.hole.scale.setScalar(.35 + .65 * Math.min(1, k * 4)); P.poke.position.z = -.12 + .2 * S.peck;
+  P.cap.position.set(1.5 * pop, 1.3 * Math.sin(pop * Math.PI) - .75 * pop, -2.5 * pop); P.cap.rotation.set(.3 * pop, .5 * pop, -1.15 * pop);
+  P.chips.begin(); if (k > 0) P.chipAt.forEach(([x, z, r], i) => { if (i < k * 14) P.chips.add(x, -1.98, z, r); }); P.chips.end();
+
+  /* egg white, air pocket, yolk */
+  const inside = u < .94, xa = lerp(2.02, 1.42, part(u, .05, .8)); P.cut.constant = xa;
+  P.whiteMat.opacity = .26 * (1 - part(u, .42, .68)); P.white.visible = inside && P.whiteMat.opacity > .01;
+  P.skin.visible = inside; const rs = eggR(xa / EL) * .93; P.skin.position.x = xa; P.skin.scale.set(.07, rs, rs); P.skin.material.opacity = .5 * (1 - .7 * part(u, .77, .82));
+  const eaten = part(u, .3, .82), yr = lerp(1.08, .12, eaten) * (1 + .06 * part(u, .06, .2)); P.yolk.visible = u < .815; P.yolk.scale.setScalar(yr);
+  P.yolk.position.set(lerp(-.2, -.15, grow), lerp(-.25, -1.1, grow), .6 * part(u, .5, .72));
+  const room = 1.6 - yr, off = Math.hypot(P.yolk.position.y, P.yolk.position.z); if (off > room) { P.yolk.position.y *= room / off; P.yolk.position.z *= room / off; }     // stay inside the shell
+  P.spot.visible = u < .16; const sp = lerp(.09, .2, part(u, 0, .1)) * (1 - part(u, .12, .16)) + .001; P.spot.scale.set(sp, sp, .03);
+  const spread = part(u, .07, .26) * 1.4 + part(u, .26, .5); for (const v of P.veins) { const f = clamp((spread - v.born) / .9, 0, 1); v.m.visible = f > .02 && inside; v.g.setDrawRange(0, Math.floor(v.n / 36 * f) * 36); }
+  m.blood.color.set(0xc4261d).lerp(C(0x8d4a3c), part(u, .78, .85));
+
+  /* chick: proportions change as it grows, then the pose changes when it stands */
+  const size = kf([[0, .1], [.09, .13], [.24, .36], [.42, .66], [.6, .9], [.74, 1], [.94, 1], [1, 1]], u) * lerp(1, .9, out), sway = inside ? .02 * Math.sin(c * 1.6) : 0;
+  P.chick.visible = u > .075;
+  const seat = D0.clone().multiplyScalar(yr).add(P.yolk.position), up = part(u, .77, .83) * (1 - out);
+  const hop = Math.sin(clamp((u - .945) / .027, 0, 1) * Math.PI) * .75;
+  P.chick.position.copy(seat).lerp(v3(-.12 + .1 * up, 0, .75 * (1 - part(u, .48, .68))), part(u, .2, .5)).lerp(v3(3.55, -.72, .5), out); P.chick.position.y += hop * .6;
+  P.chick.scale.setScalar(size); P.chick.rotation.set(0, lerp(0, -.35, out), sway + lerp(.5, 0, grow) * (1 - out));
+  const br = mix3([.4, .4, .32], [1.12, 1.02, .92], grow).multiplyScalar(lerp(1, .87, out)), breathe = 1 + .012 * Math.sin(c * 5) * part(u, .8, .82);
+  P.body.position.copy(mix3([-.1, -.05, 0], [-.55, -.1, 0], grow).lerp(v3(-.1, -.12, 0), out)); P.body.scale.set(br.x, br.y * breathe, br.z * breathe); P.body.rotation.z = lerp(0, .28, out);
+  const hr = lerp(.44, .64, grow), nod = out * .05 * Math.sin(c * 2.2);
+  P.head.position.copy(mix3([.38, .42, 0], [.72, .32, .1], grow).add(v3(.1 * up, .06 * up, 0)).lerp(v3(.62, .98 + nod, 0), out)); P.head.scale.setScalar(hr); P.head.rotation.set(0, 0, lerp(-1, -.35, grow) * (1 - out) * (1 - up * .8) + S.peck * .15 * (1 - out) + out * .08 * Math.sin(c * 1.3));
+  const wet = 1 - part(u, .965, 1), fz = part(u, .44, .64), fs = lerp(.84, 1, fz) - .05 * wet * fz; for (const f of [P.fuzzB, P.fuzzH]) { f.visible = fz > .02; f.scale.setScalar(fs); }
+  m.flesh.color.set(0xf4b3a8).lerp(C(0xf5ad1c), fz); P.down.color.set(0xd08c1c).lerp(C(0xffbe12), 1 - wet * .85);
+  const eye = lerp(.4, .15, part(u, .2, .66)) * part(u, .13, .22), shutEye = part(u, .56, .62) * (1 - part(u, .955, .965)), blink = out > .9 && c % 3.4 < .13 ? .1 : 1;
+  for (const [e, w] of P.eyes) { e.visible = eye > .01; e.scale.set(eye, eye * Math.max(.12, 1 - shutEye * .85) * blink, eye * .7); w.visible = shutEye < .5; }
+  const bk = part(u, .34, .5); P.beak.visible = bk > .02; P.beak.scale.setScalar(Math.max(.01, bk)); P.tooth.visible = u > .5;
+  const tl = 1 - part(u, .3, .48); P.tail.shape(tl > .02 ? Array.from({ length: 14 }, (_, i) => { const a = 1.7 + i / 13 * 3.1; return v3(-.12 + .5 * Math.cos(a) * (.6 + .4 * tl), -.1 + .55 * Math.sin(a), 0); }) : null, t => .24 * tl * (1.05 - t));
+  const limb = part(u, .22, .48);
+  for (const w of P.wing) {
+    w.w.visible = limb > .02; w.w.position.set(P.body.position.x + br.x * .35, P.body.position.y + br.y * .15, w.s * br.z * .97); w.w.scale.setScalar(Math.max(.01, limb * lerp(.4, 1, grow)));
+    w.w.rotation.set(0, w.s * .12, lerp(.35, .1, out) + out * .1 * Math.max(0, Math.sin(c * 1.1)) * Math.sin(c * 18)); w.f.visible = fz > .02; w.f.scale.setScalar(fs);
+  }
+  for (const l of P.legs) {
+    const z = l.s * lerp(.2, .5, grow), g = lerp(.42, 1, grow), hip = mix3([-.2 * g, -.55 * g, z], [-.1, -.7, l.s * .34], out), knee = mix3([.75 * g, -.98 * g, z * 1.1], [-.02, -1.12, l.s * .36], out), foot = mix3([.42 * g, -.55 * g, z * 1.35], [.02, -1.5, l.s * .38], out);
+    if (l.s > 0) P.knee = knee;
+    const on = limb > .03, a = hip.clone().lerp(knee, limb), b = knee.clone().lerp(foot, 1), tip = hip.clone().lerp(b, limb);
+    l.leg.shape(on ? [hip, a, tip] : null, t => lerp(.13, .065, t) * lerp(.6, 1, grow));
+    l.toes.forEach((toe, i) => { const f = (i - 1) * .55, r = .36 * limb * g, e = tip.clone().add(mix3([r, .12 * r, f * r], [r * Math.cos(f), -.03, r * Math.sin(f)], out)); toe.shape(on ? [tip, e] : null, t => lerp(.05, .024, t) * lerp(.6, 1, grow)); });
+  }
+  const beat = Math.pow(Math.max(0, Math.sin(c * 8)), 3); P.heart.visible = u > .1 && u < .5; P.heart.position.set(lerp(.18, .25, grow), lerp(-.02, -.1, grow), br.z); P.heart.scale.setScalar(lerp(.13, .1, grow) * (1 + .4 * beat)); P.heart.material.opacity = 1 - part(u, .42, .5);
+
+  /* gases through the shell, food from the yolk */
+  P.flow.begin();
+  if (u > .12 && u < .84 && S.spin >= 1 && !S.whole) {
+    const heart = P.chick.localToWorld(v3(0, 0, 0)), n = 10 + Math.round(12 * grow);
+    for (let i = 0; i < n; i++) {
+      const th = .5 + 2.1 * ((i * .618) % 1), top = i % 2 ? 1 : -1, ph = Math.PI / 2 * top + .5 * Math.sin(i * 5), a = eggAt(th, ph, 1.22), b = eggAt(th, ph, .93).lerp(heart, .5), t = (c * .28 + i * .37) % 1, fade = Math.min(1, t * 6, (1 - t) * 6);
+      const oxy = i % 4 < 2, p = oxy ? a.lerp(b, t) : b.lerp(a, t); P.flow.add(p.x, p.y, p.z, .042 * fade, oxy ? 0xe0342b : 0x6b7785);
+    }
+    if (u < .8) for (let i = 0; i < 9; i++) { const t = (c * .35 + i / 9) % 1, a = v3(.8 * Math.cos(i * 2.4), .5 * Math.sin(i * 2.4) - .1, .75).multiplyScalar(yr).add(P.yolk.position), p = a.lerp(heart, t); P.flow.add(p.x, p.y, p.z + .1, .05 * Math.min(1, t * 6, (1 - t) * 6), 0xf08a00); }
+  }
+  P.flow.end();
+
+  const T = P.tags, see = shut < .5; T.shell.show = u < .93; T.air.show = see; T.yolk.show = see && u < .62; T.white.show = see && u < .45; T.spot.show = see && u < .1; T.heart.show = see && u > .1 && u < .42; T.vein.show = see && u > .16 && u < .42;
+  const seeC = see || out > .9; T.eye.show = seeC && u > .22; T.beak.show = seeC && u > .42; T.tooth.show = see && u > .62; T.wing.show = seeC && u > .34; T.leg.show = seeC && u > .34;
+}
+const V = Kit.stage({ view: 'view', az: .12, el: .16, azLim: [-1.2, 1.2], elLim: [-.02, 1.2], shadow: 6, frame, build });
+
+/* ================= TORCH PICTURE ================= */
+function drawTorch() {
+  const u = S.u, g = part(u, .1, .72), gone = u >= .95, s = lerp(.06, 1.5, g), y = lerp(88, 100, g), k = part(u, .07, .34) * (1 - part(u, .97, 1)), ay = lerp(22, 48, part(u, .05, .8));
+  $('tVeins').setAttribute('transform', `translate(170 ${y}) scale(${Math.max(.01, k * 1.25).toFixed(3)})`); $('tBody').setAttribute('transform', `translate(170 ${y}) scale(${s.toFixed(3)})`);
+  $('tAir').style.display = $('tAirName').style.display = gone ? 'none' : ''; $('tBody').style.opacity = gone ? 0 : 1; $('tVeins').style.opacity = gone ? 0 : 1;
+  const h = $('tHeart'); h.setAttribute('cx', 170); h.setAttribute('cy', y); h.setAttribute('r', (4 + 2 * Math.max(0, Math.sin(S.clock * 8))).toFixed(1)); h.style.opacity = u > .1 && u < .5 ? 1 : 0;
+  $('tAir').setAttribute('d', `M90 0H250V${ay - 4}Q170 ${ay + 8} 90 ${ay - 4}Z`);
+  put('tName', 'textContent', gone ? 'empty!' : u < .1 ? 'yolk' : u < .3 ? 'tiny chick' : 'chick');
+  put('cap', 'textContent', gone ? 'Torch test: nobody home!' : u < .1 ? 'Shine a torch: it looks empty' : u < .42 ? 'Shine a torch: red threads and a dot' : u < .72 ? 'Shine a torch: a wriggling shadow' : 'Shine a torch: the chick fills the egg');
+}
+
+/* ================= WORDS ================= */
+function words() {
+  const u = S.u, bad = trouble();
+  if (bad === 'cold') return u < .01 ? ['An egg from a hen', 'This egg had a mother hen <b>and</b> a father rooster, so it can become a chick. (Most eggs from shops can’t.) It’s waiting to be <b>warm</b>. Press the big button!']
+    : ['Too cold!', 'The chick has <b>stopped growing</b>. A mother hen sits on her eggs to warm them, and only hops off for short breaks. Warm it back up to about <b>37.5 °C</b>.'];
+  if (bad === 'hot') return ['Too hot!', 'Growing has <b>stopped</b>. Too much heat is dangerous for a real chick. Slide back to the <b>green</b> part, about 37.5 °C.'];
+  if (bad === 'turn') return ['Time to turn it', 'If an egg lies still too long, the baby can <b>stick to the shell</b>. A hen rolls her eggs with her beak many times a day. Now it’s your turn!'];
+  if (S.spin < 1) return ['Roly-poly', 'The shell turns, but the <b>yolk floats</b> inside with the baby on top. Hens do this with their beaks, even at night!'];
+  if (bad === 'done') return ['Hello, little chick!', 'Its wet feathers dried into yellow <b>fluff</b> in a few hours. It can already walk, peck and cheep. In about <b>five months</b>, a girl chick can lay eggs of her own!'];
+  if (u >= OUT) return ['Out it comes!', 'It’s wet and very tired. It kicked the round end off the shell with its <b>legs</b>. Now it needs to rest, dry and keep warm.'];
+  if (u >= .8 && u < PECK) return ['Cheep! Who’s there?', 'The chick can <b>cheep inside the egg</b>, and a mother hen clucks back. Let’s watch from the outside now…'];
+  return [
+    ['A tiny white spot', 'The chick starts as a <b>white spot</b> on the yolk, smaller than a pea. The yolk is <b>not</b> the baby. It’s the baby’s <b>food</b>!'],
+    ['Thump, thump!', 'After about <b>two days</b> a tiny heart starts to beat. Red <b>blood vessels</b> spread over the yolk to carry food to the baby.'],
+    ['Big eyes, tiny wings', 'The <b>eyes</b> grow huge first. Little buds turn into <b>wings</b> and <b>legs</b>. Oxygen comes in through thousands of tiny holes in the shell.'],
+    ['Now it looks like a bird', 'A <b>beak</b> grows, with a hard bump on top called the <b>egg tooth</b>. Then soft, wet <b>feathers</b> start to cover the skin.'],
+    u < STILL ? ['Getting squashed', 'The yolk gets <b>smaller</b> as the chick gets <b>bigger</b>. All of its food was packed in the egg from the very first day.'] : ['Keep still now', 'From about <b>day 18</b> we stop turning the egg. The chick is getting into place, with its head near the <b>air pocket</b>.'],
+    ['The first breath', 'The last of the yolk goes into the chick’s <b>tummy</b>, like a packed lunch. Then its beak pokes into the <b>air pocket</b> and it takes its <b>first breath</b>!'],
+    ['Peck, peck, peck!', '<b>Tap the button</b> to peck! The chick uses its <b>egg tooth</b> to crack a ring round the shell. A real chick takes many hours, with lots of rests, and does it <b>by itself</b>.'],
+  ][stageNo()];
+}
+function status() {
+  const u = S.u, d = Math.floor(kf(DAYS, u) + 1e-6);
+  return `Day ${d} · ` + (S.temp < COLD && u < OUT ? 'waiting for warmth' : u < .1 ? 'just a spot' : u < .24 ? 'heart beating' : u < .42 ? 'growing wings and legs' : u < .6 ? 'growing feathers' : u < .76 ? 'filling the egg' : u < PECK ? 'breathing air' : u < OUT ? 'hatching!' : 'hatched!');
+}
+const rows = [...$('steps').children], main = $('main');
+const setTime = slider('time', v => { S.u = v / 1000; S.since = 0; if (S.u > 0 && (S.set < COLD || S.set > HOT)) S.set = S.temp = 37.5; }), setHeat = slider('heat', v => { S.set = v; });
+function mode() { return S.u >= 1 ? 'again' : S.u >= OUT ? 'dry' : S.u < .01 && S.set < COLD ? 'warm' : S.u >= PECK ? 'peck' : S.u >= STILL ? 'still' : 'turn'; }
+const LABEL = { again: 'Start with a new egg', dry: 'Drying off…', warm: 'Warm up the egg', peck: 'Tap to peck!', still: 'Keep it still now', turn: 'Turn the egg' };
+function panel() {
+  const n = stageNo(), done = S.u >= 1, m = mode(), day = `Day ${Math.floor(kf(DAYS, S.u) + 1e-6)}`, late = S.since >= TURN && m === 'turn';
+  rows.forEach((r, i) => { const c = done || i < n ? 'done' : i === n ? 'now' : ''; if (r.className !== c) r.className = c; });
+  put('status', 'textContent', status()); put('day', 'textContent', day); setTime(Math.round(S.u * 1000)); setHeat(S.set); $('time').setAttribute('aria-valuetext', `${day}, ${STEPS[n][1]}`);
+  put('main', 'textContent', LABEL[m]); const wait = m === 'dry' || m === 'still'; main.classList.toggle('wait', wait); main.setAttribute('aria-disabled', wait);
+  main.style.setProperty('--accent', m === 'peck' ? '#c5372c' : m === 'again' ? '#16834f' : '#b45309');
+  put('temp', 'textContent', `${S.temp.toFixed(1)} °C · ${S.temp < COLD ? 'too cold' : S.temp > HOT ? 'too hot' : 'just right'}`); $('heat').setAttribute('aria-valuetext', `${S.set} degrees`);
+  put('turnT', 'textContent', S.u >= STILL ? 'No more turning' : late ? 'Turn it now!' : S.since > TURN * .65 ? 'Turn it soon' : 'Fine'); $('turnBar').style.transform = `scaleX(${S.u >= STILL ? 0 : clamp(S.since / TURN, 0, 1).toFixed(3)})`; $('timer').classList.toggle('late', late);
+  $('lamp').style.setProperty('--on', clamp((S.temp - 22) / 14, 0, 1).toFixed(2)); $('view').classList.toggle('cold', S.temp < COLD && S.u < OUT); $('view').classList.toggle('hot', S.temp > HOT);
+  say(...words());
+}
+function draw(dt) { if (V.ok) { drawEgg(); V.render(dt); } drawTorch(); panel(); }
+
+/* ================= CONTROLS ================= */
+function reset() { Object.assign(S, fresh()); V.cam.zoom = 1; }
+function act() {
+  const m = mode();
+  if (m === 'again') reset(); else if (m === 'warm') S.set = 37.5;
+  else if (m === 'turn') { if (S.spin >= 1) { S.spin = 0; S.since = 0; } }
+  else if (m === 'peck') { S.peck = 1; if (!trouble()) S.u = Math.min(OUT, S.u + .008); }
+}
+main.addEventListener('click', act); $('reset').addEventListener('click', reset);
+toggle('tNames', v => { V.names = v; }); toggle('tWhole', v => { S.whole = v; }); toggle('tSlow', v => { S.slow = v; });
+for (const b of document.querySelectorAll('button')) if (b !== main) b.addEventListener('click', e => { if (e.detail) b.blur(); });         // after a tap, the space bar goes back to the main button
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || (e.key !== ' ' && e.key !== 'Enter')) return;
+  const other = e.target.closest && e.target.closest('button, a, input'); if (other && other !== main) return;
+  e.preventDefault(); if (!e.repeat) act();
+});
+addEventListener('keyup', e => { if (e.key === ' ' && e.target === main) e.preventDefault(); });
+
+Kit.loop(step, draw, () => S.slow ? .35 : 1);
+</script>
+</body>
+</html>
