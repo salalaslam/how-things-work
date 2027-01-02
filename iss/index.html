@@ -45,6 +45,8 @@
   @media (max-width: 900px) { .note { font-size: 12.5px; } }
   @media (max-width: 520px) { .place { font-size: 13px; padding: 2px 8px; } }
 </style>
+<link rel="stylesheet" href="../shared/toy.css">
+<script src="../shared/style.js"></script>
 </head>
 <body>
 <header>
@@ -563,6 +565,10 @@ const EARTH_F = `uniform sampler2D day, night, patchMap, weather;
     vec2 ll = vec2(vUv.x * 360. - 180., vUv.y * 180. - 90.), q = (ll - pb.xy) / (pb.zw - pb.xy);
     vec2 e = smoothstep(0., .07, q) * (1. - smoothstep(.93, 1., q));
     c = mix(c, texture2D(patchMap, clamp(q, 0., 1.)).rgb, e.x * e.y);
+    ${Kit.toy ? `                      // printed globe: flat sea, forest, sand and ice, with faint layer lines
+    float wet = smoothstep(.05, .09, c.b - c.r), dry = smoothstep(.01, .05, c.r - c.g * .93), ice = smoothstep(.42, .5, min(c.r, c.b));
+    vec3 land = mix(vec3(.012, .27, .15), vec3(.88, .46, .05), dry);
+    c = mix(mix(land, vec3(.012, .075, .5), wet), vec3(.86, .8, .66), ice) * (1. + .07 * sin(ll.y * 7.));` : ''}
     float d = dot(n, sun), lit = smoothstep(-.14, .2, d), sea = smoothstep(.04, .18, c.b - c.r);
     float facing = clamp(dot(n, v), 0., 1.);
     // Sample cloud cover above the ground along the viewing ray. The offset shadow follows the sun.
@@ -571,7 +577,7 @@ const EARTH_F = `uniform sampler2D day, night, patchMap, weather;
     vec2 cloudUV = sky + vec2(dot(v, east), dot(v, north) * 2.) * .001 / max(.28, facing);
     vec3 air = texture2D(weather, cloudUV).rgb;
     float shadow = texture2D(weather, sky + .0024 * vec2(dot(sun, east), dot(sun, north) * 2.)).r;
-    float cloud = air.r * cover * mix(.68, 1., sea);
+    float cloud = air.r * cover * mix(.68, 1., sea);${Kit.toy ? ' cloud = smoothstep(.42, .47, cloud) * .95;' : ''}
     c *= mix(1., .8 + .32 * air.b, sea);
     vec3 col = c * (.017 + lit * (.34 + .8 * max(d, 0.))) * (1. - .32 * shadow * cover);
     col += (vec3(.001, .004, .017) + .025 * c) * (1. - lit);

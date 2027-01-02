@@ -111,6 +111,8 @@
   }
   @media (prefers-reduced-motion: reduce) { .pedal, .bar i, .pill, .hint { transition: none; } }
 </style>
+<link rel="stylesheet" href="../shared/toy.css">
+<script src="../shared/style.js"></script>
 </head>
 <body>
 <header>
@@ -637,7 +639,7 @@ function words() {
     case '5': return ['Gear 5: fast and easy', lock + 'Now the bigger gear does the turning: 25 teeth turn 19. The wheel shaft spins faster than the engine, so it’s good for long, fast roads.'];
     case 'R': return ['Reverse: one extra gear', lock + 'A small <b>helper gear</b> sits in the middle of this pair. That one extra gear flips the direction, so the car goes backward.'];
   }
-  return ['Neutral: nothing is locked', `The engine spins every pair of gears, but the silver ones slip around the ${g('green shaft')} without turning it. ${Math.abs(S.wOut) > .05 ? 'The car is just rolling.' : 'Move the stick to <b>1</b> to drive.'}`];
+  return ['Neutral: nothing is locked', `The engine spins every pair of gears, but the ${Kit.toy ? 'cream' : 'silver'} ones slip around the ${g('green shaft')} without turning it. ${Math.abs(S.wOut) > .05 ? 'The car is just rolling.' : 'Move the stick to <b>1</b> to drive.'}`];
 }
 
 function draw2d() {

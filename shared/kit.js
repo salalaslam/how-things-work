@@ -10,6 +10,58 @@ const Kit = (() => {
   const has3 = typeof THREE !== 'undefined';
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
+  /* ---------- the 3D-printed look ----------
+     Every lit, solid material becomes matte plastic while it is compiled, so the demos keep their own colours and logic.
+     Greys turn into cream, blue or navy filament. Coloured parts keep their hue, because the captions name them by colour. */
+  const toy = has3 && typeof Look !== 'undefined' && Look.toy;
+  if (toy) {
+    const K = THREE.ShaderChunk, lit = code => `\n#ifdef STANDARD\n${code}\n#endif\n`;
+    K.clipping_planes_pars_vertex += lit('varying float vLayer; varying vec3 vLayerUp;');
+    K.clipping_planes_pars_fragment += lit(`varying float vLayer; varying vec3 vLayerUp;
+      vec3 filament(vec3 linear) {
+        vec3 c = pow(max(linear, 0.0), vec3(1.0 / 2.2));
+        float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)), sat = (hi - lo) / max(hi, 0.001);
+        float v = dot(c, vec3(0.3, 0.59, 0.11));
+        vec3 grey = mix(vec3(0.12, 0.14, 0.20), vec3(0.17, 0.24, 0.44), smoothstep(0.22, 0.32, v));
+        grey = mix(grey, vec3(0.95, 0.91, 0.82), smoothstep(0.62, 0.70, v));
+        float want = mix(sat, max(sat, 0.86), smoothstep(0.45, 0.62, sat)), top = mix(hi, 0.92, 0.3);
+        vec3 tint = top * (1.0 - want * (hi - c) / max(hi - lo, 0.001));
+        float leaf = smoothstep(0.0, 0.16, c.g - max(c.r, c.b));
+        tint = mix(tint, vec3(0.06, 0.60, 0.42) * (0.55 + 0.6 * hi), leaf * 0.72);
+        float blue = step(c.r, c.b) * step(c.g, c.b);   // tinted steel is bluish, so blue needs more colour to count
+        return pow(mix(grey, tint, smoothstep(mix(0.24, 0.44, blue), mix(0.5, 0.62, blue), sat)), vec3(2.2));
+      }`);
+    K.project_vertex += lit(`{
+      mat4 toWorld = modelMatrix;
+      #ifdef USE_INSTANCING
+        toWorld = toWorld * instanceMatrix;
+      #endif
+      vLayer = transformed.y * length(toWorld[1].xyz);
+      vLayerUp = normalize((viewMatrix * vec4(toWorld[1].xyz, 0.0)).xyz);
+    }`);
+    K.color_fragment += lit(`if (opacity > 0.99) {
+      #ifndef USE_MAP
+        diffuseColor.rgb = filament(diffuseColor.rgb);
+      #endif
+    }`);
+    K.metalnessmap_fragment += lit('if (opacity > 0.99) metalnessFactor = 0.0;');
+    K.roughnessmap_fragment += lit('if (opacity > 0.99) roughnessFactor = 0.56;');
+    // Fine ridges where one printed layer meets the next. They fade out before they get too small to draw cleanly.
+    K.normal_fragment_maps += lit(`if (opacity > 0.99) {
+      float layer = vLayer / 0.04;
+      normal = normalize(normal + vLayerUp * sin(layer * 6.2832) * 0.13 * (1.0 - smoothstep(0.2, 0.5, fwidth(layer))));
+    }`);
+    // Keeps saturated plastic saturated, where the film curve would wash it out.
+    K.tonemapping_pars_fragment = K.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `
+      vec3 CustomToneMapping(vec3 color) {
+        color *= toneMappingExposure;
+        float peak = max(color.r, max(color.g, color.b));
+        if (peak < 0.76) return color;
+        float to = 1.0 - 0.0576 / (peak - 0.52);
+        return mix(vec3(to), color * to / peak, 1.0 / (0.15 * (peak - to) + 1.0));
+      }`);
+  }
+
   /* ---------- page helpers ---------- */
   const old = new Map();
   const put = (id, prop, val) => { const k = id + '.' + prop; if (old.get(k) !== val) { old.set(k, val); $(id)[prop] = val; } };   // write only when it changed
@@ -286,11 +338,11 @@ const Kit = (() => {
   function studio(renderer, scene, span, rim = true) {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;  // PCF respects the light's filter radius
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = toy ? THREE.CustomToneMapping : THREE.ACESFilmicToneMapping;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     // Bright strips against a grey surround define both edges of curved metal and glass.
-    const room = new THREE.Scene(); room.background = new THREE.Color(0x555f70);
+    const room = new THREE.Scene(); room.background = new THREE.Color(toy ? 0x8a847a : 0x555f70);
     const lamp = (color, power, w, h, x, y, z) => {
       const panel = mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({
         color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide
@@ -301,19 +353,19 @@ const Kit = (() => {
     lamp(0xe2f2ff, 4, 3, 12, 9, 2, 5);
     lamp(0xf3f9ff, 2.4, 5, 8, -9, 1, 5);
     lamp(0xe0f1ff, 5, 14, 3, 1, 4, -9);
-    lamp(0x455465, 1, 22, 20, 0, -9, 0);
+    lamp(toy ? 0x8a7f70 : 0x455465, 1, 22, 20, 0, -9, 0);
     const pm = new THREE.PMREMGenerator(renderer);
     scene.environment = pm.fromScene(room, .025).texture; pm.dispose();
     for (const m of room.children) { m.geometry.dispose(); m.material.dispose(); }
 
-    const sun = new THREE.DirectionalLight(0xfff7eb, 2.15);
+    const sun = new THREE.DirectionalLight(0xfff7eb, toy ? 1.9 : 2.15);
     sun.position.set(-5, 10, 7).multiplyScalar(span / 8); sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 2.4;
+    sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = toy ? 5 : 2.4;
     sun.shadow.bias = -.00025; sun.shadow.normalBias = span * .002;
     Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: .1, far: span * 4 });
     scene.add(sun);
     if (rim) {
-      const edge = new THREE.DirectionalLight(0xc2dfff, 1.05);
+      const edge = new THREE.DirectionalLight(toy ? 0xfff0dc : 0xc2dfff, 1.05);
       edge.position.set(5, 4, -7); scene.add(edge);
     }
     return sun;
@@ -421,5 +473,5 @@ const Kit = (() => {
     requestAnimationFrame(frame);
   }
 
-  return { $, clamp, lerp, ease, wrap, TAU, has3, calm, put, say, toggle, hold, slider, box, roundBox, cyl, ring, lathe, slab, curve, pipe, winding, creased, metal, matte, glass, glow, mesh, group, dots, repeat, texture, section, contact, fanBlade, wheel, studio, placeTags, stage, loop };
+  return { toy, $, clamp, lerp, ease, wrap, TAU, has3, calm, put, say, toggle, hold, slider, box, roundBox, cyl, ring, lathe, slab, curve, pipe, winding, creased, metal, matte, glass, glow, mesh, group, dots, repeat, texture, section, contact, fanBlade, wheel, studio, placeTags, stage, loop };
 })();
