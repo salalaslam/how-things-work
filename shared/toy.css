@@ -1,0 +1,58 @@
+/* The switch between the two looks, shown in both of them. */
+#lookBtn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+@media (max-width: 1440px) { #lookBtn { flex: none; width: 44px; padding: 0; } #lookBtn span { display: none; } }
+header .look { margin-left: -8px; }
+@media (max-width: 520px) { header .tools { order: 2; } header .tools.look { order: 1; display: flex; flex: none; width: auto; margin: 0; } }   /* next to the title on phones */
+.looks { display: flex; gap: 4px; padding: 4px; margin: 0 0 20px; background: #fff; border: 2px solid #ded6c2; border-radius: 999px; }
+.looks button { font: inherit; font-size: 16px; font-weight: 600; color: inherit; min-height: 42px; padding: 4px 18px; border: 0; border-radius: 999px; background: none; cursor: pointer; }
+.looks button[aria-pressed="true"] { background: #101318; color: #fff; }
+.looks button:focus-visible { outline: 3px solid #101318; outline-offset: 2px; }
+
+/* The 3D-printed look. Every rule is scoped to html[data-style="toy"], so the classic look never sees it. */
+html[data-style="toy"] {
+  --bg: #fff3d6; --panel: #fffdf7; --ink: #101318; --muted: #555049; --line: #e6d9bb; --soft: #fbf1da; --sun: #ffc400;
+  --back: #fcc200; --silver: #f2e8d1; --steel: #f2e8d1; --free: #f2e8d1;
+}
+html[data-style="toy"]:is([data-page="rivet"], [data-page="plant"], [data-page="egg"]) { --back: #1746d8; }
+html[data-style="toy"]:is([data-page="oxygen"], [data-page="dam"]) { --back: #f58848; }
+html[data-style="toy"]:is([data-page="engines"], [data-page="microwave"]) { --back: #0a8a62; }
+html[data-style="toy"]:is([data-page="capture-the-flag"]) { --back: #e9441d; }
+html[data-style="toy"]:is([data-page="iss"], [data-page="eyes"]) { --back: #14203f; }
+
+html[data-style="toy"] .stage:not(.dark, .night) { background: radial-gradient(ellipse 95% 90% at 50% 42%, var(--back) 45%, color-mix(in srgb, var(--back), #000 20%)) !important; border: 0; }
+html[data-style="toy"] h1 { font-weight: 800; }
+html[data-style="toy"] header .tools button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--sun); }
+html[data-style="toy"] .hint { color: var(--ink); background: rgba(255,255,255,.88); border-radius: 8px; padding: 3px 10px; }
+html[data-style="toy"] .part { background: #0b0d10; color: #fff; border: 0; border-left: 5px solid var(--c, var(--sun)); border-radius: 5px; font-weight: 700; }
+html[data-style="toy"] .key { background: #0b0d10; color: #fff; }
+html[data-style="toy"] .say { background: #0b0d10; border-color: #0b0d10; color: #f3f1ea; }
+html[data-style="toy"] .say :is(h2, b) { color: var(--sun); }
+html[data-style="toy"] .say :is(.intro, a) { color: #cfc8b8; }
+html[data-style="toy"] .stage.hot { --back: #f58848; }
+html[data-style="toy"] #view.cold { background: #0d2a86; }
+html[data-style="toy"] #view.hot { background: #e9441d; }
+html[data-style="toy"] #view.dark { background: #10152a; }
+html[data-style="toy"] .note { color: #fff; }
+html[data-style="toy"] .key #hint { color: #cfc8b8; }
+
+/* home */
+html[data-style="toy"] .looks button[aria-pressed="true"] { color: var(--sun); }
+html[data-style="toy"] a.card { --c: #0b0d10; border-width: 0; padding: 0 0 22px; overflow: hidden; box-shadow: 0 8px 0 #0b0d10; background: #0b0d10; color: #fff; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; }
+html[data-style="toy"] a.card:is(.powergrid, .plant, .egg, .capture) { padding-bottom: 0; grid-template-columns: auto minmax(0, 1fr); }
+html[data-style="toy"] a.card:hover { box-shadow: 0 12px 0 #0b0d10; }
+html[data-style="toy"] a.card:active { box-shadow: 0 4px 0 #0b0d10; }
+html[data-style="toy"] .card > svg { display: none; }
+html[data-style="toy"] .card .shot { grid-area: 1 / 1; display: block; width: 100%; height: auto; aspect-ratio: 640 / 420; object-fit: cover; margin-bottom: 18px; }
+html[data-style="toy"] .card h3 { grid-area: 2 / 1; padding: 0 18px; color: var(--sun); }
+html[data-style="toy"] .card p { grid-area: 3 / 1; padding: 0 18px; color: #e6e1d5; }
+html[data-style="toy"] .card .go { grid-area: 4 / 1; background: var(--sun); color: #101318; }
+@container (min-width: 460px) {
+  html[data-style="toy"] .card .shot { grid-area: 1 / 1 / 5 / 2; width: min(44cqw, 420px); margin: 0; }
+  html[data-style="toy"] .card h3 { grid-area: 1 / 2 / 3 / 3; padding-top: 22px; }
+  html[data-style="toy"] .card p { grid-area: 3 / 2 / 4 / 3; align-self: start; }
+  html[data-style="toy"] .card .go { grid-area: 4 / 2 / 5 / 3; justify-self: start; margin: 18px 0 22px 18px; }
+}
+@media (max-width: 500px) { html[data-style="toy"] a.card:is(.powergrid, .plant, .egg, .capture) { grid-template-columns: minmax(0, 1fr); padding-bottom: 22px; } }
+html[data-style="toy"] .say button:not(.cta, #next) { color: var(--ink); }
+html[data-style="toy"] .say #progress { color: #cfc8b8; }
+html[data-style="toy"] .stage:is(.dark, .night) .hint { color: var(--ink); }
